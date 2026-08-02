@@ -19,6 +19,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Install System Dependencies (Linux)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+
       - name: Set up Python ${{ matrix.python-version }}
         uses: actions/setup-python@v5
         with:
@@ -32,6 +38,10 @@ jobs:
       - name: Verify Python compilation
         run: |
           python -m compileall main.py main/
+
+      - name: Automated Integrity Test Suite
+        run: |
+          python verify.py
 
       - name: Version check
         run: |
