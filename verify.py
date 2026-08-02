@@ -1,0 +1,358 @@
+#!/usr/bin/env python3
+"""
+ASMR.ONE Downloader — Comprehensive Codebase Verification & Test Suite
+Runs compilation checks, symbol verification, database unit tests, config validation, and module sanity checks.
+"""
+
+import sys
+import os
+import py_compile
+import traceback
+import tempfile
+from pathlib import Path
+
+if sys.platform == 'win32':
+    try:
+        sys.stdout.reconfigure(encoding='utf-8')
+        sys.stderr.reconfigure(encoding='utf-8')
+    except Exception:
+        pass
+
+# Add project root to sys.path
+PROJECT_ROOT = Path(__file__).parent.resolve()
+if str(PROJECT_ROOT) not in sys.path:
+    sys.path.insert(0, str(PROJECT_ROOT))
+
+try:
+    from rich.console import Console
+    from rich.table import Table
+    from rich.panel import Panel
+    console = Console()
+except ImportError:
+    class MockConsole:
+        def print(self, *args, **kwargs):
+            print(*args)
+    console = MockConsole()
+
+class TestRunner:
+    """Automated test runner for code verification."""
+    def __init__(self):
+        self.results = []
+        self.total_passed = 0
+        self.total_failed = 0
+
+    def add_result(self, category: str, test_name: str, passed: bool, detail: str = ""):
+        if passed:
+            self.total_passed += 1
+            self.results.append((category, test_name, "PASS", detail))
+        else:
+            self.total_failed += 1
+            self.results.append((category, test_name, "FAIL", detail))
+
+    def run_compilation_checks(self):
+        """Test 1: Verify all Python files compile cleanly without syntax errors."""
+        category = "Syntax & Compilation"
+        py_files = list(PROJECT_ROOT.glob("*.py")) + list((PROJECT_ROOT / "main").glob("*.py"))
+        if (PROJECT_ROOT / "server").exists():
+            py_files.extend(list((PROJECT_ROOT / "server").glob("*.py")))
+
+        for py_file in py_files:
+            rel_path = py_file.relative_to(PROJECT_ROOT)
+            try:
+                py_compile.compile(str(py_file), doraise=True)
+                self.add_result(category, f"Compile {rel_path}", True, "OK")
+            except py_compile.PyCompileError as e:
+                self.add_result(category, f"Compile {rel_path}", False, str(e))
+
+    def run_import_checks(self):
+        """Test 2: Verify all project modules import cleanly and essential symbols are present."""
+        category = "Module Imports & Symbols"
+        modules_to_test = [
+            ("main.constants", ["APP_NAME", "APP_VERSION", "RJ_PATTERN", "normalize_work_code"]),
+            ("main.models", ["WorkMetadata", "TrackItem", "SessionStats"]),
+            ("main.config", ["ConfigSchema", "ConfigManager"]),
+            ("main.db", ["LibraryVault"]),
+            ("main.network", ["NetworkKernel", "NetworkDiagnostics"]),
+            ("main.audio", ["AudioProcessor"]),
+            ("main.player", ["CLIPlayer"]),
+            ("main.orchestrator", ["Orchestrator"]),
+            ("main.app", ["Mainframe"]),
+        ]
+
+        for mod_name, symbols in modules_to_test:
+            try:
+                mod = __import__(mod_name, fromlist=symbols)
+                missing = [s for s in symbols if not hasattr(mod, s)]
+                if missing:
+                    self.add_result(category, f"Import {mod_name}", False, f"Missing symbols: {missing}")
+                else:
+                    self.add_result(category, f"Import {mod_name}", True, f"Verified {len(symbols)} symbols")
+            except Exception as e:
+                self.add_result(category, f"Import {mod_name}", False, f"{type(e).__name__}: {e}")
+
+    def run_database_tests(self):
+        """Test 3: Verify SQLite database schema, migrations, CRUD, and search functions."""
+        category = "Database Vault (SQLite)"
+        try:
+            from main.db import LibraryVault
+            import sqlite3
+            
+            # Create isolated test DB connection in memory
+            conn = sqlite3.connect(":memory:")
+            conn.row_factory = sqlite3.Row
+            vault = LibraryVault()
+            vault.conn = conn
+            vault._init_schema()
+
+            # Test search history CRUD
+            vault.search_history_add("test query")
+            hist = vault.search_history_get()
+            if not hist or hist[0]["query"] != "test query":
+                self.add_result(category, "Search History CRUD", False, "Failed to retrieve search history")
+            else:
+                self.add_result(category, "Search History CRUD", True, "OK")
+
+            # Test Favorites CRUD
+            vault.favorite_add("RJ123456")
+            if not vault.is_favorite("RJ123456"):
+                self.add_result(category, "Favorites CRUD", False, "is_favorite returned False")
+            else:
+                vault.favorite_remove("RJ123456")
+                if vault.is_favorite("RJ123456"):
+                    self.add_result(category, "Favorites CRUD", False, "favorite_remove failed")
+                else:
+                    self.add_result(category, "Favorites CRUD", True, "OK")
+
+            # Test Queue CRUD
+            vault.queue_add("RJ999999")
+            q_items = vault.queue_get_all()
+            if not any(item["rj_id"] == "RJ999999" for item in q_items):
+                self.add_result(category, "Queue Manager CRUD", False, "queue_add failed")
+            else:
+                vault.queue_remove("RJ999999")
+                self.add_result(category, "Queue Manager CRUD", True, "OK")
+
+        except Exception as e:
+            self.add_result(category, "Database System Tests", False, f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
+
+    def run_config_tests(self):
+        """Test 4: Verify ConfigManager schema validation, default settings, and serialization."""
+        category = "Configuration Manager"
+        try:
+            from main.config import ConfigSchema, ConfigManager
+            
+            schema = ConfigSchema()
+            if schema.segmented_download_threshold_mb != 50:
+                self.add_result(category, "Schema Defaults", False, "segmented_download_threshold_mb default incorrect")
+            elif schema.segmented_download_chunks != 4:
+                self.add_result(category, "Schema Defaults", False, "segmented_download_chunks default incorrect")
+            elif schema.auto_extract_archives != True:
+                self.add_result(category, "Schema Defaults", False, "auto_extract_archives default incorrect")
+            else:
+                self.add_result(category, "Schema Defaults", True, "All Category 1 & 2 schema fields present")
+
+            mgr = ConfigManager(schema)
+            if not hasattr(mgr, "throttle_enabled") or not hasattr(mgr, "throttle_active_hours"):
+                self.add_result(category, "ConfigManager Attributes", False, "Missing throttle properties")
+            else:
+                self.add_result(category, "ConfigManager Attributes", True, "OK")
+        except Exception as e:
+            self.add_result(category, "Configuration Tests", False, f"{type(e).__name__}: {e}")
+
+    def run_audio_player_tests(self):
+        """Test 5: Verify CLIPlayer backend initialization, queueing, and bounds safety."""
+        category = "Audio Player & Tagger"
+        try:
+            from main.player import CLIPlayer
+            from main.audio import AudioProcessor
+
+            player = CLIPlayer()
+            player.load_playlist([Path("test_track1.mp3"), {"title": "Remote Stream", "url": "http://example.com/audio.mp3"}])
+            
+            if len(player.playlist) != 2:
+                self.add_result(category, "Player Playlist Loading", False, f"Expected 2 tracks, got {len(player.playlist)}")
+            else:
+                self.add_result(category, "Player Playlist Loading", True, "OK")
+
+            name1 = player.get_track_name(player.playlist[0])
+            name2 = player.get_track_name(player.playlist[1])
+            if name1 != "test_track1.mp3" or name2 != "Remote Stream":
+                self.add_result(category, "Player Track Naming", False, f"Naming error: {name1}, {name2}")
+            else:
+                self.add_result(category, "Player Track Naming", True, "OK")
+
+            # Verify Pillow cover image transcoder function exists
+            if hasattr(AudioProcessor, "convert_cover_to_jpeg") and hasattr(AudioProcessor, "embed_lrc_lyrics"):
+                self.add_result(category, "AudioProcessor Tools", True, "Verified convert_cover_to_jpeg & embed_lrc_lyrics")
+            else:
+                self.add_result(category, "AudioProcessor Tools", False, "Missing cover/lyrics helper methods")
+        except Exception as e:
+            self.add_result(category, "Audio & Player Tests", False, f"{type(e).__name__}: {e}")
+
+    def run_library_tests(self):
+        """Test 6: Verify LibraryManager health audit, playlist generation, and auto-import."""
+        category = "Library Management Tools"
+        try:
+            import sqlite3
+            from main.db import LibraryVault
+            from main.library import LibraryManager
+            
+            conn = sqlite3.connect(":memory:")
+            conn.row_factory = sqlite3.Row
+            vault = LibraryVault()
+            vault.conn = conn
+            vault._init_schema()
+            
+            lib_mgr = LibraryManager(vault, None)
+            
+            # Test Health Audit on empty DB
+            rep = lib_mgr.audit_health()
+            if not isinstance(rep, dict) or "missing" not in rep or "corrupted" not in rep:
+                self.add_result(category, "Health Auditor Structure", False, "Invalid audit_health response")
+            else:
+                self.add_result(category, "Health Auditor Structure", True, "OK")
+
+            # Test M3U Smart Playlist Generator on empty DB
+            tmp_m3u = Path(tempfile.gettempdir()) / "test_smart.m3u"
+            count = lib_mgr.generate_smart_playlist({"keyword": "test"}, tmp_m3u)
+            if count != 0:
+                self.add_result(category, "Smart Playlist Generation", False, f"Expected 0 tracks, got {count}")
+            else:
+                self.add_result(category, "Smart Playlist Generation", True, "OK")
+                
+            if tmp_m3u.exists():
+                tmp_m3u.unlink()
+                
+            # Test Auto-Import on non-existent dir
+            stats = lib_mgr.auto_import(Path("/non_existent_path_xyz"))
+            if stats["imported"] != 0:
+                self.add_result(category, "Auto-Import Scanner Boundary", False, "Failed boundary check on non-existent path")
+            else:
+                self.add_result(category, "Auto-Import Scanner Boundary", True, "OK")
+
+            # Real Functional Test: Auto-Import Scanner with mock directory
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                tmp_path = Path(tmp_dir)
+                work_folder = tmp_path / "RJ888888_Sample_Work"
+                work_folder.mkdir(parents=True, exist_ok=True)
+                (work_folder / "test_track.mp3").write_bytes(b"\x00" * 1024)
+
+                import_stats = lib_mgr.auto_import(tmp_path)
+                imported_work = vault.get_work("RJ888888")
+                if import_stats["imported"] >= 1 and imported_work and imported_work["rj_id"] == "RJ888888":
+                    self.add_result(category, "Auto-Import Functional Test", True, "Successfully scanned and imported RJ888888")
+                else:
+                    self.add_result(category, "Auto-Import Functional Test", False, f"Failed to import folder: {import_stats}")
+
+            # Real Functional Test: Smart Playlist Generator with real files
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                tmp_path = Path(tmp_dir)
+                audio_dir = tmp_path / "Audio"
+                audio_dir.mkdir(parents=True, exist_ok=True)
+                (audio_dir / "01_track.mp3").write_bytes(b"\x00" * 1024)
+                
+                vault.work_add_or_update("RJ777777", "Playlist Work", "Circle", str(tmp_path), 1024, rating=4.5, tags="ASMR", cv="Voice")
+                m3u_file = tmp_path / "playlist.m3u"
+                t_count = lib_mgr.generate_smart_playlist({"keyword": "Playlist", "rating_min": 4.0}, m3u_file)
+                if t_count == 1 and m3u_file.exists() and "01_track.mp3" in m3u_file.read_text(encoding="utf-8"):
+                    self.add_result(category, "Smart Playlist Functional Test", True, "Generated valid .m3u with matching tracks")
+                else:
+                    self.add_result(category, "Smart Playlist Functional Test", False, f"Expected 1 track, generated {t_count}")
+
+        except Exception as e:
+            self.add_result(category, "Library Tools Tests", False, f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
+
+    def run_transcoder_tests(self):
+        """Test 7: Verify FFmpegEngine and AudioTranscoderManager initialization and methods."""
+        category = "Audio Transcoder Subsystem"
+        try:
+            from main.transcoder import FFmpegEngine, AudioTranscoderManager
+            
+            engine = FFmpegEngine()
+            has_avail = hasattr(engine, "is_available") and hasattr(engine, "transcode_and_normalize")
+            if not has_avail:
+                self.add_result(category, "FFmpegEngine Interface", False, "Missing required engine methods")
+            else:
+                self.add_result(category, "FFmpegEngine Interface", True, f"OK (FFmpeg available: {engine.is_available()})")
+
+            mgr = AudioTranscoderManager(engine)
+            if hasattr(mgr, "transcode_track") and hasattr(mgr, "transcode_work_folder"):
+                self.add_result(category, "AudioTranscoderManager Interface", True, "OK")
+            else:
+                self.add_result(category, "AudioTranscoderManager Interface", False, "Missing manager processing methods")
+
+            # Real Functional Test: Generate synthetic WAV audio file and execute FFmpeg EBU R128 transcoding
+            if engine.is_available():
+                import wave
+                import struct
+                
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    tmp_path = Path(tmp_dir)
+                    wav_file = tmp_path / "sample_test.wav"
+                    mp3_file = tmp_path / "normalized_output.mp3"
+                    
+                    # Generate 1-second 44100Hz 16-bit sine wave PCM file
+                    with wave.open(str(wav_file), "w") as wf:
+                        wf.setnchannels(1)
+                        wf.setsampwidth(2)
+                        wf.setframerate(44100)
+                        frames = [int(32767 * 0.5 * (i % 100) / 100) for i in range(44100)]
+                        wf.writeframes(struct.pack(f"<{len(frames)}h", *frames))
+
+                    res = engine.transcode_and_normalize(
+                        input_file=wav_file,
+                        output_file=mp3_file,
+                        target_format="mp3",
+                        bitrate="192k",
+                        normalize=True,
+                        target_lufs=-16.0
+                    )
+                    
+                    if res and mp3_file.exists() and mp3_file.stat().st_size > 0:
+                        self.add_result(category, "FFmpeg EBU R128 Functional Execution", True, f"Successfully transcoded WAV -> MP3 ({mp3_file.stat().st_size} bytes)")
+                    else:
+                        self.add_result(category, "FFmpeg EBU R128 Functional Execution", False, "FFmpeg execution failed or output empty")
+            else:
+                self.add_result(category, "FFmpeg EBU R128 Functional Execution", True, "Skipped (FFmpeg binary not in PATH)")
+        except Exception as e:
+            self.add_result(category, "Transcoder Subsystem Tests", False, f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
+
+    def run_all(self) -> bool:
+        """Run all test suites and display formatted output table."""
+        console.print("\n[bold cyan]🔍 RUNNING ASMR.ONE DOWNLOADER COMPREHENSIVE VERIFICATION SUITE[/bold cyan]\n")
+        
+        self.run_compilation_checks()
+        self.run_import_checks()
+        self.run_database_tests()
+        self.run_config_tests()
+        self.run_audio_player_tests()
+        self.run_library_tests()
+        self.run_transcoder_tests()
+
+        table = Table(show_header=True, header_style="bold blue")
+        table.add_column("Category", style="cyan")
+        table.add_column("Test Case")
+        table.add_column("Status", justify="center")
+        table.add_column("Details", style="dim")
+
+        for cat, name, status, detail in self.results:
+            status_str = "[bold green]PASS[/bold green]" if status == "PASS" else "[bold red]FAIL[/bold red]"
+            table.add_row(cat, name, status_str, detail[:60])
+
+        console.print(table)
+
+        summary_color = "green" if self.total_failed == 0 else "red"
+        console.print(Panel(
+            f"[bold {summary_color}]RESULTS: {self.total_passed} Passed | {self.total_failed} Failed[/bold {summary_color}]",
+            border_style=summary_color
+        ))
+        
+        return self.total_failed == 0
+
+def main():
+    runner = TestRunner()
+    success = runner.run_all()
+    sys.exit(0 if success else 1)
+
+if __name__ == "__main__":
+    main()

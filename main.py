@@ -4,6 +4,7 @@ import json
 import asyncio
 import importlib.util
 import logging
+from pathlib import Path
 
 if sys.platform == 'win32':
     try:
@@ -78,7 +79,17 @@ def main() -> None:
     parser.add_argument("--dry-run", action="store_true", help="Show what would be downloaded without actually downloading")
     parser.add_argument("--resume", action="store_true", help="Resume pending downloads from queue")
     parser.add_argument("-u", "--update", action="store_true", help="Check and apply updates from GitHub")
-    parser.add_argument("--no-update-check", action="store_true", help="Skip GitHub update check")
+    parser.add_argument("--segmented-threshold", type=int, metavar="MB", help="File size threshold in MB to trigger segmented chunk downloading (default: 50)")
+    parser.add_argument("--segmented-chunks", type=int, metavar="N", help="Number of parallel chunk segments for large downloads (default: 4)")
+    parser.add_argument("--auto-extract", action="store_true", help="Enable automatic extraction of .zip, .rar, and .7z archives")
+    parser.add_argument("--no-auto-extract", action="store_true", help="Disable automatic extraction of archives")
+    parser.add_argument("--throttle-schedule", metavar="HH:MM-HH:MM", help="Active time window for dynamic bandwidth throttling (e.g., 09:00-18:00)")
+    parser.add_argument("--throttle-limit", type=float, metavar="MBPS", help="Speed limit in MB/s during active throttle hours")
+    parser.add_argument("-p", "--player", metavar="CODE_OR_PATH", help="Launch CLI audio player for a work code or folder path")
+    parser.add_argument("--transcode-format", choices=["mp3", "aac", "flac", "wav"], help="Target format for audio transcoding")
+    parser.add_argument("--normalize", action="store_true", help="Enable EBU R128 loudness normalization")
+    parser.add_argument("--lufs", type=float, help="Target LUFS for loudness normalization (default: -16.0)")
+    parser.add_argument("--check-code", action="store_true", help="Run the powerful automated test suite to check syntax, imports, database, and modules")
     parser.add_argument("--verbose", action="store_true", help="Enable verbose (DEBUG) logging")
     parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {APP_VERSION}", help="Show version information and exit")
     args = parser.parse_args()
@@ -100,6 +111,11 @@ def main() -> None:
             console.print(f"[green]You are running the latest version ({APP_VERSION}).[/green]")
         sys.exit(0)
 
+    if args.check_code:
+        import verify
+        verify.main()
+        sys.exit(0)
+
     try:
         app = Mainframe()
         app.auto_all = args.all
@@ -114,6 +130,52 @@ def main() -> None:
 
         if args.no_playlist:
             app.config.create_playlist = False
+            
+        if args.segmented_threshold is not None:
+            app.config.segmented_download_threshold_mb = args.segmented_threshold
+
+        if args.segmented_chunks is not None:
+            app.config.segmented_download_chunks = args.segmented_chunks
+
+        if args.auto_extract:
+            app.config.auto_extract_archives = True
+        elif args.no_auto_extract:
+            app.config.auto_extract_archives = False
+
+        if args.throttle_schedule:
+            app.config.throttle_enabled = True
+            app.config.throttle_active_hours = args.throttle_schedule
+
+        if args.throttle_limit is not None:
+            app.config.throttle_limit_mbps = args.throttle_limit
+
+        app.config.save()
+
+        if args.player:
+            player_arg = args.player.strip()
+            path_arg = Path(player_arg)
+            if path_arg.exists():
+                tracks = sorted([f for f in path_arg.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
+                if tracks:
+                    app.media_player_loop(tracks)
+                else:
+                    console.print(f"[yellow]No audio files found in {path_arg}[/yellow]")
+            else:
+                work_code = normalize_work_code(player_arg.upper()) or player_arg.upper()
+                work = app.db.get_work(work_code)
+                if work and work['local_path']:
+                    p = Path(work['local_path'])
+                    if p.exists():
+                        tracks = sorted([f for f in p.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
+                        if tracks:
+                            app.media_player_loop(tracks)
+                        else:
+                            console.print(f"[yellow]No audio files found for work {work_code}[/yellow]")
+                    else:
+                        console.print(f"[red]Local folder for {work_code} does not exist.[/red]")
+                else:
+                    console.print(f"[red]Work {work_code} not found in library.[/red]")
+            sys.exit(0)
             
         if getattr(app.config, 'dns', None) == "auto":
             fastest_dns = asyncio.run(NetworkDiagnostics.scan_best_dns(app.config.proxy))

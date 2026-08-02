@@ -1,3 +1,4 @@
+import re
 import time
 import json
 import urllib.request
@@ -7,6 +8,7 @@ import logging
 from typing import Optional, Tuple, List
 import aiohttp
 from aiohttp import ClientTimeout
+import yarl
 
 from main.constants import USER_AGENTS, HOSTNAME_MIRRORS, console
 from main.config import ConfigManager
@@ -79,14 +81,6 @@ class NetworkKernel:
         """Fetch JSON data from API endpoint."""
         await self.boot()
         
-        # Rate limiting: 0.5s between requests
-        async with self._rate_limit_lock:
-            now = time.time()
-            elapsed = now - self._last_req
-            if elapsed < 0.5:
-                await asyncio.sleep(0.5 - elapsed)
-            self._last_req = time.time()
-
         url = f"{self.config.mirror}{endpoint}"
         proxy = self.config.proxy if self.config.proxy and not self.config.proxy.startswith("socks") else None
 
@@ -99,7 +93,15 @@ class NetworkKernel:
                     if resp.status == 404:
                         return None
                     resp.raise_for_status()
-                    return await resp.json()
+                    data = await resp.json()
+                    
+                    # Throttle AFTER success — does not block concurrent in-flight requests
+                    async with self._rate_limit_lock:
+                        elapsed = time.time() - self._last_req
+                        if elapsed < 0.3:
+                            await asyncio.sleep(0.3 - elapsed)
+                        self._last_req = time.time()
+                    return data
             except (aiohttp.ClientError, asyncio.TimeoutError) as e:
                 logging.warning(f"API request failed on attempt {attempt + 1}/3 for {url}: {e}")
                 if attempt == 2:
@@ -108,14 +110,77 @@ class NetworkKernel:
             except Exception as e:
                 logging.exception(f"Unexpected error during fetch for {url}")
                 return None
-        return None
+    async def fetch_work_info_async(self, work_code: str) -> Optional[WorkMetadata]:
+        """Fetch WorkMetadata for a work code from ASMR.ONE."""
+        lookup_id = re.sub(r'^(?:RJ|VJ)0*', '', work_code, flags=re.IGNORECASE)
+        meta_raw = await self.fetch(f"/api/workInfo/{lookup_id}")
+        if not meta_raw:
+            return None
+        from main.models import WorkMetadata
+        return WorkMetadata(
+            rj_id=work_code,
+            title=meta_raw.get('title', 'Unknown'),
+            circle=meta_raw.get('circle', {}).get('name', 'Unknown') if isinstance(meta_raw.get('circle'), dict) else str(meta_raw.get('circle', 'Unknown')),
+            cv=[v['name'] for v in meta_raw.get('vas', [])],
+            tags=[t.get('name', '') for t in meta_raw.get('tags', [])],
+            price=meta_raw.get('price', 0),
+            source_url=meta_raw.get('source_url', ''),
+            dl_count=meta_raw.get('dl_count', 0),
+            rating=meta_raw.get('rate_average_2dp', 0.0),
+            release_date=meta_raw.get('release_date', ''),
+            cover_url=meta_raw.get('mainCoverUrl', '')
+        )
+
+    def fetch_work_info(self, work_code: str) -> Optional[WorkMetadata]:
+        """Sync wrapper for fetch_work_info_async."""
+        try:
+            loop = asyncio.get_event_loop()
+            if loop.is_running():
+                # If running inside active loop, schedule or create task
+                import concurrent.futures
+                with concurrent.futures.ThreadPoolExecutor() as pool:
+                    return pool.submit(lambda: asyncio.run(self.fetch_work_info_async(work_code))).result()
+            else:
+                return asyncio.run(self.fetch_work_info_async(work_code))
+        except Exception as e:
+            logging.error(f"fetch_work_info failed for {work_code}: {e}")
+            return None
+
+    async def fetch_online_audio_preview(self, work_code: str) -> List[dict]:
+        """Fetch online work track hierarchy and extract audio stream dicts."""
+        lookup_id = re.sub(r'^(?:RJ|VJ)0*', '', work_code, flags=re.IGNORECASE)
+        meta_raw = await self.fetch(f"/api/workInfo/{lookup_id}")
+        if not meta_raw:
+            return []
+            
+        track_id = str(meta_raw.get('id') or work_code)
+        tracks_raw = await self.fetch(f"/api/tracks/{track_id}?v=2")
+        if not tracks_raw:
+            return []
+            
+        audio_streams = []
+        def extract_nodes(nodes):
+            for n in nodes:
+                if n.get("type") == "folder":
+                    extract_nodes(n.get("children", []))
+                elif "mediaDownloadUrl" in n:
+                    media_type = n.get("type", "file")
+                    url = n["mediaDownloadUrl"]
+                    ext = yarl.URL(url).suffix.lower()
+                    if media_type == 'audio' or ext in ('.mp3', '.flac', '.wav', '.m4a', '.ogg', '.aac'):
+                        audio_streams.append({
+                            "title": f"[{work_code}] {n.get('title', 'Unknown')}",
+                            "url": url
+                        })
+                        
+        if isinstance(tracks_raw, list):
+            extract_nodes(tracks_raw)
+        return audio_streams
 
     async def stream(self, url, headers: dict = None) -> aiohttp.ClientResponse:
         """Stream a file download."""
         await self.boot()
         proxy = self.config.proxy if self.config.proxy and not self.config.proxy.startswith("socks") else None
-        
-        import yarl
         if isinstance(url, yarl.URL):
             cdn_url = url
             url_str = str(url)
@@ -171,7 +236,7 @@ class NetworkDiagnostics:
         
         try:
             req = urllib.request.Request(url, headers={"User-Agent": "Mozilla/5.0"})
-            loop = asyncio.get_event_loop()
+            loop = asyncio.get_running_loop()
             def fetch():
                 with urllib.request.urlopen(req, timeout=10) as r:
                     return json.loads(r.read().decode("utf-8"))

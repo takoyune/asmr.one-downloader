@@ -6,3 +6,16 @@ Downloads/
 __pycache__/
 .vscode/
 .idea/
+
+# Tools & Binaries
+tools/
+*.exe
+*.conf
+*.toml
+
+# Unfinished experimental sub-projects
+server/
+web/
+docs/
+feature_recommendations.md
+

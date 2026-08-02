@@ -22,6 +22,18 @@ class ConfigSchema(BaseModel):
     tag_language_priority: List[str] = Field(default_factory=lambda: ["ja-jp", "en-us", "zh-cn"])
     format_priority: List[str] = Field(default_factory=lambda: ["flac", "wav", "mp3", "m4a", "ogg"])
     last_update_check: float = Field(default=0.0)
+    segmented_download_threshold_mb: int = Field(default=50, ge=5)
+    segmented_download_chunks: int = Field(default=4, ge=1, le=16)
+    auto_extract_archives: bool = Field(default=True)
+    throttle_enabled: bool = Field(default=False)
+    throttle_active_hours: str = Field(default="09:00-18:00")
+    throttle_limit_mbps: float = Field(default=2.0, ge=0.0)
+    auto_transcode_enabled: bool = Field(default=False)
+    transcode_format: str = Field(default="mp3")
+    transcode_bitrate: str = Field(default="320k")
+    normalize_loudness: bool = Field(default=True)
+    target_lufs: float = Field(default=-16.0)
+    delete_original_after_transcode: bool = Field(default=False)
 
 class ConfigManager:
     """Manages application configuration."""
@@ -43,6 +55,18 @@ class ConfigManager:
         self.tag_language_priority = getattr(data, 'tag_language_priority', ["ja-jp", "en-us", "zh-cn"])
         self.format_priority = data.format_priority
         self.last_update_check = data.last_update_check
+        self.segmented_download_threshold_mb = getattr(data, 'segmented_download_threshold_mb', 50)
+        self.segmented_download_chunks = getattr(data, 'segmented_download_chunks', 4)
+        self.auto_extract_archives = getattr(data, 'auto_extract_archives', True)
+        self.throttle_enabled = getattr(data, 'throttle_enabled', False)
+        self.throttle_active_hours = getattr(data, 'throttle_active_hours', "09:00-18:00")
+        self.throttle_limit_mbps = getattr(data, 'throttle_limit_mbps', 2.0)
+        self.auto_transcode_enabled = getattr(data, 'auto_transcode_enabled', False)
+        self.transcode_format = getattr(data, 'transcode_format', "mp3")
+        self.transcode_bitrate = getattr(data, 'transcode_bitrate', "320k")
+        self.normalize_loudness = getattr(data, 'normalize_loudness', True)
+        self.target_lufs = getattr(data, 'target_lufs', -16.0)
+        self.delete_original_after_transcode = getattr(data, 'delete_original_after_transcode', False)
 
     @classmethod
     def load(cls) -> 'ConfigManager':
@@ -54,7 +78,11 @@ class ConfigManager:
                 
                 schema = ConfigSchema(**raw_data)
                 instance = cls(schema)
-                instance.save()
+                # Only re-save if the file is missing new schema keys (migration)
+                current_keys = set(schema.model_fields.keys())
+                loaded_keys = set(raw_data.keys())
+                if not current_keys.issubset(loaded_keys):
+                    instance.save()
                 return instance
                     
             except ValidationError as e:
@@ -86,7 +114,13 @@ class ConfigManager:
             "audio_language_priority": self.audio_language_priority,
             "tag_language_priority": self.tag_language_priority,
             "format_priority": self.format_priority,
-            "last_update_check": self.last_update_check
+            "last_update_check": self.last_update_check,
+            "segmented_download_threshold_mb": self.segmented_download_threshold_mb,
+            "segmented_download_chunks": self.segmented_download_chunks,
+            "auto_extract_archives": self.auto_extract_archives,
+            "throttle_enabled": self.throttle_enabled,
+            "throttle_active_hours": self.throttle_active_hours,
+            "throttle_limit_mbps": self.throttle_limit_mbps
         }
         try:
             with open(CONFIG_FILE, 'w', encoding='utf-8') as f:

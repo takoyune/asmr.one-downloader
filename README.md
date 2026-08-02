@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE Downloader</h1>
   <p><strong>An asynchronous, terminal-based downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bandwidth-throttled, and fully scriptable.</strong></p>
 
-  ![Version](https://img.shields.io/badge/version-1.3.22072026-blueviolet.svg?style=for-the-badge)
+  ![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)
   ![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)
   ![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
   ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)
@@ -32,53 +32,49 @@
 
 ---
 
-## 🆕 What's New in v1.3.22072026 (Search & Language Overhaul)
+## 🆕 What's New in v1.4.01082036 (Media Ecosystem & Audio Processing Upgrade)
 
-A major quality-of-life update focused on smarter online search, tag filtering that mirrors the official website, and full multilingual tag/audio language configuration.
+This monumental update transforms the downloader into a full-fledged media ecosystem, introducing advanced FFmpeg audio processing, intelligent library management, multi-threaded downloading, and a built-in terminal media player.
 
-### 🔍 Online Search — Full Overhaul
-- **Interactive Search Sub-Menu** — Instead of a single search box, Option `[3] Search ASMR.ONE Online` now opens a dedicated sub-menu:
-  ```
-  [1] General Keyword / Title Search
-  [2] Tag Search (e.g., 耳かき 睡眠 膝枕)
-  [3] Voice Actor / CV Search (e.g., 本渡楓)
-  [4] Circle Search
-  [5] Custom Syntax Filter ($tagw:, $rate:, $duration:)
-  [B] Back to Main Menu
-  ```
-- **Tags Column in Results Table** — Search results now include a **Tags** column so you can immediately see what each work contains.
+### 🎧 Audio Processing & FFmpeg Engine
+- **EBU R128 Loudness Normalization** — Automatically normalizes audio tracks to -16 LUFS target loudness to prevent deafening volume jumps between different works.
+- **Auto-Transcoder** — Lossless formats (WAV/FLAC) can be automatically transcoded to space-saving MP3 320k post-download.
+- **Synced LRC Lyrics Embedder** — Automatically parses `.lrc` subtitle files and embeds them as synchronized `USLT` / `LYRICS` ID3 tags inside the audio file.
+- **Cover Art Transcoder** — WebP and AVIF cover images are automatically transcoded to universally-supported JPG format.
 
-### 🏷️ Official Website Tag Syntax
-- Tag searches now use the exact same filter format as the ASMR.ONE website: **`$tagw:TAG$`**
-- Multiple tags are supported via space separation (e.g. `耳かき 睡眠` → `$tagw:耳かき$ $tagw:睡眠$`)
-- Also available as CLI flag: `./asmr --tag "耳かき 睡眠"`
+### 📚 Advanced Library Management
+- **Library Health Auditor** — Scans your physical disk against the SQLite database to instantly detect missing folders, corrupted 0-byte tracks, or duplicate paths.
+- **Auto-Import Scanner** — Point the app to your existing ASMR library directory. It will scan for RJ codes, fetch official ASMR.ONE metadata, and register them into the database automatically.
+- **Smart Playlist Generator** — Generate standard `.m3u` playlists on-the-fly using SQL-based tag or voice actor filters.
 
-### 🌐 Dual Language Priority Settings
-Two separate language priority lists are now available in `config.json` and the **Settings** menu:
+### 🚀 Next-Gen Download Engine
+- **Segmented Multi-Threading** — Files larger than 5MB are automatically split into multiple concurrent HTTP chunk requests, massively boosting download speeds.
+- **Active Hours Bandwidth Throttling** — Configure different download speed caps based on the time of day (e.g., limit to 2MB/s during work hours, unlimited at night).
+- **Archive Auto-Extraction** — Downloaded `.zip`, `.rar`, and `.7z` archives are automatically extracted and flattened into the root work folder.
 
-| Setting | Purpose |
-|---------|---------|
-| `audio_language_priority` | Preferred spoken/audio language edition for works (e.g. Japanese, English, Chinese) |
-| `tag_language_priority` | Language to display tags in search results and file metadata |
-
-Both support `ja-jp`, `en-us`, and `zh-cn` in any order, with fallback chaining. For example:
-```json
-"audio_language_priority": ["ja-jp", "en-us", "zh-cn"],
-"tag_language_priority": ["en-us"]
-```
-This renders audio in Japanese and tags in English. Change at any time through `[6] Settings`.
-
-### ⌨️ New CLI Flags
-| Flag | Description |
-|------|-------------|
-| `--search QUERY` | Search ASMR.ONE online and get an interactive result table |
-| `--tag TAGS` | Tag search using official `$tagw:TAG$` syntax |
-| `--va NAME` | Search by Voice Actor / CV name |
-| `--circle NAME` | Search by Circle name |
+### 🎶 Built-In CLI Media Player
+- **Terminal Audio Player** — Listen to downloaded works directly from the command line using the new `pygame-ce` powered interactive terminal player.
 
 ---
 
 ## 🔒 Previous Major Updates
+
+<details>
+<summary><strong>v1.3.22072026 (Search & Language Overhaul)</strong></summary>
+
+A major quality-of-life update focused on smarter online search, tag filtering that mirrors the official website, and full multilingual tag/audio language configuration.
+
+### 🔍 Online Search — Full Overhaul
+- **Interactive Search Sub-Menu** — Option `[3] Search ASMR.ONE Online` opens a dedicated sub-menu for Keywords, Tags, CVs, and Circles.
+- **Tags Column in Results Table** — Search results now include a **Tags** column.
+
+### 🏷️ Official Website Tag Syntax
+- Tag searches now use the exact same filter format as the ASMR.ONE website: **`$tagw:TAG$`**
+
+### 🌐 Dual Language Priority Settings
+- `audio_language_priority` & `tag_language_priority` (e.g., `["ja-jp", "en-us"]`).
+
+</details>
 
 <details>
 <summary><strong>v1.2.07072026 (Library & Queue Stability)</strong></summary>
@@ -173,6 +169,10 @@ Python packages (installed automatically by `setup.bat` or `pip install -r requi
 | `pydantic` | Config validation and schema enforcement |
 | `requests` | Synchronous GitHub update check |
 | `packaging` | Version string parsing for update comparison |
+| `pygame-ce` | CLI Interactive Media Player audio playback engine |
+| `pillow` | Cover Art Transcoder (WebP/AVIF to JPG) |
+| `py7zr` | `.7z` Archive Auto-Extraction |
+| `rarfile` | `.rar` Archive Auto-Extraction |
 
 ---
 
@@ -260,15 +260,21 @@ Launch `./asmr` with no arguments:
 ┃               https://github.com/takoyune                     ┃
 ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 📚 Library: 11 works ━┛
 
-[1] Download (Work Codes)
-[2] Batch Download from File
-[3] Search ASMR.ONE Online
-[4] Library Browser
-[5] Queue Manager
-[6] Settings
-[7] Statistics Dashboard
-[8] System Utilities
-[X] Exit
+  [1] Download (Work Codes)
+  [2] Batch Download from File
+  [3] Search ASMR.ONE Online
+  ─────────────────────────
+  [4] Library Browser
+  [5] Queue Manager
+  [6] Settings
+  [7] Statistics Dashboard
+  [8] System Utilities
+  [9] ★ Favorites
+  [10] 🎵 Media Player
+  [11] 📚 Library Tools
+  [12] 🎛️ Audio Transcoder & Normalizer
+  ─────────────────────────
+  [X] Exit
 ```
 
 #### [1] Download (Work Codes)
@@ -276,13 +282,6 @@ Enter one or more work codes (e.g. `RJ123456 VJ01002074`). The app fetches metad
 
 #### [2] Batch Download from File
 Enter a path to a `.txt` file with one work code (RJ or VJ) per line. All codes are validated, checked against your library, and queued.
-
-```
-# Example batch file (my_list.txt)
-RJ01234567
-VJ01002074
-RJ00112233
-```
 
 #### [3] Search ASMR.ONE Online
 Opens a search sub-menu with dedicated modes:
@@ -292,102 +291,125 @@ Opens a search sub-menu with dedicated modes:
 [3] Voice Actor / CV Search (e.g., 本渡楓)
 [4] Circle Search
 [5] Custom Syntax Filter ($tagw:, $rate:, $duration:, etc.)
+[6] Recent Searches
 [B] Back to Main Menu
 ```
-Results display in a numbered table with title, circle, CV, tags (in your configured language), and rating. Enter numbers to queue immediately.
 
 #### [4] Library Browser
-Search your local download history by title or circle name. Shows the local folder path and file size.
+Search your local download history by title or circle name. Open work folders, toggle favorites (`[F <code>]`), or play tracks in the built-in media player (`[P <code>]`).
 
 #### [5] Queue Manager
-View all items currently in the queue (pending / active / error status). Add new codes, change priority, or remove items.
+View all items currently in the queue (pending / active / error status). Add new codes, change priority, start processing, or clear items.
 
 #### [6] Settings
-Edit all configuration options interactively, including:
-- Download directory, proxy, mirror
-- Concurrent downloads, bandwidth limit
-- **Audio Language Priority** — preferred language for audio editions
-- **Tag Language Priority** — language for tag display (`ja-jp`, `en-us`, `zh-cn`)
-- Format priority list editor
+Edit all configuration options interactively:
+- Output directory, proxy, mirror, max concurrent downloads, bandwidth limits
+- **Scheduled Auto-Throttling** — define active time window (e.g., `09:00-18:00`) and limit
+- **Segmented Chunk Threshold** — split large files (>50MB) into parallel chunks
+- **Archive Extraction** — toggle auto-extract for `.zip`, `.rar`, and `.7z`
+- **Language Priorities** — `audio_language_priority` & `tag_language_priority` (`ja-jp`, `en-us`, `zh-cn`)
 
 #### [7] Statistics Dashboard
 Overview of your library: total works, total size on disk, queue length, average work size.
 
 #### [8] System Utilities
-- **Cache Cleaner** — scans `.tmp` files, shows summary before deleting.
-- **Network Diagnostics** — tests all API mirrors with latency.
-- **Mirror Selector** — re-run speed test and update active mirror.
+- **Preflight Diagnostic** — system integrity and dependency check.
+- **Database Repair & Optimize** — `PRAGMA integrity_check` & `VACUUM`.
+- **Cache Cleaner** — clear `.tmp` chunks and selection states.
+- **Network Mirror Test** — ping all API mirrors with global status checks.
+- **GitHub Release Notes & Issues** — view latest GitHub releases & open issues.
+
+#### [9] ★ Favorites
+Quick access list of your favorited works. Re-queue or manage favorites with simple indices.
+
+#### [10] 🎵 Media Player
+Built-in CLI terminal audio player powered by `pygame-ce`:
+- Full playback controls (`P` Play/Pause, `N` Next, `B` Prev, `S` Stop, `+`/`-` Volume)
+- `F` Search local library and load audio tracks directly
+- `O` Search online ASMR.ONE audio preview streams
+- `L` Load specific work folder by RJ code
+
+#### [11] 📚 Library Tools
+- **Auto-Sync Online Metadata** — update tags, ratings, and CV information for local works
+- **Library Health Auditor** — scan disk vs DB to find missing folders, 0-byte tracks, and duplicates
+- **Generate Smart Playlist (.m3u)** — filter library by keyword, favorites, or rating to generate `.m3u` playlists
+- **Local Storage Auto-Import Scanner** — scan existing directories for RJ folders and register them into DB
+
+#### [12] 🎛️ Audio Transcoder & Normalizer
+- **Work Folder Transcoding** — batch transcode work directories to MP3/AAC/FLAC/WAV
+- **EBU R128 Loudness Normalization** — target loudness normalization (-16 LUFS default)
+- **Single Track Transcoding** — quick conversion for individual audio tracks
+- **Transcoder Configuration** — toggle auto post-download transcoding and default bitrates
 
 ---
 
 ## 🔧 Usage — CLI Flags
 
 ```
-usage: ./asmr [-h] [-b FILE] [-a] [--list] [--export FILE] [--test]
-              [--dry-run] [--resume] [--no-update-check] [--verbose]
-              [--search QUERY] [--tag TAGS] [--va NAME] [--circle NAME] [-v]
+usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
+              [-o DIR] [--proxy URL] [-a] [--list] [--no-playlist] [--export FILE]
+              [--test] [--dry-run] [--resume] [-u] [--segmented-threshold MB]
+              [--segmented-chunks N] [--auto-extract] [--no-auto-extract]
+              [--throttle-schedule HH:MM-HH:MM] [--throttle-limit MBPS]
+              [-p CODE_OR_PATH] [--transcode-format FORMAT] [--normalize]
+              [--lufs TARGET] [--check-code] [--verbose] [-v]
               [rj_codes ...]
 ```
 
 | Flag | Short | Description |
 |------|-------|-------------|
-| `work_codes` | — | One or more work codes (RJ or VJ) to queue and download immediately |
-| `--batch FILE` | `-b` | Path to a `.txt` file containing work codes, one per line |
-| `--all` | `-a` | Skip the file-selection prompt; download all tracks |
-| `--list` | — | Print the full track tree for each work code and exit |
-| `--export FILE` | — | Export the library to CSV or JSON (e.g. `library.csv`) |
-| `--test` | — | Test all API mirrors and display latency information |
-| `--dry-run` | — | Show which files would be downloaded and total size; write nothing |
-| `--resume` | — | Skip mirror test and update check; process existing queue immediately |
-| `--no-update-check` | — | Skip the GitHub update check this session |
-| `--verbose` | — | Write DEBUG-level logs to `singularity.log` |
-| `--search QUERY` | — | Search ASMR.ONE online and display interactive results |
-| `--tag TAGS` | `-t` | Tag search using official website syntax (space-separated tags) |
+| `work_codes` | — | One or more work codes (RJ/VJ) to download immediately |
+| `--batch FILE` | `-b` | Path to a `.txt` file containing work codes |
+| `--search QUERY` | `-s` | Search ASMR.ONE online by keyword |
+| `--tag TAGS` | `-t` | Tag search using official `$tagw:TAG$` syntax |
 | `--va NAME` | — | Search by Voice Actor / CV name |
 | `--circle NAME` | — | Search by Circle name |
-| `--version` | `-v` | Print version and exit |
-| `--help` | `-h` | Show usage summary |
+| `--output DIR` | `-o` | Override output directory for downloads |
+| `--proxy URL` | — | Specify HTTP or SOCKS5 proxy URL |
+| `--all` | `-a` | Skip file-selection prompt; download all files |
+| `--list` | — | Print full track tree without downloading |
+| `--no-playlist` | — | Disable automatic `.m3u` playlist generation |
+| `--export FILE` | — | Export library to CSV or JSON |
+| `--test` | — | Test all API mirrors and display detailed latency |
+| `--dry-run` | — | Simulate download; display file list & total size |
+| `--resume` | — | Resume pending downloads from queue |
+| `--update` | `-u` | Check and apply updates from GitHub |
+| `--segmented-threshold MB` | — | File size threshold in MB to trigger segmented downloading (default: 50) |
+| `--segmented-chunks N` | — | Number of parallel chunk segments for large downloads (default: 4) |
+| `--auto-extract` | — | Enable automatic extraction of `.zip`, `.rar`, and `.7z` archives |
+| `--no-auto-extract` | — | Disable automatic extraction of archives |
+| `--throttle-schedule HH:MM-HH:MM` | — | Active time window for bandwidth throttling (e.g., `09:00-18:00`) |
+| `--throttle-limit MBPS` | — | Speed limit in MB/s during active throttle hours |
+| `--player CODE_OR_PATH` | `-p` | Launch CLI audio player for a work code or folder path |
+| `--transcode-format FORMAT` | — | Target format for audio transcoding (`mp3`, `aac`, `flac`, `wav`) |
+| `--normalize` | — | Enable EBU R128 loudness normalization |
+| `--lufs TARGET` | — | Target LUFS for loudness normalization (default: `-16.0`) |
+| `--check-code` | — | Run system test suite (syntax, imports, DB, & modules) |
+| `--verbose` | — | Enable verbose (DEBUG) logging to `singularity.log` |
+| `--version` | `-v` | Show version information and exit |
 
 ### CLI Examples
 
 ```bash
-# Download a single work
+# Download a work directly
 ./asmr RJ01234567
-./asmr VJ01002074
 
-# Download multiple works, skip file selection
-./asmr --all RJ01234567 VJ01002074
+# Launch CLI media player for a work code or folder
+./asmr -p RJ01234567
+./asmr -p "/path/to/ASMR_Folder"
 
-# Preview the file tree without downloading
-./asmr --list RJ01234567
+# Download with multi-threaded chunking (files > 20MB split into 8 chunks)
+./asmr --segmented-threshold 20 --segmented-chunks 8 RJ01234567
 
-# Simulate a download (shows size, writes nothing)
-./asmr --dry-run VJ01002074
+# Download with active hour throttling (2.5 MB/s limit between 09:00 and 17:00)
+./asmr --throttle-schedule 09:00-17:00 --throttle-limit 2.5 RJ01234567
 
-# Search by keyword
-./asmr --search "sleeping ASMR"
-
-# Search by tag using official website syntax
+# Search online by tag and Voice Actor
 ./asmr --tag "耳かき 睡眠"
-
-# Search by Voice Actor
 ./asmr --va "本渡楓"
 
-# Search by Circle
-./asmr --circle "ろまあぽ"
-
-# Run a batch of codes from a file
-./asmr --batch my_list.txt
-
-# Batch download everything in the file without prompts
-./asmr --batch my_list.txt --all
-
-# Resume an interrupted session
-./asmr --resume
-
-# Debug a failed download
-./asmr --verbose RJ01234567
-# Then check singularity.log
+# Run automated system integrity verification
+./asmr --check-code
 ```
 
 ---
@@ -412,9 +434,26 @@ usage: ./asmr [-h] [-b FILE] [-a] [--list] [--export FILE] [--test]
     "audio_language_priority": ["ja-jp", "en-us", "zh-cn"],
     "tag_language_priority": ["en-us"],
     "format_priority": ["flac", "wav", "mp3", "m4a", "ogg"],
+    "segmented_download_threshold_mb": 50,
+    "segmented_download_chunks": 4,
+    "auto_extract_archives": true,
+    "throttle_enabled": false,
+    "throttle_active_hours": "09:00-18:00",
+    "throttle_limit_mbps": 2.0,
+    "auto_transcode_enabled": false,
+    "transcode_format": "mp3",
+    "transcode_bitrate": "320k",
+    "normalize_loudness": true,
+    "target_lufs": -16.0,
+    "delete_original_after_transcode": false,
     "last_update_check": 0.0
 }
 ```
+
+<details open>
+<summary><b>⚙️ Complete Configuration Key Reference (Click to Expand / Collapse)</b></summary>
+
+<br>
 
 | Key | Default | Description |
 |-----|---------|-------------|
@@ -427,12 +466,26 @@ usage: ./asmr [-h] [-b FILE] [-a] [--list] [--export FILE] [--test]
 | 🏷️ `dir_template` | `"{rj_id} {title}"` | Folder name template |
 | ⏱️ `timeout` | `60` | HTTP request timeout in seconds |
 | 🛡️ `dns` | `"1.1.1.1"` | DNS server — use `1.1.1.1` or `8.8.8.8` to bypass ISP blocks |
-| 📶 `bandwidth_limit_mbps` | `0.0` | Speed cap in MB/s — `0` = unlimited |
-| 🎵 `create_playlist` | `true` | Generate `.m3u8` playlist file after download |
+| 📶 `bandwidth_limit_mbps` | `0.0` | Global speed cap in MB/s — `0` = unlimited |
+| 🎵 `create_playlist` | `true` | Generate `.m3u` playlist file after download |
 | 🌍 `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | Preferred language for audio editions |
 | 🏷️ `tag_language_priority` | `["en-us"]` | Language to display tags in search results |
 | 🎚️ `format_priority` | `["flac","wav","mp3",…]` | Preferred format when a track has multiple versions |
-| 🕐 `last_update_check` | `0.0` | Auto-managed — skips GitHub check if run within 24 h |
+| 🧩 `segmented_download_threshold_mb` | `50` | File size threshold (MB) to trigger multi-threaded chunk downloads |
+| ⚡ `segmented_download_chunks` | `4` | Number of parallel chunk connections for segmented downloading |
+| 📦 `auto_extract_archives` | `true` | Auto-extract `.zip`, `.rar`, and `.7z` archives post-download |
+| ⏰ `throttle_enabled` | `false` | Enable schedule-based active hours bandwidth throttling |
+| 🕒 `throttle_active_hours` | `"09:00-18:00"` | Active time window (HH:MM-HH:MM) for speed throttling |
+| 📉 `throttle_limit_mbps` | `2.0` | Speed cap in MB/s during active throttle hours |
+| 🎛️ `auto_transcode_enabled` | `false` | Automatically transcode lossless audio post-download |
+| 🎵 `transcode_format` | `"mp3"` | Target format for audio transcoder (`mp3`, `aac`, `flac`, `wav`) |
+| 🎚️ `transcode_bitrate` | `"320k"` | Target bitrate for lossy audio transcoding |
+| 🔊 `normalize_loudness` | `true` | Enable EBU R128 loudness normalization |
+| 🎯 `target_lufs` | `-16.0` | Target LUFS for loudness normalization |
+| 🗑️ `delete_original_after_transcode` | `false` | Remove original WAV/FLAC files after successful transcode |
+| 🕐 `last_update_check` | `0.0` | Auto-managed — timestamp of last GitHub update check |
+
+</details>
 
 ### `dir_template` Examples
 
@@ -457,25 +510,32 @@ usage: ./asmr [-h] [-b FILE] [-a] [--list] [--export FILE] [--test]
 ```
 asmr.one-downloader/
 │
-├── main.py          # Entry point — CLI flags, preflight check, update check
-├── asmr             # Linux / macOS launcher  (run: chmod +x asmr)
-├── asmr.bat         # Windows CMD launcher
-├── asmr.ps1         # Windows PowerShell launcher
-├── setup.bat        # First-time setup (creates venv + installs deps)
-├── requirements.txt # Python dependencies
-├── config.json      # Your settings (auto-created on first run)
-├── history.db       # SQLite — library and download queue
-├── singularity.log  # Rotating log file
+├── main.py                    # Main CLI entry point
+├── asmr                       # Linux/macOS script launcher
+├── asmr.bat                   # Windows CMD launcher
+├── asmr.ps1                   # Windows PowerShell launcher
+├── setup.bat                  # Dependency installer script
+├── verify.py                  # System integrity test suite
+├── requirements.txt           # Python package requirements
+├── config.json                # User settings configuration
+├── history.db                 # SQLite database & queue
+├── singularity.log            # Application runtime log
 │
 └── main/
-    ├── app.py           # UI, menus, job execution, search
-    ├── orchestrator.py  # Download logic, retry, stats
-    ├── network.py       # HTTP client, mirror management
-    ├── db.py            # All database operations
-    ├── config.py        # Config loading and validation
-    ├── models.py        # Data types (WorkMetadata, TrackItem, etc.)
-    ├── audio.py         # Audio metadata tagging
-    └── constants.py     # Mirrors, log setup, shared constants, tag localization
+    ├── app.py                 # UI & interactive menus
+    ├── orchestrator.py        # Core download engine
+    ├── network.py             # HTTP client & DNS resolver
+    ├── db.py                  # SQLite database manager
+    ├── config.py              # Configuration manager
+    ├── models.py              # Data structures & models
+    ├── player.py              # CLI terminal media player
+    ├── library.py             # Library audit & sync tools
+    ├── audio.py               # Audio & LRC metadata tagger
+    ├── constants.py           # System constants & mirrors
+    └── transcoder/
+        ├── __init__.py        # Transcoder package init
+        ├── ffmpeg_engine.py   # FFmpeg wrapper & R128 engine
+        └── processor.py       # Audio & cover art transcoder
 ```
 
 ---
@@ -491,6 +551,20 @@ If the startup mirror test fails, your connection is being blocked. Use **Cloudf
 3. Turn on the connection and restart the downloader.
 
 Or set the `proxy` field in `config.json` (e.g. `"http://user:pass@ip:port"`).
+
+### FFmpeg Engine & Loudness Normalization Issues
+- **System FFmpeg required**: EBU R128 loudness normalization and audio transcoding require `ffmpeg` to be installed and available in your system `PATH`.
+- **Windows**: Install via `winget install FFmpeg` or download from [ffmpeg.org](https://ffmpeg.org/download.html) and add `bin` to PATH.
+- **Linux**: Install via `sudo apt install ffmpeg` or `sudo dnf install ffmpeg`.
+- **macOS**: Install via `brew install ffmpeg`.
+
+### CLI Media Player & Audio Output (`pygame-ce`)
+- If the CLI Media Player fails to play audio, verify that your system audio output device is active and not muted.
+- `pygame-ce` automatically initializes the default audio mixer. If no audio device is detected, option `[10]` will print a warning message.
+
+### Archive Extraction (.rar, .7z) Support
+- `.zip` extraction works out-of-the-box using Python standard libraries.
+- `.7z` and `.rar` auto-extraction require the `py7zr` and `rarfile` packages (installed via `pip install -r requirements.txt`). For `.rar` archives, `unrar` or `bsdtar` must be present on your system.
 
 ### Downloads hang or time out repeatedly
 - Increase `timeout` in `config.json` (e.g. `120`)
@@ -511,10 +585,7 @@ This is a known visual issue. The download is still resuming correctly from the 
 By default, only `INFO`, `WARNING`, and `ERROR` messages are logged. The `--verbose` flag adds `DEBUG` output (every HTTP request, byte offsets, retry attempts). Only use `--verbose` when actively debugging.
 
 ### "Fatal error" on startup with a cryptic message
-Check `singularity.log` in the project root for the full traceback.
-
-### Files are not being tagged after download
-Ensure `tag_audio` is `true` in `config.json`. Tagging applies to MP3, FLAC, and OGG files only. WAV files are not tagged (no standard metadata container).
+Check `singularity.log` in the project root for the full traceback, or run `./asmr --check-code` to execute the automated test suite.
 
 ---
 

@@ -8,3 +8,7 @@ packaging
 rich
 aiodns
 pydantic
+py7zr
+rarfile
+pygame-ce
+

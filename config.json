@@ -25,5 +25,11 @@
         "m4a",
         "ogg"
     ],
-    "last_update_check": 0.0
+    "last_update_check": 0.0,
+    "segmented_download_threshold_mb": 50,
+    "segmented_download_chunks": 4,
+    "auto_extract_archives": true,
+    "throttle_enabled": false,
+    "throttle_active_hours": "09:00-18:00",
+    "throttle_limit_mbps": 2.0
 }
