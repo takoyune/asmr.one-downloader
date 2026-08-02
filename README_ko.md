@@ -450,7 +450,7 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 }
 ```
 
-<details open>
+<details>
 <summary><b>⚙️ 상세 설정 키 참조 (클릭하여 펼치기 / 접기)</b></summary>
 
 <br>

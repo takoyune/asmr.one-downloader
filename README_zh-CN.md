@@ -474,7 +474,7 @@ usage: ./asmr [-h] [-b FILE] [-a] [--list] [--export FILE] [--test]
 }
 ```
 
-<details open>
+<details>
 <summary><b>⚙️ 配置参数详细说明 (点击展开 / 折叠)</b></summary>
 
 <br>

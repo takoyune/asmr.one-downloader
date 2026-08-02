@@ -450,7 +450,7 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 }
 ```
 
-<details open>
+<details>
 <summary><b>⚙️ Complete Configuration Key Reference (Click to Expand / Collapse)</b></summary>
 
 <br>

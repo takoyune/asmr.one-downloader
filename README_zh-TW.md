@@ -450,7 +450,7 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 }
 ```
 
-<details open>
+<details>
 <summary><b>⚙️ 配置參數詳細說明 (點擊展開 / 折疊)</b></summary>
 
 <br>
