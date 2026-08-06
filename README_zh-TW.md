@@ -1,5 +1,5 @@
 <div align="center">
-  <h1><img src="docs/assets/icons/mic.svg" width="20" align="top"> ASMR.ONE 下載器</h1>
+  <h1>🎙️ ASMR.ONE 下載器</h1>
   <p><strong>一個基於終端的 <a href="https://asmr.one">ASMR.ONE</a> 非同步下載器 — 持久化、支援斷點續傳、頻寬限速且完全支援腳本化。</strong></p>
 
   [![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)

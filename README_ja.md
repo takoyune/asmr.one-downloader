@@ -1,5 +1,5 @@
 <div align="center">
-  <h1><img src="docs/assets/icons/mic.svg" width="20" align="top"> ASMR.ONE ダウンローダー</h1>
+  <h1>🎙️ ASMR.ONE ダウンローダー</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a> 用の非同期ターミナルベースダウンローダー — 永続的、再開可能、帯域幅制限付き、フルスクリプト対応。</strong></p>
 
   [![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
