@@ -2,11 +2,11 @@
   <h1><img src="docs/assets/icons/mic.svg" width="20" align="top"> ASMR.ONE 다운로더</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a>을 위한 비동기식 터미널 기반 다운로더 — 영구적, 이어받기 가능, 대역폭 제한 지원 및 완전한 스크립트화 가능.</strong></p>
 
-  ![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)
-  ![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)
-  ![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
-  ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)
-  ![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)
+  [![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
+  [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-요구-사항)
+  [![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml)
 </div>
 
 <p align="center">
