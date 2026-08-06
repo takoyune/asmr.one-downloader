@@ -31,5 +31,11 @@
     "auto_extract_archives": true,
     "throttle_enabled": false,
     "throttle_active_hours": "09:00-18:00",
-    "throttle_limit_mbps": 2.0
+    "throttle_limit_mbps": 2.0,
+    "auto_transcode_enabled": false,
+    "transcode_format": "mp3",
+    "transcode_bitrate": "320k",
+    "normalize_loudness": true,
+    "target_lufs": -16.0,
+    "delete_original_after_transcode": false
 }

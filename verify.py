@@ -9,6 +9,7 @@ import os
 import py_compile
 import traceback
 import tempfile
+import importlib
 from pathlib import Path
 
 if sys.platform == 'win32':
@@ -49,12 +50,21 @@ class TestRunner:
             self.total_failed += 1
             self.results.append((category, test_name, "FAIL", detail))
 
+    def _get_all_project_py_files(self) -> list[Path]:
+        """Dynamically find all Python files in the project, ignoring virtual environments and build directories."""
+        ignored_dirs = {"venv", ".venv", "env", ".git", "node_modules", "build", "dist", ".pytest_cache", "__pycache__"}
+        py_files = []
+        for root, dirs, files in os.walk(PROJECT_ROOT):
+            dirs[:] = [d for d in dirs if d not in ignored_dirs]
+            for file in files:
+                if file.endswith(".py"):
+                    py_files.append(Path(root) / file)
+        return sorted(py_files)
+
     def run_compilation_checks(self):
-        """Test 1: Verify all Python files compile cleanly without syntax errors."""
+        """Test 1: Dynamically verify all Python files in any directory compile cleanly without syntax errors."""
         category = "Syntax & Compilation"
-        py_files = list(PROJECT_ROOT.glob("*.py")) + list((PROJECT_ROOT / "main").glob("*.py"))
-        if (PROJECT_ROOT / "server").exists():
-            py_files.extend(list((PROJECT_ROOT / "server").glob("*.py")))
+        py_files = self._get_all_project_py_files()
 
         for py_file in py_files:
             rel_path = py_file.relative_to(PROJECT_ROOT)
@@ -65,28 +75,52 @@ class TestRunner:
                 self.add_result(category, f"Compile {rel_path}", False, str(e))
 
     def run_import_checks(self):
-        """Test 2: Verify all project modules import cleanly and essential symbols are present."""
+        """Test 2: Dynamically discover and verify all project modules import cleanly."""
         category = "Module Imports & Symbols"
-        modules_to_test = [
-            ("main.constants", ["APP_NAME", "APP_VERSION", "RJ_PATTERN", "normalize_work_code"]),
-            ("main.models", ["WorkMetadata", "TrackItem", "SessionStats"]),
-            ("main.config", ["ConfigSchema", "ConfigManager"]),
-            ("main.db", ["LibraryVault"]),
-            ("main.network", ["NetworkKernel", "NetworkDiagnostics"]),
-            ("main.audio", ["AudioProcessor"]),
-            ("main.player", ["CLIPlayer"]),
-            ("main.orchestrator", ["Orchestrator"]),
-            ("main.app", ["Mainframe"]),
-        ]
+        essential_symbols = {
+            "main.constants": ["APP_NAME", "APP_VERSION", "RJ_PATTERN", "normalize_work_code"],
+            "main.models": ["WorkMetadata", "TrackItem", "SessionStats"],
+            "main.config": ["ConfigSchema", "ConfigManager"],
+            "main.db": ["LibraryVault"],
+            "main.network": ["NetworkKernel", "NetworkDiagnostics"],
+            "main.audio": ["AudioProcessor"],
+            "main.player": ["CLIPlayer"],
+            "main.orchestrator": ["Orchestrator"],
+            "main.app": ["Mainframe"],
+        }
 
-        for mod_name, symbols in modules_to_test:
+        py_files = self._get_all_project_py_files()
+        discovered_modules = set()
+
+        for py_file in py_files:
+            rel = py_file.relative_to(PROJECT_ROOT)
+            parts = list(rel.parts)
+            # Skip root scripts like main.py or verify.py from package import path check
+            if len(parts) <= 1:
+                continue
+
+            if parts[-1] == "__init__.py":
+                parts.pop()
+            else:
+                parts[-1] = parts[-1][:-3]  # Strip .py extension
+
+            mod_name = ".".join(parts)
+            if mod_name:
+                discovered_modules.add(mod_name)
+
+        all_modules = sorted(list(set(essential_symbols.keys()).union(discovered_modules)))
+
+        for mod_name in all_modules:
+            symbols = essential_symbols.get(mod_name, [])
             try:
-                mod = __import__(mod_name, fromlist=symbols)
+                mod = importlib.import_module(mod_name)
                 missing = [s for s in symbols if not hasattr(mod, s)]
                 if missing:
                     self.add_result(category, f"Import {mod_name}", False, f"Missing symbols: {missing}")
-                else:
+                elif symbols:
                     self.add_result(category, f"Import {mod_name}", True, f"Verified {len(symbols)} symbols")
+                else:
+                    self.add_result(category, f"Import {mod_name}", True, "OK (dynamically discovered)")
             except Exception as e:
                 self.add_result(category, f"Import {mod_name}", False, f"{type(e).__name__}: {e}")
 
