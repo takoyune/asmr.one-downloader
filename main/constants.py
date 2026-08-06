@@ -6,7 +6,7 @@ from typing import Optional, List, Any
 from rich.console import Console
 from rich.theme import Theme
 
-APP_VERSION = "v1.4.01082036"
+APP_VERSION = "v1.5.06082026"
 GITHUB_REPO = "takoyune/asmr.one-downloader"
 
 APP_NAME = "ASMR.ONE DOWNLOADER"
