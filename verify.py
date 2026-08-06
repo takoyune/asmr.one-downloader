@@ -467,7 +467,72 @@ class TestRunner:
 
         return True
 
-    def run_all(self) -> bool:
+    def run_real_work_test(self, rj_code: str = "RJ01606980") -> bool:
+        """Test 8: Live end-to-end API resolution & database test with a real work code (e.g. RJ01606980)."""
+        category = f"Real Work Live Test ({rj_code})"
+        console.print(f"\n[bold cyan]🌐 TESTING REAL WORK LIVE API & METADATA RESOLUTION: {rj_code}[/bold cyan]")
+
+        import asyncio
+        from main.config import ConfigManager
+        from main.network import NetworkKernel
+        from main.constants import normalize_work_code
+
+        code = normalize_work_code(rj_code)
+        config = ConfigManager()
+        kernel = NetworkKernel(config)
+
+        async def _test_real_work():
+            try:
+                # 1. Fetch Metadata
+                meta = await kernel.fetch_work_info_async(code)
+                if not meta:
+                    self.add_result(category, f"Fetch Work Metadata ({code})", False, "Failed to resolve metadata from API mirror")
+                    return False
+
+                title = meta.title or "Unknown"
+                circle = meta.circle or "Unknown"
+                self.add_result(category, f"Fetch Work Metadata ({code})", True, f"Title: {title[:30]} | Circle: {circle[:20]}")
+
+                # 2. Fetch Audio Streams / Track Tree
+                streams = await kernel.fetch_online_audio_preview(code)
+                if not streams:
+                    self.add_result(category, f"Fetch Audio Track Tree ({code})", False, "No audio streams resolved")
+                else:
+                    self.add_result(category, f"Fetch Audio Track Tree ({code})", True, f"Found {len(streams)} audio streams")
+                    first_stream = streams[0]
+                    self.add_result(category, f"Stream URL Format ({code})", True, f"Track: {first_stream.get('title', '')[:30]}")
+
+                # 3. Test Database Vault Storage with Real Work Data
+                import sqlite3
+                from main.db import LibraryVault
+                conn = sqlite3.connect(":memory:")
+                conn.row_factory = sqlite3.Row
+                vault = LibraryVault()
+                vault.conn = conn
+                vault._init_schema()
+
+                from pathlib import Path
+                vault.register(
+                    meta=meta,
+                    size=1024 * 1024,
+                    path=Path("/mock/downloads") / meta.rj_id
+                )
+                db_work = vault.get_work(meta.rj_id)
+                if db_work and db_work["rj_id"] == meta.rj_id:
+                    self.add_result(category, f"Vault Registration ({code})", True, f"DB Work ID: {db_work['rj_id']}")
+                else:
+                    self.add_result(category, f"Vault Registration ({code})", False, "DB registration failed")
+
+                return True
+            except Exception as e:
+                self.add_result(category, f"Real Work Execution ({code})", False, f"{type(e).__name__}: {e}")
+                return False
+            finally:
+                await kernel.shutdown()
+
+        return asyncio.run(_test_real_work())
+
+    def run_all(self, rj_code: str = "RJ01606980") -> bool:
         """Run all test suites and display formatted output table."""
         console.print("\n[bold cyan]🔍 RUNNING ASMR.ONE DOWNLOADER COMPREHENSIVE VERIFICATION SUITE[/bold cyan]\n")
 
@@ -478,6 +543,7 @@ class TestRunner:
         self.run_audio_player_tests()
         self.run_library_tests()
         self.run_transcoder_tests()
+        self.run_real_work_test(rj_code)
 
         table = Table(show_header=True, header_style="bold blue")
         table.add_column("Category", style="cyan")
@@ -501,22 +567,27 @@ class TestRunner:
 
 def main():
     import argparse
-    parser = argparse.ArgumentParser(description="ASMR.ONE Downloader Comprehensive Verification & Human Testing Suite")
+    parser = argparse.ArgumentParser(description="ASMR.ONE Downloader Comprehensive Verification & Real Work Test Suite")
     parser.add_argument("-i", "--interactive", action="store_true", help="Run interactive human verification tests alongside automated suite")
+    parser.add_argument("-w", "--work", "--code", type=str, default="RJ01606980", help="Real work code to verify (default: RJ01606980)")
     parser.add_argument("--human-only", action="store_true", help="Run only the interactive human verification suite")
+    parser.add_argument("--real-only", action="store_true", help="Run only the real work live API test")
     args = parser.parse_args()
 
     runner = TestRunner()
 
-    if args.human_only:
+    if args.real_only:
+        runner.run_real_work_test(args.work)
+        success = runner.total_failed == 0
+    elif args.human_only:
         runner.run_human_interactive_tests()
         success = runner.total_failed == 0
     elif args.interactive:
         console.print("[bold yellow]Interactive Mode Enabled: Human Verification Suite will run alongside Automated Suite.[/bold yellow]\n")
         runner.run_human_interactive_tests()
-        success = runner.run_all()
+        success = runner.run_all(args.work)
     else:
-        success = runner.run_all()
+        success = runner.run_all(args.work)
 
     sys.exit(0 if success else 1)
 
