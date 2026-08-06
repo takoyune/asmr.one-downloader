@@ -532,10 +532,71 @@ class TestRunner:
 
         return asyncio.run(_test_real_work())
 
+    def run_loguru_tests(self):
+        """Test 9: Verify Loguru integration and standard logging interception."""
+        category = "Loguru Logging"
+        try:
+            from main.logger import setup_logger
+            from loguru import logger
+            
+            # Setup the logger
+            setup_logger()
+            
+            # Test that standard logging is intercepted by checking handlers
+            import logging
+            root_logger = logging.getLogger()
+            handlers = root_logger.handlers
+            
+            if len(handlers) == 1 and handlers[0].__class__.__name__ == "InterceptHandler":
+                self.add_result(category, "Standard Logging Interception", True, "InterceptHandler is active")
+            else:
+                self.add_result(category, "Standard Logging Interception", False, f"Expected InterceptHandler, got {handlers}")
+                
+        except Exception as e:
+            self.add_result(category, "Loguru Initialization", False, f"{type(e).__name__}: {e}")
+
+    def run_rapidfuzz_tests(self):
+        """Test 10: Verify Rapidfuzz fuzzy search integration in database."""
+        category = "Database Vault (SQLite)"
+        try:
+            from main.db import LibraryVault
+            vault = LibraryVault()
+            
+            # Add some dummy data to test fuzzy search
+            vault.work_add_or_update("RJTEST1", "Asmr Magic Sounds", "Magic Circle", "/fake/path", 100)
+            vault.work_add_or_update("RJTEST2", "Asrm Magic Sounds", "Magic Circle", "/fake/path", 100)
+            
+            # Test fuzzy search with a typo: "Asmr" vs "Asrm" vs query "Asmr"
+            results, count = vault.search("Asmr Mgic")
+            
+            # Rapidfuzz should match both "Asmr Magic Sounds" and "Asrm Magic Sounds"
+            if count >= 2:
+                self.add_result(category, "Fuzzy Search Matching", True, f"Found {count} fuzzy matches")
+            else:
+                self.add_result(category, "Fuzzy Search Matching", False, f"Expected >= 2 matches, got {count}")
+                
+        except Exception as e:
+            self.add_result(category, "Fuzzy Search Matching", False, f"{type(e).__name__}: {e}")
+    def run_cli_tests(self):
+        """Test 11: Verify Typer CLI subcommands exist."""
+        category = "CLI Interface"
+        try:
+            import subprocess
+            import sys
+            result = subprocess.run([sys.executable, "main.py", "--help"], capture_output=True, text=True, encoding="utf-8")
+            
+            output = (result.stdout or "") + (result.stderr or "")
+            if result.returncode == 0 and "download" in output and "search" in output:
+                self.add_result(category, "Typer Subcommands", True, "CLI has download and search commands")
+            else:
+                self.add_result(category, "Typer Subcommands", False, f"Missing subcommands. RC={result.returncode} Output: {output[:50]}")
+                
+        except Exception as e:
+            self.add_result(category, "Typer CLI Initialization", False, f"{type(e).__name__}: {e}")
+
     def run_all(self, rj_code: str = "RJ01606980") -> bool:
         """Run all test suites and display formatted output table."""
         console.print("\n[bold cyan]🔍 RUNNING ASMR.ONE DOWNLOADER COMPREHENSIVE VERIFICATION SUITE[/bold cyan]\n")
-
         self.run_compilation_checks()
         self.run_import_checks()
         self.run_database_tests()
@@ -543,6 +604,9 @@ class TestRunner:
         self.run_audio_player_tests()
         self.run_library_tests()
         self.run_transcoder_tests()
+        self.run_loguru_tests()
+        self.run_rapidfuzz_tests()
+        self.run_cli_tests()
 
         if os.environ.get("CI") == "true":
             console.print("\n[bold yellow]⚠️ SKIPPING REAL WORK TEST (CI Environment Detected)[/bold yellow]")

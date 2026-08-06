@@ -4,9 +4,8 @@ import sys
 import time
 import json
 import asyncio
-import importlib.util
-import logging
 from pathlib import Path
+from typing import List, Optional
 
 if sys.platform == 'win32':
     try:
@@ -15,15 +14,22 @@ if sys.platform == 'win32':
     except Exception:
         pass
 
+import typer
+from rich.console import Console
+from rich.panel import Panel
+from rich.prompt import Confirm
+
 from main.constants import *
+from main.app import Mainframe
+from main.network import NetworkDiagnostics, NetworkKernel
+from main.orchestrator import Orchestrator
+from main.models import WorkMetadata
+from main.app import normalize_work_code, get_track_lookup_id, get_source_code, get_circle_name, get_localized_tag_name
+from main.logger import setup_logger, logger
 
+app = typer.Typer(help="ASMR.ONE Downloader", no_args_is_help=False, invoke_without_command=True)
+console = Console()
 
-
-from main.app import *
-
-# ============================================================================
-# MAIN ENTRY POINT
-# ============================================================================
 def check_for_updates(config) -> None:
     """Checks the GitHub API for a new release tag."""
     import urllib.request
@@ -40,7 +46,6 @@ def check_for_updates(config) -> None:
             latest_version = data.get("tag_name", "")
             
             if latest_version:
-                # Only save timestamp when we got a real response
                 config.last_update_check = time.time()
                 config.save()
                 
@@ -60,46 +65,77 @@ def check_for_updates(config) -> None:
     except Exception:
         pass
 
-def main() -> None:
-    """Main entry point."""
-    import argparse
-    import re
-    parser = argparse.ArgumentParser(prog="./asmr", description="ASMR.ONE Downloader")
-    parser.add_argument("rj_codes", nargs="*", help="Directly download specific work codes (e.g. RJ123456 or VJ123456)")
-    parser.add_argument("-b", "--batch", help="Path to a text file containing work codes (one per line)")
-    parser.add_argument("-s", "--search", metavar="KEYWORD", help="Search ASMR.ONE online for works matching keyword")
-    parser.add_argument("-t", "--tag", metavar="TAG", help="Search ASMR.ONE online by tag (e.g., 耳かき)")
-    parser.add_argument("--va", metavar="NAME", help="Search ASMR.ONE online by Voice Actor name")
-    parser.add_argument("--circle", metavar="NAME", help="Search ASMR.ONE online by Circle name")
-    parser.add_argument("-o", "--output", metavar="DIR", help="Override output directory for downloads")
-    parser.add_argument("--proxy", metavar="URL", help="Specify HTTP or SOCKS5 proxy URL (e.g., http://127.0.0.1:1080)")
-    parser.add_argument("-a", "--all", action="store_true", help="Download all files automatically (bypass selection prompt)")
-    parser.add_argument("--list", action="store_true", help="Fetch and print track list for a work code without downloading")
-    parser.add_argument("--no-playlist", action="store_true", help="Disable automatic .m3u playlist generation")
-    parser.add_argument("--export", metavar="FILE", help="Export the library to a CSV or JSON file (e.g., ./asmr --export library.csv)")
-    parser.add_argument("--test", action="store_true", help="Test all API mirrors and display detailed latency and error information")
-    parser.add_argument("--dry-run", action="store_true", help="Show what would be downloaded without actually downloading")
-    parser.add_argument("--resume", action="store_true", help="Resume pending downloads from queue")
-    parser.add_argument("-u", "--update", action="store_true", help="Check and apply updates from GitHub")
-    parser.add_argument("--segmented-threshold", type=int, metavar="MB", help="File size threshold in MB to trigger segmented chunk downloading (default: 50)")
-    parser.add_argument("--segmented-chunks", type=int, metavar="N", help="Number of parallel chunk segments for large downloads (default: 4)")
-    parser.add_argument("--auto-extract", action="store_true", help="Enable automatic extraction of .zip, .rar, and .7z archives")
-    parser.add_argument("--no-auto-extract", action="store_true", help="Disable automatic extraction of archives")
-    parser.add_argument("--throttle-schedule", metavar="HH:MM-HH:MM", help="Active time window for dynamic bandwidth throttling (e.g., 09:00-18:00)")
-    parser.add_argument("--throttle-limit", type=float, metavar="MBPS", help="Speed limit in MB/s during active throttle hours")
-    parser.add_argument("-p", "--player", metavar="CODE_OR_PATH", help="Launch CLI audio player for a work code or folder path")
-    parser.add_argument("--transcode-format", choices=["mp3", "aac", "flac", "wav"], help="Target format for audio transcoding")
-    parser.add_argument("--normalize", action="store_true", help="Enable EBU R128 loudness normalization")
-    parser.add_argument("--lufs", type=float, help="Target LUFS for loudness normalization (default: -16.0)")
-    parser.add_argument("--check-code", action="store_true", help="Run the powerful automated test suite to check syntax, imports, database, and modules")
-    parser.add_argument("--verbose", action="store_true", help="Enable verbose (DEBUG) logging")
-    parser.add_argument("-v", "--version", action="version", version=f"%(prog)s {APP_VERSION}", help="Show version information and exit")
-    args = parser.parse_args()
+def get_mainframe(
+    all_auto: bool = False,
+    dry_run: bool = False,
+    output: Optional[Path] = None,
+    proxy: Optional[str] = None,
+    no_playlist: bool = False,
+    segmented_threshold: Optional[int] = None,
+    segmented_chunks: Optional[int] = None,
+    auto_extract: bool = False,
+    no_auto_extract: bool = False,
+    throttle_schedule: Optional[str] = None,
+    throttle_limit: Optional[float] = None
+) -> Mainframe:
+    app_instance = Mainframe()
+    app_instance.auto_all = all_auto
+    app_instance.dry_run = dry_run
+    
+    if output:
+        app_instance.config.output_dir = output
+        
+    if proxy:
+        app_instance.config.proxy = proxy
 
-    if args.verbose:
-        logging.getLogger().setLevel(logging.DEBUG)
+    if no_playlist:
+        app_instance.config.create_playlist = False
+        
+    if segmented_threshold is not None:
+        app_instance.config.segmented_download_threshold_mb = segmented_threshold
 
-    if args.update:
+    if segmented_chunks is not None:
+        app_instance.config.segmented_download_chunks = segmented_chunks
+
+    if auto_extract:
+        app_instance.config.auto_extract_archives = True
+    elif no_auto_extract:
+        app_instance.config.auto_extract_archives = False
+
+    if throttle_schedule:
+        app_instance.config.throttle_enabled = True
+        app_instance.config.throttle_active_hours = throttle_schedule
+
+    if throttle_limit is not None:
+        app_instance.config.throttle_limit_mbps = throttle_limit
+
+    app_instance.config.save()
+    
+    if getattr(app_instance.config, 'dns', None) == "auto":
+        fastest_dns = asyncio.run(NetworkDiagnostics.scan_best_dns(app_instance.config.proxy))
+        app_instance.config.dns = fastest_dns or ""
+        
+    return app_instance
+
+@app.callback(invoke_without_command=True)
+def main_callback(
+    ctx: typer.Context,
+    verbose: bool = typer.Option(False, "--verbose", help="Enable verbose (DEBUG) logging"),
+    update: bool = typer.Option(False, "-u", "--update", help="Check and apply updates from GitHub"),
+    check_code: bool = typer.Option(False, "--check-code", help="Run the automated test suite"),
+    version: bool = typer.Option(False, "-v", "--version", help="Show version information"),
+    resume: bool = typer.Option(False, "--resume", help="Resume pending downloads from queue")
+):
+    setup_logger()
+    if verbose:
+        logger.level("INFO", no=20, color="<green>")
+        logger.debug("Verbose logging enabled")
+        
+    if version:
+        console.print(f"asmr {APP_VERSION}")
+        raise typer.Exit()
+        
+    if update:
         from main.updater import GitHubUpdater
         updater = GitHubUpdater()
         has_update, latest_ver, notes, zip_url = updater.check_for_updates()
@@ -111,191 +147,21 @@ def main() -> None:
                 updater.perform_self_update(zip_url)
         else:
             console.print(f"[green]You are running the latest version ({APP_VERSION}).[/green]")
-        sys.exit(0)
+        raise typer.Exit()
 
-    if args.check_code:
+    if check_code:
         import verify
         verify.main()
-        sys.exit(0)
+        raise typer.Exit()
 
-    try:
-        app = Mainframe()
-        app.auto_all = args.all
-        app.dry_run = args.dry_run
-        
-        if args.output:
-            from pathlib import Path
-            app.config.output_dir = Path(args.output)
+    if ctx.invoked_subcommand is None:
+        app_instance = get_mainframe()
+        if not resume:
+            check_for_updates(app_instance.config)
             
-        if args.proxy:
-            app.config.proxy = args.proxy
-
-        if args.no_playlist:
-            app.config.create_playlist = False
-            
-        if args.segmented_threshold is not None:
-            app.config.segmented_download_threshold_mb = args.segmented_threshold
-
-        if args.segmented_chunks is not None:
-            app.config.segmented_download_chunks = args.segmented_chunks
-
-        if args.auto_extract:
-            app.config.auto_extract_archives = True
-        elif args.no_auto_extract:
-            app.config.auto_extract_archives = False
-
-        if args.throttle_schedule:
-            app.config.throttle_enabled = True
-            app.config.throttle_active_hours = args.throttle_schedule
-
-        if args.throttle_limit is not None:
-            app.config.throttle_limit_mbps = args.throttle_limit
-
-        app.config.save()
-
-        if args.player:
-            player_arg = args.player.strip()
-            path_arg = Path(player_arg)
-            if path_arg.exists():
-                tracks = sorted([f for f in path_arg.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
-                if tracks:
-                    app.media_player_loop(tracks)
-                else:
-                    console.print(f"[yellow]No audio files found in {path_arg}[/yellow]")
-            else:
-                work_code = normalize_work_code(player_arg.upper()) or player_arg.upper()
-                work = app.db.get_work(work_code)
-                if work and work['local_path']:
-                    p = Path(work['local_path'])
-                    if p.exists():
-                        tracks = sorted([f for f in p.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
-                        if tracks:
-                            app.media_player_loop(tracks)
-                        else:
-                            console.print(f"[yellow]No audio files found for work {work_code}[/yellow]")
-                    else:
-                        console.print(f"[red]Local folder for {work_code} does not exist.[/red]")
-                else:
-                    console.print(f"[red]Work {work_code} not found in library.[/red]")
-            sys.exit(0)
-            
-        if getattr(app.config, 'dns', None) == "auto":
-            fastest_dns = asyncio.run(NetworkDiagnostics.scan_best_dns(app.config.proxy))
-            app.config.dns = fastest_dns or ""
-            
-        if args.search:
-            app.search_online_works(args.search)
-            sys.exit(0)
-
-        if args.tag:
-            formatted_tokens = [t if t.startswith("$") else f"$tagw:{t}$" for t in args.tag.split()]
-            app.search_online_works(" ".join(formatted_tokens))
-            sys.exit(0)
-
-        if args.va:
-            app.search_online_works(f"$va:{args.va}")
-            sys.exit(0)
-
-        if args.circle:
-            app.search_online_works(f"$circle:{args.circle}")
-            sys.exit(0)
-        
-        if args.list:
-            if not args.rj_codes:
-                console.print("[red]Please provide work codes to list (e.g., ./asmr --list RJ123456 or VJ123456)[/red]")
-                sys.exit(1)
-            
-            async def list_rj(work_code):
-                kernel = NetworkKernel(app.config)
-                try:
-                    meta_raw = await kernel.fetch(f"/api/workInfo/{work_code}")
-                    track_lookup_id = get_track_lookup_id(meta_raw, work_code) if meta_raw else work_code
-                    tracks_raw = await kernel.fetch(f"/api/tracks/{track_lookup_id}?v=2")
-                    if not meta_raw or not tracks_raw:
-                        console.print(f"[red]Failed to fetch info for {work_code}[/red]")
-                        return
-                    
-                    orc = Orchestrator(kernel, app.config, app.db)
-                    source_code = get_source_code(meta_raw, work_code)
-                    
-                    meta = WorkMetadata(
-                        rj_id=source_code,
-                        title=meta_raw.get('title', 'Unknown'),
-                        circle=get_circle_name(meta_raw),
-                        cv=[v['name'] for v in meta_raw.get('vas', [])],
-                        tags=[get_localized_tag_name(t, getattr(app.config, 'tag_language_priority', None)) for t in meta_raw.get('tags', [])],
-                        price=meta_raw.get('price', 0),
-                        source_url=meta_raw.get('source_url', ''),
-                        dl_count=meta_raw.get('dl_count', 0),
-                        rating=meta_raw.get('rate_average_2dp', 0.0),
-                        release_date=meta_raw.get('release_date', ''),
-                        cover_url=meta_raw.get('mainCoverUrl', '')
-                    )
-                    root = orc.get_save_path(meta)
-                    hierarchy = orc.parse_hierarchy(tracks_raw, root, root)
-                    app.print_hierarchy(meta, hierarchy)
-                finally:
-                    await kernel.shutdown()
-            
-            for code in args.rj_codes:
-                work_code = normalize_work_code(code)
-                if work_code:
-                    asyncio.run(list_rj(work_code))
-            sys.exit(0)
-            
-        if args.test:
-            console.print("\n[yellow]Pinging all API mirrors...[/yellow]")
-            from rich.table import Table
-            results = asyncio.run(NetworkDiagnostics.get_all_latencies(app.config.proxy, getattr(app.config, 'dns', None)))
-            table = Table(show_header=True, header_style="bold blue")
-            table.add_column("Mirror")
-            table.add_column("Latency", justify="right")
-            table.add_column("Status")
-            table.add_column("Global (UptimeRobot)", justify="center")
-            
-            for mirror, latency, err, global_status in results:
-                if latency != float('inf'):
-                    ms = f"{latency*1000:.0f} ms"
-                    status = "[green]Online[/green]"
-                else:
-                    ms = "Error"
-                    status = f"[red]{err}[/red]"
-                
-                g_status = "-"
-                if global_status:
-                    if "UP" in global_status:
-                        g_status = f"[green]{global_status}[/green]"
-                    elif "DOWN" in global_status:
-                        g_status = f"[red]{global_status}[/red]"
-                    else:
-                        g_status = global_status
-
-                table.add_row(mirror, ms, status, g_status)
-            console.print(table)
-            sys.exit(0)
-            
-        if args.export:
-            export_path = Path(args.export)
-            ext = export_path.suffix.lower()
-            if ext not in ['.csv', '.json']:
-                console.print("[red]Export file must end with .csv or .json[/red]")
-                sys.exit(1)
-            
-            if app.db.export_library(export_path):
-                console.print(f"[green]Successfully exported library to {export_path}[/green]")
-                sys.exit(0)
-            else:
-                console.print(f"[red]Failed to export library to {export_path}[/red]")
-                sys.exit(1)
-            
-        if not args.resume and not args.rj_codes and not args.batch and not args.no_update_check:
-            check_for_updates(app.config)
-        
-        if not args.resume:
-            fastest_mirror = asyncio.run(NetworkDiagnostics.test_mirrors(app.config.proxy, getattr(app.config, 'dns', None)))
+            fastest_mirror = asyncio.run(NetworkDiagnostics.test_mirrors(app_instance.config.proxy, getattr(app_instance.config, 'dns', None)))
             if not fastest_mirror:
                 console.print("\n[bold red][FATAL] All API mirrors are unreachable.[/bold red]")
-                from rich.panel import Panel
                 msg = (
                     "[bold yellow]ASMR.ONE is actively region-blocked outside of East Asia.[/bold yellow]\n\n"
                     "If you are outside Japan or China, you MUST use a VPN or proxy.\n"
@@ -308,51 +174,199 @@ def main() -> None:
                 )
                 console.print(Panel(msg, title="[bold red]Connection Blocked[/bold red]", border_style="red", expand=False))
                 sys.exit(1)
-            app.config.mirror = fastest_mirror
-            app.config.save()
+            app_instance.config.mirror = fastest_mirror
+            app_instance.config.save()
             time.sleep(1)
-
-        if args.rj_codes or args.batch:
-            codes = []
-            if args.rj_codes:
-                codes.extend(args.rj_codes)
-            if args.batch:
-                try:
-                    with open(args.batch, 'r', encoding='utf-8') as f:
-                        codes.extend([line.strip() for line in f if line.strip()])
-                except Exception as e:
-                    console.print(f"[red]Failed to read batch file: {e}[/red]")
-                    sys.exit(1)
             
-            added = 0
-            for code in set(codes):
-                work_code = normalize_work_code(code)
-                if not work_code:
-                    continue
-                if app.db.get_work(work_code):
-                    console.print(f"[yellow]Skipping {work_code}: Already in library.[/yellow]")
-                    continue
-                app.db.queue_add(work_code)
-                added += 1
-            
-            if added > 0 or app.db.queue_get_pending():
-                app.process_queue()
-            else:
-                console.print("[yellow]No valid or new work codes found to download.[/yellow]")
-                
-        elif args.resume:
-            app.process_queue()
+        if resume:
+            app_instance.process_queue()
         else:
-            app.menu_loop()
+            app_instance.menu_loop()
+
+
+@app.command("download")
+def download_cmd(
+    rj_codes: List[str] = typer.Argument(None, help="Directly download specific work codes"),
+    batch: Optional[Path] = typer.Option(None, "-b", "--batch", help="Path to a text file containing work codes"),
+    all_auto: bool = typer.Option(False, "-a", "--all", help="Download all files automatically"),
+    dry_run: bool = typer.Option(False, "--dry-run", help="Show what would be downloaded without actually downloading"),
+):
+    """Download specific ASMR works or a batch from a file."""
+    app_instance = get_mainframe(all_auto=all_auto, dry_run=dry_run)
+    codes = []
+    if rj_codes:
+        codes.extend(rj_codes)
+    if batch:
+        try:
+            with open(batch, 'r', encoding='utf-8') as f:
+                codes.extend([line.strip() for line in f if line.strip()])
+        except Exception as e:
+            console.print(f"[red]Failed to read batch file: {e}[/red]")
+            raise typer.Exit(code=1)
+    
+    added = 0
+    for code in set(codes):
+        work_code = normalize_work_code(code)
+        if not work_code:
+            continue
+        if app_instance.db.get_work(work_code):
+            console.print(f"[yellow]Skipping {work_code}: Already in library.[/yellow]")
+            continue
+        app_instance.db.queue_add(work_code)
+        added += 1
+    
+    if added > 0 or app_instance.db.queue_get_pending():
+        app_instance.process_queue()
+    else:
+        console.print("[yellow]No valid or new work codes found to download.[/yellow]")
+
+@app.command("search")
+def search_cmd(
+    keyword: Optional[str] = typer.Argument(None, help="Keyword to search"),
+    tag: Optional[str] = typer.Option(None, "-t", "--tag", help="Search by tag"),
+    va: Optional[str] = typer.Option(None, "--va", help="Search by VA"),
+    circle: Optional[str] = typer.Option(None, "--circle", help="Search by Circle")
+):
+    """Search ASMR.ONE online for works."""
+    app_instance = get_mainframe()
+    if keyword:
+        app_instance.search_online_works(keyword)
+    elif tag:
+        formatted_tokens = [t if t.startswith("$") else f"$tagw:{t}$" for t in tag.split()]
+        app_instance.search_online_works(" ".join(formatted_tokens))
+    elif va:
+        app_instance.search_online_works(f"$va:{va}")
+    elif circle:
+        app_instance.search_online_works(f"$circle:{circle}")
+    else:
+        console.print("[red]Please provide a search term.[/red]")
+
+@app.command("player")
+def player_cmd(code_or_path: str = typer.Argument(..., help="RJ code or folder path to play")):
+    """Launch CLI audio player for a work code or folder path."""
+    app_instance = get_mainframe()
+    path_arg = Path(code_or_path)
+    if path_arg.exists():
+        tracks = sorted([f for f in path_arg.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
+        if tracks:
+            app_instance.media_player_loop(tracks)
+        else:
+            console.print(f"[yellow]No audio files found in {path_arg}[/yellow]")
+    else:
+        work_code = normalize_work_code(code_or_path.upper()) or code_or_path.upper()
+        work = app_instance.db.get_work(work_code)
+        if work and work['local_path']:
+            p = Path(work['local_path'])
+            if p.exists():
+                tracks = sorted([f for f in p.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
+                if tracks:
+                    app_instance.media_player_loop(tracks)
+                else:
+                    console.print(f"[yellow]No audio files found for work {work_code}[/yellow]")
+            else:
+                console.print(f"[red]Local folder for {work_code} does not exist.[/red]")
+        else:
+            console.print(f"[red]Work {work_code} not found in library.[/red]")
+
+@app.command("export")
+def export_cmd(file: Path = typer.Argument(..., help="Export to CSV or JSON")):
+    """Export the library to a CSV or JSON file."""
+    app_instance = get_mainframe()
+    ext = file.suffix.lower()
+    if ext not in ['.csv', '.json']:
+        console.print("[red]Export file must end with .csv or .json[/red]")
+        raise typer.Exit(code=1)
+    
+    if app_instance.db.export_library(file):
+        console.print(f"[green]Successfully exported library to {file}[/green]")
+    else:
+        console.print(f"[red]Failed to export library to {file}[/red]")
+        raise typer.Exit(code=1)
+
+@app.command("test")
+def test_cmd():
+    """Test all API mirrors and display detailed latency and error information."""
+    app_instance = get_mainframe()
+    console.print("\n[yellow]Pinging all API mirrors...[/yellow]")
+    from rich.table import Table
+    results = asyncio.run(NetworkDiagnostics.get_all_latencies(app_instance.config.proxy, getattr(app_instance.config, 'dns', None)))
+    table = Table(show_header=True, header_style="bold blue")
+    table.add_column("Mirror")
+    table.add_column("Latency", justify="right")
+    table.add_column("Status")
+    table.add_column("Global (UptimeRobot)", justify="center")
+    
+    for mirror, latency, err, global_status in results:
+        if latency != float('inf'):
+            ms = f"{latency*1000:.0f} ms"
+            status = "[green]Online[/green]"
+        else:
+            ms = "Error"
+            status = f"[red]{err}[/red]"
         
+        g_status = "-"
+        if global_status:
+            if "UP" in global_status:
+                g_status = f"[green]{global_status}[/green]"
+            elif "DOWN" in global_status:
+                g_status = f"[red]{global_status}[/red]"
+            else:
+                g_status = global_status
+
+        table.add_row(mirror, ms, status, g_status)
+    console.print(table)
+
+@app.command("list")
+def list_cmd(rj_codes: List[str] = typer.Argument(..., help="RJ codes to list tracks for")):
+    """Fetch and print track list for a work code without downloading."""
+    app_instance = get_mainframe()
+    
+    async def list_rj(work_code):
+        kernel = NetworkKernel(app_instance.config)
+        try:
+            meta_raw = await kernel.fetch(f"/api/workInfo/{work_code}")
+            track_lookup_id = get_track_lookup_id(meta_raw, work_code) if meta_raw else work_code
+            tracks_raw = await kernel.fetch(f"/api/tracks/{track_lookup_id}?v=2")
+            if not meta_raw or not tracks_raw:
+                console.print(f"[red]Failed to fetch info for {work_code}[/red]")
+                return
+            
+            orc = Orchestrator(kernel, app_instance.config, app_instance.db)
+            source_code = get_source_code(meta_raw, work_code)
+            
+            meta = WorkMetadata(
+                rj_id=source_code,
+                title=meta_raw.get('title', 'Unknown'),
+                circle=get_circle_name(meta_raw),
+                cv=[v['name'] for v in meta_raw.get('vas', [])],
+                tags=[get_localized_tag_name(t, getattr(app_instance.config, 'tag_language_priority', None)) for t in meta_raw.get('tags', [])],
+                price=meta_raw.get('price', 0),
+                source_url=meta_raw.get('source_url', ''),
+                dl_count=meta_raw.get('dl_count', 0),
+                rating=meta_raw.get('rate_average_2dp', 0.0),
+                release_date=meta_raw.get('release_date', ''),
+                cover_url=meta_raw.get('mainCoverUrl', '')
+            )
+            root = orc.get_save_path(meta)
+            hierarchy = orc.parse_hierarchy(tracks_raw, root, root)
+            app_instance.print_hierarchy(meta, hierarchy)
+        finally:
+            await kernel.shutdown()
+    
+    for code in rj_codes:
+        work_code = normalize_work_code(code)
+        if work_code:
+            asyncio.run(list_rj(work_code))
+
+def main():
+    try:
+        app()
     except KeyboardInterrupt:
         console.print("\n\n[yellow]Interrupt received. Shutting down gracefully...[/yellow]")
         sys.exit(0)
     except Exception as e:
-        from rich.panel import Panel
         msg = f"[bold red]An unexpected crash occurred:[/bold red]\n{e}\n\n[dim]Please check singularity.log for the full traceback.[/dim]"
         console.print(Panel(msg, title="[bold red]Application Crash[/bold red]", border_style="red", expand=False))
-        logging.critical(f"Fatal error: {e}", exc_info=True)
         sys.exit(1)
 
 if __name__ == "__main__":

@@ -11,3 +11,7 @@ py7zr
 rarfile
 pygame-ce
 aiohttp-socks
+typer
+rapidfuzz
+mkdocs-material
+loguru

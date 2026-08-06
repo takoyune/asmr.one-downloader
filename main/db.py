@@ -169,18 +169,43 @@ class LibraryVault:
             ).fetchall()
             return rows, count
 
-        q = f"%{query.strip()}%"
-        count = self.conn.execute(
-            "SELECT COUNT(*) FROM works WHERE title LIKE ? OR rj_id LIKE ? OR circle LIKE ?",
-            (q, q, q),
-        ).fetchone()[0]
-        rows = self.conn.execute(
-            f"""SELECT * FROM works 
-                WHERE title LIKE ? OR rj_id LIKE ? OR circle LIKE ? 
-                ORDER BY {sort} {order} LIMIT ? OFFSET ?""",
-            (q, q, q, limit, offset),
-        ).fetchall()
-        return rows, count
+        from rapidfuzz import fuzz, process
+        import rapidfuzz
+
+        # Fetch all works to score them in memory (SQLite doesn't have native rapidfuzz)
+        all_works = self.conn.execute("SELECT * FROM works").fetchall()
+        
+        q = query.strip().lower()
+        scored_works = []
+        
+        for row in all_works:
+            title = (row['title'] or "").lower()
+            circle = (row['circle'] or "").lower()
+            rj_id = (row['rj_id'] or "").lower()
+            
+            # Exact RJ match gets highest priority
+            if q == rj_id:
+                score = 100.0
+            else:
+                # Use rapidfuzz partial_ratio for fuzzy matching
+                score_title = fuzz.partial_ratio(q, title)
+                score_circle = fuzz.partial_ratio(q, circle)
+                score = max(score_title, score_circle)
+                
+            if score >= 60: # Threshold for fuzzy match
+                scored_works.append((score, row))
+                
+        # Sort by score (descending), then by the requested sort column
+        if sort == "downloaded_at":
+            scored_works.sort(key=lambda x: (x[0], x[1]['downloaded_at']), reverse=(order == "desc"))
+        else:
+            scored_works.sort(key=lambda x: x[0], reverse=True)
+            
+        count = len(scored_works)
+        # Apply pagination
+        paginated = [item[1] for item in scored_works[offset:offset+limit]]
+        
+        return paginated, count
 
     def queue_add(self, rj_id: str, priority: int = 0) -> None:
         """Add an RJ code to the download queue."""
