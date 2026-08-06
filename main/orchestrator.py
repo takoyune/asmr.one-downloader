@@ -12,6 +12,7 @@ import yarl
 from pathlib import Path
 from datetime import datetime
 from typing import List, Any, Tuple, Optional, Dict
+import contextlib
 
 from rich.progress import Progress, TaskID
 from main.progress import ProgressReporter
@@ -33,9 +34,17 @@ class Orchestrator:
         self.stats = SessionStats()
         self.sem = asyncio.Semaphore(config.max_concurrent)
         self.logs: List[str] = []  # UI logs
-        self._tokens = 0.0
-        self._last_token_update = time.time()
-        self._token_lock = asyncio.Lock()
+
+        self.active_streams = 0
+
+    @contextlib.asynccontextmanager
+    async def stream_context(self):
+        """Context manager to track active streams for fair bandwidth shaping."""
+        self.active_streams += 1
+        try:
+            yield
+        finally:
+            self.active_streams -= 1
 
     def _get_active_bandwidth_limit(self) -> float:
         """Calculate effective bandwidth limit considering schedule."""
@@ -66,25 +75,18 @@ class Orchestrator:
         return self.config.bandwidth_limit_mbps
 
     async def _consume_bandwidth(self, chunk_size: int) -> None:
-        """Global token-bucket bandwidth throttler."""
+        """Global fair-share bandwidth throttler."""
         effective_mbps = self._get_active_bandwidth_limit()
         limit_bytes_per_sec = effective_mbps * 1024 * 1024
         if limit_bytes_per_sec <= 0:
             return
 
-        # Compute sleep time under the lock, but sleep OUTSIDE it
-        # so other concurrent downloads are not blocked during the wait.
-        async with self._token_lock:
-            now = time.time()
-            elapsed = now - self._last_token_update
-            self._tokens = min(
-                self._tokens + elapsed * limit_bytes_per_sec,
-                limit_bytes_per_sec
-            )
-            self._last_token_update = now
-            sleep_time = max(0.0, (chunk_size - self._tokens) / limit_bytes_per_sec)
-            self._tokens = max(0.0, self._tokens - chunk_size)
-
+        # Fair queueing: divide total available bandwidth evenly among active streams.
+        # Sleeping based on the chunk size guarantees we only consume our fair share.
+        active = max(1, self.active_streams)
+        per_stream_limit = limit_bytes_per_sec / active
+        
+        sleep_time = chunk_size / per_stream_limit
         if sleep_time > 0:
             await asyncio.sleep(sleep_time)
 
@@ -294,12 +296,13 @@ class Orchestrator:
                             
                             mode = "ab" if resp.status == 206 else "wb"
                             async with aiofiles.open(tmp_path, mode) as f:
-                                async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
-                                    await self._consume_bandwidth(len(chunk))
-                                    await f.write(chunk)
-                                    prog.update_task(main_task, advance=len(chunk))
-                                    prog.update_task(file_task, advance=len(chunk))
-                                    self.stats.bytes_downloaded += len(chunk)
+                                async with self.stream_context():
+                                    async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
+                                        await self._consume_bandwidth(len(chunk))
+                                        await f.write(chunk)
+                                        prog.update_task(main_task, advance=len(chunk))
+                                        prog.update_task(file_task, advance=len(chunk))
+                                        self.stats.bytes_downloaded += len(chunk)
                 
                 # Verify download completed successfully
                 if tmp_path.exists():
@@ -388,12 +391,13 @@ class Orchestrator:
                         
                     mode = "ab" if existing_part_size > 0 else "wb"
                     async with aiofiles.open(part_path, mode) as f:
-                        async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
-                            await self._consume_bandwidth(len(chunk))
-                            await f.write(chunk)
-                            prog.update_task(main_task, advance=len(chunk))
-                            prog.update_task(file_task, advance=len(chunk))
-                            self.stats.bytes_downloaded += len(chunk)
+                        async with self.stream_context():
+                            async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
+                                await self._consume_bandwidth(len(chunk))
+                                await f.write(chunk)
+                                prog.update_task(main_task, advance=len(chunk))
+                                prog.update_task(file_task, advance=len(chunk))
+                                self.stats.bytes_downloaded += len(chunk)
 
         # Bug 4 Fix: Collect results to handle exceptions without abandoning tasks
         tasks = [asyncio.create_task(download_part(i, s, e)) for i, s, e in ranges]
