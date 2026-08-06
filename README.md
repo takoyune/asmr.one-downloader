@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE Downloader</h1>
   <p><strong>An asynchronous, terminal-based downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bandwidth-throttled, and fully scriptable.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-1.5.06082026-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-requirements)
@@ -45,7 +45,28 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New in v1.4.01082036 (Media Ecosystem & Audio Processing Upgrade)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New in v1.5.06082026 (The TUI & System Overhaul)
+
+This major release replaces legacy command-line menus with beautiful, responsive, full-screen Terminal User Interfaces (TUIs) powered by `Textual`, and upgrades the core system architecture.
+
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> Terminal UI Overhaul
+- **Mission Control TUI** — Batch processing now opens a live dashboard with queue management, a scrolling event stream, and real-time ASCII sparkline bandwidth graphs.
+- **Search TUI** — Online searches are now performed in a full-screen app featuring an interactive search bar, mode selector, and a scrollable `DataTable` of ASMR.ONE results with pagination.
+- **Media Player TUI** — The audio player was rebuilt into a visual interface with a playlist `Tree`, live playback `ProgressBar`, and dynamic status bar.
+
+### <img src="docs/assets/icons/zap.svg" width="20" align="top"> System & Architecture Upgrades
+- **Typer CLI** — Replaced `argparse` with `Typer` for a robust, strict, and beautifully documented subcommand interface.
+- **Fuzzy Search Integration** — Added `rapidfuzz` for typo-tolerant local database queries.
+- **Enterprise Logging** — Migrated background logging to `Loguru` for robust stack traces in `singularity.log`.
+- **Fair Bandwidth Shaping** — Concurrent active streams now mathematically divide the global bandwidth limit evenly among themselves, preventing uneven download speeds.
+- **Documentation Site** — Setup a brand new MkDocs Material documentation site.
+
+---
+
+## <img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Major Updates
+
+<details>
+<summary><strong>v1.4.01082036 (Media Ecosystem & Audio Processing Upgrade)</strong></summary>
 
 This monumental update transforms the downloader into a full-fledged media ecosystem, introducing advanced FFmpeg audio processing, intelligent library management, multi-threaded downloading, and a built-in terminal media player.
 
@@ -67,10 +88,7 @@ This monumental update transforms the downloader into a full-fledged media ecosy
 
 ### <img src="docs/assets/icons/music.svg" width="20" align="top"> Built-In CLI Media Player
 - **Terminal Audio Player** — Listen to downloaded works directly from the command line using the new `pygame-ce` powered interactive terminal player.
-
----
-
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Major Updates
+</details>
 
 <details>
 <summary><strong>v1.3.22072026 (Search & Language Overhaul)</strong></summary>
@@ -170,23 +188,35 @@ A major quality-of-life update focused on smarter online search, tag filtering t
   - macOS/Linux: any modern terminal emulator
 - **Git** (for cloning) — [git-scm.com](https://git-scm.com/)
 
-Python packages (installed automatically by `setup.bat` or `pip install -r requirements.txt`):
+Installed automatically by `setup.bat` or `pip install -r requirements.txt`. 
+For optional features (like extraction, player, or documentation), run `pip install -r requirements-optional.txt`.
 
-| Package | Purpose |
-|---------|---------|
-| `aiohttp` | Async HTTP client for downloads and API calls |
-| `aiohttp_socks` | SOCKS4/5 proxy support (required only if you set a `socks://` or `socks5://` proxy in config) |
-| `aiofiles` | Async file I/O for writing download chunks |
-| `aiodns` | Custom DNS resolver (bypasses ISP-level blocking) |
-| `rich` | Terminal UI — progress bars, tables, panels, color |
-| `mutagen` | Audio metadata tagging (MP3, FLAC, OGG) |
-| `pydantic` | Config validation and schema enforcement |
-| `requests` | Synchronous GitHub update check |
-| `packaging` | Version string parsing for update comparison |
-| `pygame-ce` | CLI Interactive Media Player audio playback engine |
-| `pillow` | Cover Art Transcoder (WebP/AVIF to JPG) |
-| `py7zr` | `.7z` Archive Auto-Extraction |
-| `rarfile` | `.rar` Archive Auto-Extraction |
+<details>
+<summary><strong>Python Dependencies & System Packages Table</strong></summary>
+
+| Package / Tool | Purpose | Required? |
+|----------------|---------|-----------|
+| `aiohttp` | Async HTTP client for downloads and API calls | **Yes** |
+| `aiofiles` | Async file I/O for writing download chunks | **Yes** |
+| `rich` | Terminal UI — progress bars, tables, panels, color | **Yes** |
+| `pydantic` | Config validation and schema enforcement | **Yes** |
+| `packaging` | Version string parsing for update comparison | **Yes** |
+| `textual` | Full-screen Terminal User Interfaces (TUIs) | **Yes** |
+| `typer` | Robust and strictly typed CLI subcommands | **Yes** |
+| `loguru` | Enterprise-grade background logging | **Yes** |
+| `aiohttp_socks` | SOCKS4/5 proxy support | *Optional* |
+| `aiodns` | Custom DNS resolver (bypasses ISP-level blocking) | *Optional* |
+| `mutagen` | Audio metadata tagging (MP3, FLAC, OGG) | *Optional* |
+| `requests` | Synchronous GitHub update check | *Optional* |
+| `pygame-ce` | Media Player audio playback engine | *Optional* |
+| `pillow` | Cover Art Transcoder (WebP/AVIF to JPG) | *Optional* |
+| `py7zr` | `.7z` Archive Auto-Extraction | *Optional* |
+| `rarfile` | `.rar` Archive Auto-Extraction | *Optional* |
+| `rapidfuzz` | Typo-tolerant local database queries | *Optional* |
+| `mkdocs-material`| Documentation site generation | *Optional* |
+| `ffmpeg` | **System Tool**: Audio loudness normalization & transcoding | *Optional* |
+
+</details>
 
 ---
 
@@ -295,19 +325,13 @@ Launch `./asmr` with no arguments:
 Enter one or more work codes (e.g. `RJ123456 VJ01002074`). The app fetches metadata, presents the full file tree, and lets you select specific files by number or range (e.g. `1 3-5 7`). Leave blank to download everything.
 
 #### [2] Batch Download from File
-Enter a path to a `.txt` file with one work code (RJ or VJ) per line. All codes are validated, checked against your library, and queued.
+Enter a path to a `.txt` file with one work code (RJ or VJ) per line. Once validated and queued, this will launch the full-screen **Mission Control TUI** to manage the batch download.
 
 #### [3] Search ASMR.ONE Online
-Opens a search sub-menu with dedicated modes:
-```
-[1] General Keyword / Title Search
-[2] Tag Search (e.g., 耳かき 睡眠 膝枕)
-[3] Voice Actor / CV Search (e.g., 本渡楓)
-[4] Circle Search
-[5] Custom Syntax Filter ($tagw:, $rate:, $duration:, etc.)
-[6] Recent Searches
-[B] Back to Main Menu
-```
+Launches the full-screen **Search TUI**, featuring:
+- An interactive search bar for Keywords, Tags, CVs, and Circles.
+- A scrollable `DataTable` populated with results directly from the ASMR.ONE API.
+- Seamless pagination and integration to queue downloads or preview audio natively.
 
 #### [4] Library Browser
 Search your local download history by title or circle name. Open work folders, toggle favorites (`[F <code>]`), or play tracks in the built-in media player (`[P <code>]`).
@@ -337,11 +361,10 @@ Overview of your library: total works, total size on disk, queue length, average
 Quick access list of your favorited works. Re-queue or manage favorites with simple indices.
 
 #### [10] <img src="docs/assets/icons/music.svg" width="20" align="top"> Media Player
-Built-in CLI terminal audio player powered by `pygame-ce`:
-- Full playback controls (`P` Play/Pause, `N` Next, `B` Prev, `S` Stop, `+`/`-` Volume)
-- `F` Search local library and load audio tracks directly
-- `O` Search online ASMR.ONE audio preview streams
-- `L` Load specific work folder by RJ code
+Launches the full-screen **Media Player TUI** powered by `pygame-ce` and `Textual`:
+- Visual `Tree` view for managing the current playlist of local tracks or online preview streams.
+- Live `ProgressBar` and playback status dashboard.
+- Full keyboard controls (`[Space]` Play/Pause, `[N]` Next, `[R]` Auto-Loop, `[+]`/`[-]` Volume).
 
 #### [11] <img src="docs/assets/icons/library.svg" width="20" align="top"> Library Tools
 - **Auto-Sync Online Metadata** — update tags, ratings, and CV information for local works
@@ -359,48 +382,27 @@ Built-in CLI terminal audio player powered by `pygame-ce`:
 
 ## <img src="docs/assets/icons/wrench.svg" width="20" align="top"> Usage — CLI Flags
 
-```
-usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
-              [-o DIR] [--proxy URL] [-a] [--list] [--no-playlist] [--export FILE]
-              [--test] [--dry-run] [--resume] [-u] [--segmented-threshold MB]
-              [--segmented-chunks N] [--auto-extract] [--no-auto-extract]
-              [--throttle-schedule HH:MM-HH:MM] [--throttle-limit MBPS]
-              [-p CODE_OR_PATH] [--transcode-format FORMAT] [--normalize]
-              [--lufs TARGET] [--check-code] [--verbose] [-v]
-              [rj_codes ...]
+```bash
+Usage: asmr [OPTIONS] COMMAND [ARGS]...
 ```
 
-| Flag | Short | Description |
-|------|-------|-------------|
-| `work_codes` | — | One or more work codes (RJ/VJ) to download immediately |
-| `--batch FILE` | `-b` | Path to a `.txt` file containing work codes |
-| `--search QUERY` | `-s` | Search ASMR.ONE online by keyword |
-| `--tag TAGS` | `-t` | Tag search using official `$tagw:TAG$` syntax |
-| `--va NAME` | — | Search by Voice Actor / CV name |
-| `--circle NAME` | — | Search by Circle name |
-| `--output DIR` | `-o` | Override output directory for downloads |
-| `--proxy URL` | — | Specify HTTP or SOCKS5 proxy URL |
-| `--all` | `-a` | Skip file-selection prompt; download all files |
-| `--list` | — | Print full track tree without downloading |
-| `--no-playlist` | — | Disable automatic `.m3u` playlist generation |
-| `--export FILE` | — | Export library to CSV or JSON |
-| `--test` | — | Test all API mirrors and display detailed latency |
-| `--dry-run` | — | Simulate download; display file list & total size |
-| `--resume` | — | Resume pending downloads from queue |
-| `--update` | `-u` | Check and apply updates from GitHub |
-| `--segmented-threshold MB` | — | File size threshold in MB to trigger segmented downloading (default: 50) |
-| `--segmented-chunks N` | — | Number of parallel chunk segments for large downloads (default: 4) |
-| `--auto-extract` | — | Enable automatic extraction of `.zip`, `.rar`, and `.7z` archives |
-| `--no-auto-extract` | — | Disable automatic extraction of archives |
-| `--throttle-schedule HH:MM-HH:MM` | — | Active time window for bandwidth throttling (e.g., `09:00-18:00`) |
-| `--throttle-limit MBPS` | — | Speed limit in MB/s during active throttle hours |
-| `--player CODE_OR_PATH` | `-p` | Launch CLI audio player for a work code or folder path |
-| `--transcode-format FORMAT` | — | Target format for audio transcoding (`mp3`, `aac`, `flac`, `wav`) |
-| `--normalize` | — | Enable EBU R128 loudness normalization |
-| `--lufs TARGET` | — | Target LUFS for loudness normalization (default: `-16.0`) |
-| `--check-code` | — | Run system test suite (syntax, imports, DB, & modules) |
-| `--verbose` | — | Enable verbose (DEBUG) logging to `singularity.log` |
-| `--version` | `-v` | Show version information and exit |
+**Global Options:**
+| Option | Description |
+|--------|-------------|
+| `--verbose` | Enable verbose (DEBUG) logging |
+| `-u, --update` | Check and apply updates from GitHub |
+| `--check-code` | Run the automated test suite |
+| `-v, --version` | Show version information |
+| `--resume` | Resume pending downloads from queue |
+
+**Commands:**
+| Command | Description |
+|---------|-------------|
+| `download` | Download specific ASMR works or a batch from a file (`-b`) |
+| `search` | Search ASMR.ONE online for works (`--tag`, `--va`, `--circle`) |
+| `player` | Launch Media Player TUI for a work code or folder path |
+| `export` | Export the library to a CSV or JSON file |
+| `test` | Test all API mirrors and display detailed latency |
 
 **Note on `--update`:** This flag downloads the latest GitHub release and extracts it directly over your current installation directory. Your `config.json`, `history.db`, and `singularity.log` files are preserved. It is highly recommended to close any other running instances of the app before starting a self-update to avoid file lock issues.
 
@@ -408,21 +410,21 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 
 ```bash
 # Download a work directly
-./asmr RJ01234567
+./asmr download RJ01234567
 
-# Launch CLI media player for a work code or folder
-./asmr -p RJ01234567
-./asmr -p "/path/to/ASMR_Folder"
+# Batch download from a text file
+./asmr download -b queue.txt
 
-# Download with multi-threaded chunking (files > 20MB split into 8 chunks)
-./asmr --segmented-threshold 20 --segmented-chunks 8 RJ01234567
+# Launch the Media Player TUI for a specific work
+./asmr player RJ01234567
+./asmr player "/path/to/ASMR_Folder"
 
-# Download with active hour throttling (2.5 MB/s limit between 09:00 and 17:00)
-./asmr --throttle-schedule 09:00-17:00 --throttle-limit 2.5 RJ01234567
+# Search online by tag or Voice Actor
+./asmr search --tag "耳かき 睡眠"
+./asmr search --va "本渡楓"
 
-# Search online by tag and Voice Actor
-./asmr --tag "耳かき 睡眠"
-./asmr --va "本渡楓"
+# Export local library to CSV
+./asmr export library.csv
 
 # Run automated system integrity verification
 ./asmr --check-code
@@ -554,10 +556,15 @@ asmr.one-downloader/
     ├── db.py                  # SQLite database manager
     ├── config.py              # Configuration manager
     ├── models.py              # Data structures & models
-    ├── player.py              # CLI terminal media player
+    ├── player.py              # Audio playback backend
     ├── library.py             # Library audit & sync tools
     ├── audio.py               # Audio & LRC metadata tagger
     ├── constants.py           # System constants & mirrors
+    ├── tui/                   # Textual Terminal UIs
+    │   ├── __init__.py
+    │   ├── mission_control.py # Batch processing dashboard
+    │   ├── search_app.py      # Interactive online search TUI
+    │   └── player_app.py      # Media Player visual interface
     └── transcoder/
         ├── __init__.py        # Transcoder package init
         ├── ffmpeg_engine.py   # FFmpeg wrapper & R128 engine
@@ -592,9 +599,9 @@ Or set the `proxy` field in `config.json` (e.g. `"http://user:pass@ip:port"`).
 - **Linux**: Install via `sudo apt install ffmpeg` or `sudo dnf install ffmpeg`.
 - **macOS**: Install via `brew install ffmpeg`.
 
-### CLI Media Player & Audio Output (`pygame-ce`)
-- If the CLI Media Player fails to play audio, verify that your system audio output device is active and not muted.
-- `pygame-ce` automatically initializes the default audio mixer. If no audio device is detected, option `[10]` will print a warning message.
+### Media Player TUI & Audio Output (`pygame-ce`)
+- If the Media Player TUI fails to play audio, verify that your system audio output device is active and not muted.
+- `pygame-ce` automatically initializes the default audio mixer. If no audio device is detected, the Media Player TUI will print a warning message.
 
 ### Archive Extraction (.rar, .7z) Support
 - `.zip` extraction works out-of-the-box using Python standard libraries.
