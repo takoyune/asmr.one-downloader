@@ -38,6 +38,16 @@ def setup_logger():
         level="INFO",
         colorize=True
     )
+    
+    # Add a file handler for singularity.log
+    logger.add(
+        "singularity.log",
+        format="{time:YYYY-MM-DD HH:mm:ss} | {level: <8} | {name}:{function}:{line} - {message}",
+        level="DEBUG",
+        rotation="5 MB",
+        retention="3 days",
+        enqueue=True
+    )
 
     # Intercept standard logging messages
     logging.basicConfig(handlers=[InterceptHandler()], level=0, force=True)
