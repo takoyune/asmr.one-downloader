@@ -1265,11 +1265,13 @@ Timeout: {self.config.timeout}s
             curr = self.player.current_track()
             status = "▶ Playing" if self.player.is_playing() else ("⏸ Paused" if self.player.is_paused else "⏹ Stopped")
             vol_pct = int(self.player.volume * 100)
+            loop_status = "ON" if getattr(self.player, 'loop_current', False) else "OFF"
+            playback_time = self.player.get_playback_time() if hasattr(self.player, 'get_playback_time') else "00:00"
             
             if curr:
                 track_title = self.player.get_track_name(curr)
                 parent_info = curr.parent.name if isinstance(curr, Path) else "ASMR.ONE Stream"
-                track_info = f"Track: [bold cyan]{track_title}[/bold cyan]\nLocation: [dim]{parent_info}[/dim]\nStatus: [green]{status}[/green] | Volume: {vol_pct}% ({self.player.current_index + 1}/{len(self.player.playlist)})"
+                track_info = f"Track: [bold cyan]{track_title}[/bold cyan]\nLocation: [dim]{parent_info}[/dim]\nStatus: [green]{status}[/green] | Time: {playback_time} | Loop: {loop_status} | Volume: {vol_pct}% ({self.player.current_index + 1}/{len(self.player.playlist)})"
             else:
                 track_info = f"Status: [yellow]{status}[/yellow] | No track loaded\nPlaylist size: {len(self.player.playlist)}"
                 
@@ -1278,6 +1280,7 @@ Timeout: {self.config.timeout}s
             console.print("\n  [bold cyan][P][/bold cyan] Play / Pause")
             console.print("  [bold cyan][N][/bold cyan] Next Track   | [bold cyan][B][/bold cyan] Prev Track")
             console.print("  [bold cyan][S][/bold cyan] Stop         | [bold cyan][+][/bold cyan]/[bold cyan][-][/bold cyan] Volume Up/Down")
+            console.print("  [bold magenta][R][/bold magenta] Toggle Loop")
             console.print("  [bold yellow][F][/bold yellow] Search Local Library & Queue Tracks")
             console.print("  [bold yellow][O][/bold yellow] Search Online Preview (ASMR.ONE)")
             console.print("  [bold cyan][L][/bold cyan] Load Work by Code")
@@ -1297,6 +1300,9 @@ Timeout: {self.config.timeout}s
                 self.player.prev_track()
             elif cmd == "s":
                 self.player.stop()
+            elif cmd == "r":
+                if hasattr(self.player, 'toggle_loop'):
+                    self.player.toggle_loop()
             elif cmd == "f":
                 query = Prompt.ask("Search local library").strip()
                 results, _ = self.db.search(query)

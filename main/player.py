@@ -18,6 +18,7 @@ class CLIPlayer:
         self.current_index: int = -1
         self.is_paused: bool = False
         self.volume: float = 0.8  # 0.0 to 1.0
+        self.loop_current: bool = False
 
     def init_mixer(self) -> bool:
         """Initialize pygame mixer."""
@@ -36,6 +37,27 @@ class CLIPlayer:
         except Exception as e:
             logging.error(f"Failed to initialize pygame.mixer: {e}")
             return False
+
+    def get_playback_time(self) -> str:
+        """Returns the current playback time formatted as MM:SS."""
+        if not self.is_initialized:
+            return "00:00"
+        try:
+            pos_ms = pygame.mixer.music.get_pos()
+            if pos_ms < 0:
+                return "00:00"
+            seconds = pos_ms // 1000
+            m, s = divmod(seconds, 60)
+            return f"{m:02d}:{s:02d}"
+        except Exception:
+            return "00:00"
+
+    def toggle_loop(self) -> None:
+        """Toggle looping for the current track."""
+        self.loop_current = not self.loop_current
+        # If currently playing, restart with new loop setting to apply immediately
+        if self.is_playing():
+            self.play(self.current_index)
 
     def load_playlist(self, tracks: List[Union[Path, Dict[str, Any]]]) -> None:
         """Load a list of audio files or remote stream dicts into playlist."""
@@ -68,8 +90,8 @@ class CLIPlayer:
             return item.get("title") or item.get("url") or "Remote Stream"
         return str(item)
 
-    def play(self, index: Optional[int] = None) -> bool:
-        """Play track at given index (or current index)."""
+    def play(self, index: Optional[int] = None, retry_count: int = 0) -> bool:
+        """Play track at given index (or current index). Auto-skips invalid tracks."""
         if not self.init_mixer() or not self.playlist:
             return False
             
@@ -86,11 +108,16 @@ class CLIPlayer:
                 return False
                 
             pygame.mixer.music.load(target)
-            pygame.mixer.music.play()
+            pygame.mixer.music.play(loops=-1 if self.loop_current else 0)
             self.is_paused = False
             return True
         except Exception as e:
             logging.error(f"Failed to play {track}: {e}")
+            # If we haven't looped through the whole playlist yet, skip to next track
+            if retry_count < len(self.playlist):
+                logging.warning("Skipping invalid track...")
+                self.current_index = (self.current_index + 1) % len(self.playlist)
+                return self.play(retry_count=retry_count + 1)
             return False
 
     def pause(self) -> None:
