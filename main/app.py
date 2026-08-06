@@ -406,6 +406,22 @@ class Mainframe:
             await asyncio.sleep(1.0)
             update_task.cancel()
         
+        # Bug 2 Fix: Run auto-transcoding once per work folder after all downloads finish
+        if getattr(self.config, 'auto_transcode_enabled', False):
+            try:
+                from main.transcoder import AudioTranscoderManager
+                tm = AudioTranscoderManager()
+                tm.transcode_work_folder(
+                    folder_path=root_path,
+                    target_format=getattr(self.config, 'transcode_format', 'mp3'),
+                    bitrate=getattr(self.config, 'transcode_bitrate', '320k'),
+                    normalize=getattr(self.config, 'normalize_loudness', True),
+                    target_lufs=getattr(self.config, 'target_lufs', -16.0),
+                    delete_original=getattr(self.config, 'delete_original_after_transcode', False)
+                )
+            except Exception as e:
+                logging.error(f"Auto-transcode failed for {root_path}: {e}")
+
         def get_final_size(t: TrackItem) -> int:
             try:
                 return t.save_path.stat().st_size

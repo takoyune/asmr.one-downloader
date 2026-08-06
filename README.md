@@ -1,11 +1,12 @@
 <div align="center">
-  <h1>🎙️ ASMR.ONE Downloader</h1>
+  <h1><img src="docs/assets/icons/mic.svg" width="20" align="top"> ASMR.ONE Downloader</h1>
   <p><strong>An asynchronous, terminal-based downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bandwidth-throttled, and fully scriptable.</strong></p>
 
   ![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)
   ![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)
   ![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)
   ![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)
+  ![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)
 </div>
 
 <p align="center">
@@ -18,60 +19,72 @@
 
 ---
 
-## 📋 Table of Contents
+## <img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview
+
+<!-- TODO: add a screenshot or asciinema/GIF of the interactive menu,
+     an in-progress download with the rich progress bars, and the CLI
+     media player. Suggested: docs/screenshot-menu.png,
+     docs/screenshot-download.png -->
+
+---
+
+## <img src="docs/assets/icons/clipboard-list.svg" width="20" align="top"> Table of Contents
 
 <div align="center">
 
 | | | |
 |:---:|:---:|:---:|
-| [✨ Features](#-features) | [📦 Requirements](#-requirements) | [🚀 Installation](#-installation) |
-| [▶️ Running the App](#️-running-the-app) | [🖥️ Interactive Menu](#️-usage--interactive-menu) | [🔧 CLI Flags](#-usage--cli-flags) |
-| [⚙️ Configuration](#️-configuration) | [📁 Project Structure](#-project-structure) | [🔍 Troubleshooting](#-troubleshooting) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview](#-preview) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New](#-whats-new-in-v1401082036-media-ecosystem--audio-processing-upgrade) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Updates](#-previous-major-updates) |
+| [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> Features](#-features) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> Requirements](#-requirements) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> Installation](#-installation) |
+| [<img src="docs/assets/icons/play.svg" width="20" align="top"> Running the App](#️-running-the-app) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> Interactive Menu](#️-usage--interactive-menu) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI Flags](#-usage--cli-flags) |
+| [<img src="docs/assets/icons/settings.svg" width="20" align="top"> Configuration](#️-configuration) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> Data & Files](#️-data--files) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> Project Structure](#-project-structure) |
+| [<img src="docs/assets/icons/help-circle.svg" width="20" align="top"> FAQ / Known Limitations](#-faq--known-limitations) | [<img src="docs/assets/icons/search.svg" width="20" align="top"> Troubleshooting](#-troubleshooting) | [<img src="docs/assets/icons/handshake.svg" width="20" align="top"> Contributing](#-contributing) |
+| [<img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> Disclaimer](#️-disclaimer) | [<img src="docs/assets/icons/heart.svg" width="20" align="top"> Acknowledgments](#-acknowledgments) | [<img src="docs/assets/icons/file-text.svg" width="20" align="top"> License](#-license) |
 
 </div>
 
 ---
 
-## 🆕 What's New in v1.4.01082036 (Media Ecosystem & Audio Processing Upgrade)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New in v1.4.01082036 (Media Ecosystem & Audio Processing Upgrade)
 
 This monumental update transforms the downloader into a full-fledged media ecosystem, introducing advanced FFmpeg audio processing, intelligent library management, multi-threaded downloading, and a built-in terminal media player.
 
-### 🎧 Audio Processing & FFmpeg Engine
+### <img src="docs/assets/icons/headphones.svg" width="20" align="top"> Audio Processing & FFmpeg Engine
 - **EBU R128 Loudness Normalization** — Automatically normalizes audio tracks to -16 LUFS target loudness to prevent deafening volume jumps between different works.
 - **Auto-Transcoder** — Lossless formats (WAV/FLAC) can be automatically transcoded to space-saving MP3 320k post-download.
 - **Synced LRC Lyrics Embedder** — Automatically parses `.lrc` subtitle files and embeds them as synchronized `USLT` / `LYRICS` ID3 tags inside the audio file.
 - **Cover Art Transcoder** — WebP and AVIF cover images are automatically transcoded to universally-supported JPG format.
 
-### 📚 Advanced Library Management
+### <img src="docs/assets/icons/library.svg" width="20" align="top"> Advanced Library Management
 - **Library Health Auditor** — Scans your physical disk against the SQLite database to instantly detect missing folders, corrupted 0-byte tracks, or duplicate paths.
 - **Auto-Import Scanner** — Point the app to your existing ASMR library directory. It will scan for RJ codes, fetch official ASMR.ONE metadata, and register them into the database automatically.
 - **Smart Playlist Generator** — Generate standard `.m3u` playlists on-the-fly using SQL-based tag or voice actor filters.
 
-### 🚀 Next-Gen Download Engine
+### <img src="docs/assets/icons/rocket.svg" width="20" align="top"> Next-Gen Download Engine
 - **Segmented Multi-Threading** — Files larger than 5MB are automatically split into multiple concurrent HTTP chunk requests, massively boosting download speeds.
 - **Active Hours Bandwidth Throttling** — Configure different download speed caps based on the time of day (e.g., limit to 2MB/s during work hours, unlimited at night).
 - **Archive Auto-Extraction** — Downloaded `.zip`, `.rar`, and `.7z` archives are automatically extracted and flattened into the root work folder.
 
-### 🎶 Built-In CLI Media Player
+### <img src="docs/assets/icons/music.svg" width="20" align="top"> Built-In CLI Media Player
 - **Terminal Audio Player** — Listen to downloaded works directly from the command line using the new `pygame-ce` powered interactive terminal player.
 
 ---
 
-## 🔒 Previous Major Updates
+## <img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Major Updates
 
 <details>
 <summary><strong>v1.3.22072026 (Search & Language Overhaul)</strong></summary>
 
 A major quality-of-life update focused on smarter online search, tag filtering that mirrors the official website, and full multilingual tag/audio language configuration.
 
-### 🔍 Online Search — Full Overhaul
+### <img src="docs/assets/icons/search.svg" width="20" align="top"> Online Search — Full Overhaul
 - **Interactive Search Sub-Menu** — Option `[3] Search ASMR.ONE Online` opens a dedicated sub-menu for Keywords, Tags, CVs, and Circles.
 - **Tags Column in Results Table** — Search results now include a **Tags** column.
 
-### 🏷️ Official Website Tag Syntax
+### <img src="docs/assets/icons/tag.svg" width="20" align="top"> Official Website Tag Syntax
 - Tag searches now use the exact same filter format as the ASMR.ONE website: **`$tagw:TAG$`**
 
-### 🌐 Dual Language Priority Settings
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Dual Language Priority Settings
 - `audio_language_priority` & `tag_language_priority` (e.g., `["ja-jp", "en-us"]`).
 
 </details>
@@ -79,20 +92,20 @@ A major quality-of-life update focused on smarter online search, tag filtering t
 <details>
 <summary><strong>v1.2.07072026 (Library & Queue Stability)</strong></summary>
 
-### 🗄️ Download Engine
+### <img src="docs/assets/icons/database.svg" width="20" align="top"> Download Engine
 - **Async concurrent downloads** with configurable concurrency (default: 3 parallel files)
 - **Resume support** using HTTP `Range` headers — `.tmp` files persist between sessions
 - **3-attempt retry loop** per file with per-failure reason logging (HTTP status, exception type)
 - **Token-bucket bandwidth limiter** via `bandwidth_limit_mbps` in config
 - **Mirror speed test on startup** — all mirrors pinged in parallel, fastest selected automatically
 
-### 📚 Library & Queue
+### <img src="docs/assets/icons/library.svg" width="20" align="top"> Library & Queue
 - **SQLite library** (`history.db`) tracking every completed download
 - **Duplicate detection** — already-owned works are skipped automatically
 - **Persistent queue** — survives interruptions; continue with `--resume`
 - **Format priority deduplication** — when WAV and MP3 exist for the same track, only the preferred format is downloaded
 
-### 🖥️ CLI & UI
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> CLI & UI
 - **`--list`** — print full folder/file tree without downloading
 - **`--dry-run`** — simulate a download and show file sizes
 - **`--all`** — skip file-selection prompt
@@ -100,7 +113,7 @@ A major quality-of-life update focused on smarter online search, tag filtering t
 - **Session Report** — success/fail/skipped counts, elapsed time, average speed
 - **Windows completion beep** on queue finish
 
-### 🎵 Metadata & Organization
+### <img src="docs/assets/icons/music.svg" width="20" align="top"> Metadata & Organization
 - **Audio tagging** via `mutagen` — title, artist, album, cover art for MP3/FLAC/OGG
 - **Flexible folder naming** via `dir_template` using `{rj_id}`, `{title}`, `{circle}`, `{year}`
 - **Optional file sorting** into `Audio/`, `Images/`, `Text/` subdirectories
@@ -109,7 +122,7 @@ A major quality-of-life update focused on smarter online search, tag filtering t
 
 ---
 
-## ✨ Features
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> Features
 
 ### Download Engine
 - **Async concurrent downloads** via `asyncio` + `aiohttp`. Configurable concurrency (default: 3 parallel files).
@@ -149,7 +162,7 @@ A major quality-of-life update focused on smarter online search, tag filtering t
 
 ---
 
-## 📦 Requirements
+## <img src="docs/assets/icons/package.svg" width="20" align="top"> Requirements
 
 - **Python 3.10 or higher** — [python.org](https://www.python.org/downloads/)
 - A terminal with ANSI color support:
@@ -162,6 +175,7 @@ Python packages (installed automatically by `setup.bat` or `pip install -r requi
 | Package | Purpose |
 |---------|---------|
 | `aiohttp` | Async HTTP client for downloads and API calls |
+| `aiohttp_socks` | SOCKS4/5 proxy support (required only if you set a `socks://` or `socks5://` proxy in config) |
 | `aiofiles` | Async file I/O for writing download chunks |
 | `aiodns` | Custom DNS resolver (bypasses ISP-level blocking) |
 | `rich` | Terminal UI — progress bars, tables, panels, color |
@@ -176,7 +190,7 @@ Python packages (installed automatically by `setup.bat` or `pip install -r requi
 
 ---
 
-## 🚀 Installation
+## <img src="docs/assets/icons/rocket.svg" width="20" align="top"> Installation
 
 ### Step 1 — Clone the repository
 
@@ -223,7 +237,7 @@ python main.py --version
 
 ---
 
-## ▶️ Running the App
+## <img src="docs/assets/icons/play.svg" width="20" align="top"> Running the App
 
 ### Windows
 
@@ -249,7 +263,7 @@ chmod +x asmr       # One-time step after cloning
 
 ---
 
-## 🖥️ Usage — Interactive Menu
+## <img src="docs/assets/icons/monitor.svg" width="20" align="top"> Usage — Interactive Menu
 
 Launch `./asmr` with no arguments:
 
@@ -269,7 +283,7 @@ Launch `./asmr` with no arguments:
   [6] Settings
   [7] Statistics Dashboard
   [8] System Utilities
-  [9] ★ Favorites
+  [9] ⭐ Favorites
   [10] 🎵 Media Player
   [11] 📚 Library Tools
   [12] 🎛️ Audio Transcoder & Normalizer
@@ -319,23 +333,23 @@ Overview of your library: total works, total size on disk, queue length, average
 - **Network Mirror Test** — ping all API mirrors with global status checks.
 - **GitHub Release Notes & Issues** — view latest GitHub releases & open issues.
 
-#### [9] ★ Favorites
+#### [9] <img src="docs/assets/icons/star.svg" width="20" align="top"> Favorites
 Quick access list of your favorited works. Re-queue or manage favorites with simple indices.
 
-#### [10] 🎵 Media Player
+#### [10] <img src="docs/assets/icons/music.svg" width="20" align="top"> Media Player
 Built-in CLI terminal audio player powered by `pygame-ce`:
 - Full playback controls (`P` Play/Pause, `N` Next, `B` Prev, `S` Stop, `+`/`-` Volume)
 - `F` Search local library and load audio tracks directly
 - `O` Search online ASMR.ONE audio preview streams
 - `L` Load specific work folder by RJ code
 
-#### [11] 📚 Library Tools
+#### [11] <img src="docs/assets/icons/library.svg" width="20" align="top"> Library Tools
 - **Auto-Sync Online Metadata** — update tags, ratings, and CV information for local works
 - **Library Health Auditor** — scan disk vs DB to find missing folders, 0-byte tracks, and duplicates
 - **Generate Smart Playlist (.m3u)** — filter library by keyword, favorites, or rating to generate `.m3u` playlists
 - **Local Storage Auto-Import Scanner** — scan existing directories for RJ folders and register them into DB
 
-#### [12] 🎛️ Audio Transcoder & Normalizer
+#### [12] <img src="docs/assets/icons/sliders.svg" width="20" align="top"> Audio Transcoder & Normalizer
 - **Work Folder Transcoding** — batch transcode work directories to MP3/AAC/FLAC/WAV
 - **EBU R128 Loudness Normalization** — target loudness normalization (-16 LUFS default)
 - **Single Track Transcoding** — quick conversion for individual audio tracks
@@ -343,7 +357,7 @@ Built-in CLI terminal audio player powered by `pygame-ce`:
 
 ---
 
-## 🔧 Usage — CLI Flags
+## <img src="docs/assets/icons/wrench.svg" width="20" align="top"> Usage — CLI Flags
 
 ```
 usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
@@ -388,6 +402,8 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 | `--verbose` | — | Enable verbose (DEBUG) logging to `singularity.log` |
 | `--version` | `-v` | Show version information and exit |
 
+**Note on `--update`:** This flag downloads the latest GitHub release and extracts it directly over your current installation directory. Your `config.json`, `history.db`, and `singularity.log` files are preserved. It is highly recommended to close any other running instances of the app before starting a self-update to avoid file lock issues.
+
 ### CLI Examples
 
 ```bash
@@ -414,7 +430,7 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 
 ---
 
-## ⚙️ Configuration
+## <img src="docs/assets/icons/settings.svg" width="20" align="top"> Configuration
 
 `config.json` is created automatically on first launch. Edit it directly or through **[6] Settings** in the interactive menu.
 
@@ -451,39 +467,39 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 ```
 
 <details>
-<summary><b>⚙️ Complete Configuration Key Reference (Click to Expand / Collapse)</b></summary>
+<summary><b><img src="docs/assets/icons/settings.svg" width="20" align="top"> Complete Configuration Key Reference (Click to Expand / Collapse)</b></summary>
 
 <br>
 
 | Key | Default | Description |
 |-----|---------|-------------|
-| 📁 `output_dir` | `"Downloads"` | Where downloaded works are saved |
-| ⚡ `max_concurrent` | `3` | Parallel file downloads (1–20) |
-| 🌐 `proxy` | `null` | HTTP or SOCKS5 proxy URL |
-| 🔗 `mirror` | auto | API mirror URL — set automatically on startup |
-| 🎵 `tag_audio` | `true` | Write metadata tags to MP3 / FLAC / OGG |
-| 📂 `sort_files` | `false` | Organize into `Audio/`, `Images/`, `Text/` subfolders |
-| 🏷️ `dir_template` | `"{rj_id} {title}"` | Folder name template |
-| ⏱️ `timeout` | `60` | HTTP request timeout in seconds |
-| 🛡️ `dns` | `"1.1.1.1"` | DNS server — use `1.1.1.1` or `8.8.8.8` to bypass ISP blocks |
-| 📶 `bandwidth_limit_mbps` | `0.0` | Global speed cap in MB/s — `0` = unlimited |
-| 🎵 `create_playlist` | `true` | Generate `.m3u` playlist file after download |
-| 🌍 `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | Preferred language for audio editions |
-| 🏷️ `tag_language_priority` | `["en-us"]` | Language to display tags in search results |
-| 🎚️ `format_priority` | `["flac","wav","mp3",…]` | Preferred format when a track has multiple versions |
-| 🧩 `segmented_download_threshold_mb` | `50` | File size threshold (MB) to trigger multi-threaded chunk downloads |
-| ⚡ `segmented_download_chunks` | `4` | Number of parallel chunk connections for segmented downloading |
-| 📦 `auto_extract_archives` | `true` | Auto-extract `.zip`, `.rar`, and `.7z` archives post-download |
-| ⏰ `throttle_enabled` | `false` | Enable schedule-based active hours bandwidth throttling |
-| 🕒 `throttle_active_hours` | `"09:00-18:00"` | Active time window (HH:MM-HH:MM) for speed throttling |
-| 📉 `throttle_limit_mbps` | `2.0` | Speed cap in MB/s during active throttle hours |
-| 🎛️ `auto_transcode_enabled` | `false` | Automatically transcode lossless audio post-download |
-| 🎵 `transcode_format` | `"mp3"` | Target format for audio transcoder (`mp3`, `aac`, `flac`, `wav`) |
-| 🎚️ `transcode_bitrate` | `"320k"` | Target bitrate for lossy audio transcoding |
-| 🔊 `normalize_loudness` | `true` | Enable EBU R128 loudness normalization |
-| 🎯 `target_lufs` | `-16.0` | Target LUFS for loudness normalization |
-| 🗑️ `delete_original_after_transcode` | `false` | Remove original WAV/FLAC files after successful transcode |
-| 🕐 `last_update_check` | `0.0` | Auto-managed — timestamp of last GitHub update check |
+| <img src="docs/assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | Where downloaded works are saved |
+| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | Parallel file downloads (1–20) |
+| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP or SOCKS5 proxy URL. Note: SOCKS proxies require `aiohttp_socks` (installed automatically via `requirements.txt`) |
+| <img src="docs/assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API mirror URL — set automatically on startup |
+| <img src="docs/assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | Write metadata tags to MP3 / FLAC / OGG |
+| <img src="docs/assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | Organize into `Audio/`, `Images/`, `Text/` subfolders |
+| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `dir_template` | `"{rj_id} {title}"` | Folder name template |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP request timeout in seconds |
+| <img src="docs/assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS server — use `1.1.1.1` or `8.8.8.8` to bypass ISP blocks |
+| <img src="docs/assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | Global speed cap in MB/s — `0` = unlimited |
+| <img src="docs/assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | Generate `.m3u` playlist file after download |
+| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | Preferred language for audio editions |
+| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | Language to display tags in search results |
+| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `format_priority` | `["flac","wav","mp3",…]` | Preferred format when a track has multiple versions |
+| <img src="docs/assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | File size threshold (MB) to trigger multi-threaded chunk downloads |
+| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | Number of parallel chunk connections for segmented downloading |
+| <img src="docs/assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | Auto-extract `.zip`, `.rar`, and `.7z` archives post-download |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | Enable schedule-based active hours bandwidth throttling |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | Active time window (HH:MM-HH:MM) for speed throttling |
+| <img src="docs/assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | Speed cap in MB/s during active throttle hours |
+| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `auto_transcode_enabled` | `false` | Automatically transcode lossless audio post-download |
+| <img src="docs/assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | Target format for audio transcoder (`mp3`, `aac`, `flac`, `wav`) |
+| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `transcode_bitrate` | `"320k"` | Target bitrate for lossy audio transcoding |
+| <img src="docs/assets/icons/volume-2.svg" width="20" align="top"> `normalize_loudness` | `true` | Enable EBU R128 loudness normalization |
+| <img src="docs/assets/icons/target.svg" width="20" align="top"> `target_lufs` | `-16.0` | Target LUFS for loudness normalization |
+| <img src="docs/assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | Remove original WAV/FLAC files after successful transcode |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `last_update_check` | `0.0` | Auto-managed — timestamp of last GitHub update check |
 
 </details>
 
@@ -505,7 +521,17 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 
 ---
 
-## 📁 Project Structure
+## <img src="docs/assets/icons/archive.svg" width="20" align="top"> Data & Files
+
+The application maintains several stateful files in its root directory. Before a self-update or major version jump, it is good practice to back up `config.json` and `history.db`.
+
+- `config.json` — User settings (see [Configuration](#️-configuration)).
+- `history.db` — The SQLite library database tracking your download history, queue, favorites, and search history. This is a standard SQLite file that can be inspected or backed up directly. The app also has a repair tool for it (see **Database Repair & Optimize** under [System Utilities](#8-system-utilities)).
+- `singularity.log` — The application log file. By default, it logs INFO, WARNING, and ERROR. Using the `--verbose` flag adds DEBUG output (see [Troubleshooting](#-troubleshooting)).
+
+---
+
+## <img src="docs/assets/icons/folder.svg" width="20" align="top"> Project Structure
 
 ```
 asmr.one-downloader/
@@ -540,7 +566,15 @@ asmr.one-downloader/
 
 ---
 
-## 🔍 Troubleshooting
+## <img src="docs/assets/icons/help-circle.svg" width="20" align="top"> FAQ / Known Limitations
+
+- **Region Blocking**: ASMR.ONE actively blocks connections outside East Asia. If you encounter connection timeouts or mirror test failures, you must use a proxy or a VPN (Cloudflare WARP is recommended).
+- **Resume Support Limits**: The resume functionality relies on HTTP `Range` requests supported by the ASMR.ONE servers. While robust, if a file chunk becomes corrupted locally, it will automatically restart that segment.
+- **Format Deduplication**: When downloading a work with multiple audio formats (e.g., both WAV and MP3), the downloader will automatically skip the lower-priority format based on your `format_priority` configuration to save disk space and bandwidth.
+
+---
+
+## <img src="docs/assets/icons/search.svg" width="20" align="top"> Troubleshooting
 
 ### "All API mirrors are unreachable" or Connection Errors
 **ASMR.ONE is actively region-blocked outside of East Asia (Japan, China, etc.).**
@@ -589,7 +623,38 @@ Check `singularity.log` in the project root for the full traceback, or run `./as
 
 ---
 
-## 📝 License
+## <img src="docs/assets/icons/handshake.svg" width="20" align="top"> Contributing
+
+We welcome issues and pull requests! 
+
+- Please check the Issue Templates to submit a Bug Report (`bug_report.yml`) or a Feature Request (`feature_request.yml`).
+- Pull requests should follow the existing PR template.
+- Before submitting a PR, ensure that the automated integrity suite passes locally by running:
+
+  ```bash
+  python verify.py
+  ```
+
+---
+
+## <img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> Disclaimer
+
+- This tool is intended for personal use and for accessing content the user has legitimately obtained access to.
+- Users are responsible for complying with ASMR.ONE's terms of service and applicable law in their jurisdiction.
+- The project is not affiliated with ASMR.ONE or the circles/creators whose works are indexed there.
+- Redistribution of downloaded paid content is discouraged. The tool should not be used to circumvent purchases.
+
+---
+
+## <img src="docs/assets/icons/heart.svg" width="20" align="top"> Acknowledgments
+
+- **[ASMR.ONE](https://asmr.one/)** — the platform this tool interacts with.
+- **[FFmpeg](https://ffmpeg.org/)** — for audio transcoding and EBU R128 normalization.
+- Key third-party Python libraries: `rich`, `pygame-ce`, `mutagen`, `py7zr`, `rarfile`, `aiohttp`.
+
+---
+
+## <img src="docs/assets/icons/file-text.svg" width="20" align="top"> License
 
 MIT License — see [LICENSE](LICENSE) for details.
 

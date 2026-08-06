@@ -99,29 +99,13 @@ class ConfigManager:
 
     def save(self) -> None:
         """Save configuration to file."""
-        data = {
-            "output_dir": str(self.output_dir),
-            "max_concurrent": self.max_concurrent,
-            "proxy": self.proxy,
-            "mirror": self.mirror,
-            "tag_audio": self.tag_audio,
-            "sort_files": self.sort_files,
-            "dir_template": self.dir_template,
-            "timeout": self.timeout,
-            "dns": self.dns,
-            "bandwidth_limit_mbps": self.bandwidth_limit_mbps,
-            "create_playlist": self.create_playlist,
-            "audio_language_priority": self.audio_language_priority,
-            "tag_language_priority": self.tag_language_priority,
-            "format_priority": self.format_priority,
-            "last_update_check": self.last_update_check,
-            "segmented_download_threshold_mb": self.segmented_download_threshold_mb,
-            "segmented_download_chunks": self.segmented_download_chunks,
-            "auto_extract_archives": self.auto_extract_archives,
-            "throttle_enabled": self.throttle_enabled,
-            "throttle_active_hours": self.throttle_active_hours,
-            "throttle_limit_mbps": self.throttle_limit_mbps
-        }
+        # Bug 1 Fix: derive keys from schema so we don't accidentally drop new fields
+        data = {}
+        for key in ConfigSchema.model_fields.keys():
+            val = getattr(self, key, None)
+            if isinstance(val, Path):
+                val = str(val)
+            data[key] = val
         try:
             with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=4, ensure_ascii=False)

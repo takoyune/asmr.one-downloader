@@ -288,6 +288,8 @@ class Orchestrator:
                                     msg = f"Failed: {track.title} ({reason}) - URL: {track.url}"
                                     self.log_ui(f"[red]{msg}[/red]")
                                     logging.error(msg)
+                                # Bug 3 Fix: Backoff delay for non-2xx/206 status codes
+                                await asyncio.sleep(min(2 ** attempt, 10))
                                 continue
                             
                             mode = "ab" if resp.status == 206 else "wb"
@@ -324,21 +326,7 @@ class Orchestrator:
                 # Automatically extract archive if configured
                 self._extract_and_flatten_archive(path)
                 
-                # Automatic post-download audio transcoding & loudness normalization
-                if getattr(self.config, 'auto_transcode_enabled', False):
-                    try:
-                        from main.transcoder import AudioTranscoderManager
-                        tm = AudioTranscoderManager()
-                        tm.transcode_work_folder(
-                            folder_path=path.parent,
-                            target_format=getattr(self.config, 'transcode_format', 'mp3'),
-                            bitrate=getattr(self.config, 'transcode_bitrate', '320k'),
-                            normalize=getattr(self.config, 'normalize_loudness', True),
-                            target_lufs=getattr(self.config, 'target_lufs', -16.0),
-                            delete_original=getattr(self.config, 'delete_original_after_transcode', False)
-                        )
-                    except Exception as e:
-                        logging.error(f"Auto-transcode failed for {path}: {e}")
+                # Bug 2 Fix: Auto-transcoding block has been moved out of the per-track loop
                 
                 self.db.file_state_update(meta.rj_id, str(path), track.size, track.size, 'completed')
                 self.stats.success += 1
@@ -407,8 +395,16 @@ class Orchestrator:
                             prog.update_task(file_task, advance=len(chunk))
                             self.stats.bytes_downloaded += len(chunk)
 
-        tasks = [download_part(i, s, e) for i, s, e in ranges]
-        await asyncio.gather(*tasks)
+        # Bug 4 Fix: Collect results to handle exceptions without abandoning tasks
+        tasks = [asyncio.create_task(download_part(i, s, e)) for i, s, e in ranges]
+        results = await asyncio.gather(*tasks, return_exceptions=True)
+        errors = [r for r in results if isinstance(r, Exception)]
+        if errors:
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            raise errors[0]
         
         # Merge parts into tmp_path
         async with aiofiles.open(tmp_path, "wb") as outfile:

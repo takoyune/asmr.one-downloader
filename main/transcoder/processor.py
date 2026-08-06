@@ -37,6 +37,12 @@ class AudioTranscoderManager:
             return source_audio
 
         dest_audio = source_audio.with_suffix(ext)
+        marker_file = source_audio.with_suffix(f"{ext}.normalized")
+
+        # Bug 2 Fix: Prevent repeated normalization across runs
+        if normalize and marker_file.exists():
+            return source_audio if source_audio.suffix.lower() == ext else dest_audio
+
         temp_dest = source_audio.with_name(f"{source_audio.stem}_temp{ext}")
 
         success = self.engine.transcode_and_normalize(
@@ -49,6 +55,12 @@ class AudioTranscoderManager:
         )
 
         if success and temp_dest.exists() and temp_dest.stat().st_size > 0:
+            if normalize:
+                try:
+                    marker_file.touch()
+                except Exception as e:
+                    logger.warning(f"Could not write marker file {marker_file}: {e}")
+
             if delete_original and source_audio != dest_audio and source_audio.exists():
                 try:
                     source_audio.unlink()

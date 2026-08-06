@@ -75,9 +75,15 @@ class GitHubUpdater:
             protected_files = {"config.json", "history.db", "singularity.log"}
             
             with zipfile.ZipFile(tmp_zip_path, 'r') as zip_ref:
+                # Bug 5 Fix: Basic integrity check before extraction
+                if zip_ref.testzip() is not None:
+                    raise Exception("Corrupt update archive downloaded.")
+
                 names = zip_ref.namelist()
                 top_folder = names[0].split('/')[0] if names else ""
                 has_root_dir = bool(top_folder) and all(n.startswith(top_folder + '/') or n == top_folder for n in names)
+                
+                target_root = target_dir.resolve()
                 
                 for member in zip_ref.infolist():
                     filename = member.filename
@@ -91,7 +97,12 @@ class GitHubUpdater:
                     if not relative_path or relative_path in protected_files:
                         continue
 
-                    dest_path = target_dir / relative_path
+                    dest_path = (target_dir / relative_path).resolve()
+                    # Bug 5 Fix: Prevent Zip Slip path traversal
+                    if not (dest_path == target_root or target_root in dest_path.parents):
+                        logging.error(f"Rejected unsafe path in update archive: {member.filename}")
+                        continue
+
                     if member.is_dir():
                         dest_path.mkdir(parents=True, exist_ok=True)
                     else:
