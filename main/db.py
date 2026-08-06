@@ -169,8 +169,7 @@ class LibraryVault:
             ).fetchall()
             return rows, count
 
-        from rapidfuzz import fuzz, process
-        import rapidfuzz
+        from rapidfuzz import fuzz
 
         # Fetch all works to score them in memory (SQLite doesn't have native rapidfuzz)
         all_works = self.conn.execute("SELECT * FROM works").fetchall()
@@ -337,10 +336,7 @@ class LibraryVault:
             (limit,),
         ).fetchall()
 
-    def search_history_clear(self) -> None:
-        """Delete all search history."""
-        with self.conn:
-            self.conn.execute("DELETE FROM search_history")
+
 
     def favorite_add(self, rj_id: str) -> None:
         with self.conn:
