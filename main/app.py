@@ -23,9 +23,9 @@ from rich.tree import Tree
 from rich.prompt import Prompt, Confirm, IntPrompt
 from rich.layout import Layout
 from rich.live import Live
-from rich.progress import Progress, TextColumn, BarColumn, DownloadColumn, TransferSpeedColumn, TimeRemainingColumn
+from rich.progress import Progress, SpinnerColumn, TextColumn, BarColumn, DownloadColumn, TransferSpeedColumn, TimeRemainingColumn
 
-from main.constants import APP_VERSION, GITHUB_REPO, RJ_PATTERN, CONFIG_FILE, DB_FILE, TKINTER_AVAILABLE, console, normalize_work_code, get_localized_tag_name
+from main.constants import APP_NAME, APP_VERSION, GITHUB_REPO, RJ_PATTERN, CONFIG_FILE, DB_FILE, TKINTER_AVAILABLE, console, normalize_work_code, get_localized_tag_name
 if TKINTER_AVAILABLE:
     import tkinter as tk
     from tkinter import filedialog
@@ -179,68 +179,50 @@ class Mainframe:
         total_count = len(all_files)
         total_mb = sum(n.size for n in all_files) / 1024 / 1024
         console.print(f"\n[dim]  {total_count} files  •  {total_mb:.1f} MB total[/dim]")
+        console.print("[dim]Enter numbers to select (e.g., '1 3-5'). Leave empty for ALL.[/dim]")
+        choice = Prompt.ask("Selection", default="").strip()
         
-        while True:
-            console.print("[dim]Enter numbers to download (e.g., '1 3-5'). Leave empty for ALL.[/dim]")
-            console.print("[dim]Type 'P' or 'Play' followed by numbers to preview audio (e.g., 'P 58-63').[/dim]")
-            choice = Prompt.ask("Selection", default="").strip()
-            
-            is_preview = False
-            lower_choice = choice.lower()
-            if lower_choice.startswith("p ") or lower_choice.startswith("play ") or lower_choice in ("p", "play"):
-                is_preview = True
-                choice = choice.split(" ", 1)[1] if " " in choice else ""
-            
-            if not choice and not is_preview:
-                def get_all(nodes: List[TrackItem]) -> List[TrackItem]:
-                    result = []
-                    for n in nodes:
-                        if n.type != 'folder':
-                            result.append(n)
-                        result.extend(get_all(n.children))
-                    return result
-                return get_all(items)
-            
-            selected = []
-            for part in choice.split():
-                try:
-                    if '-' in part:
-                        start_str, end_str = part.split('-', 1)
-                        start = int(start_str.strip())
-                        end = int(end_str.strip())
-                        for i in range(start, end + 1):
-                            if i in selection_map:
-                                selected.append(selection_map[i])
-                    else:
-                        idx = int(part.strip())
-                        if idx in selection_map:
-                            selected.append(selection_map[idx])
-                except (ValueError, KeyError):
-                    console.print(f"[red]Invalid selection: {part}[/red]")
-                    
-            if is_preview:
-                audio_streams = []
-                for item in selected:
-                    if item.type == 'audio' and getattr(item, 'stream_url', None):
-                        audio_streams.append({"title": item.title, "url": item.stream_url})
-                    else:
-                        console.print(f"[yellow]Skipping {item.title}: Not an audio file or missing stream URL.[/yellow]")
-                
-                if audio_streams:
-                    self.media_player_loop(audio_streams)
-                    # When returning, reprint tree and loop again
-                    self.clear()
-                    self.draw_header()
-                    console.print(tree)
-                    console.print(f"\n[dim]  {total_count} files  •  {total_mb:.1f} MB total[/dim]")
+        if not choice:
+            def get_all(nodes: List[TrackItem]) -> List[TrackItem]:
+                result = []
+                for n in nodes:
+                    if n.type != 'folder':
+                        result.append(n)
+                    result.extend(get_all(n.children))
+                return result
+            return get_all(items)
+        
+        selected = []
+        for part in choice.split():
+            try:
+                if '-' in part:
+                    start_str, end_str = part.split('-', 1)
+                    start = int(start_str.strip())
+                    end = int(end_str.strip())
+                    for i in range(start, end + 1):
+                        if i in selection_map:
+                            selected.append(selection_map[i])
                 else:
-                    if selected:
-                        console.print("[red]No playable audio tracks found in selection.[/red]")
-                    else:
-                        console.print("[red]Please select a track number to play (e.g., 'P 1').[/red]")
-            else:
-                return selected
+                    idx = int(part.strip())
+                    if idx in selection_map:
+                        selected.append(selection_map[idx])
+            except (ValueError, KeyError):
+                console.print(f"[red]Invalid selection: {part}[/red]")
+        
+        return selected
     
+
+    async def _run_job_safe(self, rj_id: str) -> int:
+        """Helper to run a job and safely cleanup the event loop resources."""
+        self.kernel = NetworkKernel(self.config)
+        self.orc = Orchestrator(self.kernel, self.config, self.db)
+        try:
+            await self.execute_job(rj_id)
+            return self.orc.stats.failed
+        finally:
+            if self.kernel:
+                await self.kernel.shutdown()
+
     async def execute_job(self, rj_id: str) -> int:
         """Execute a download job for a specific work code."""
         work_code = normalize_work_code(rj_id) or rj_id
@@ -491,6 +473,149 @@ class Mainframe:
             console.print(fail_tab)
         
         Prompt.ask("[dim]Press Enter to continue...[/dim]", default="")
+
+    def search_online_works(
+        self,
+        keyword: str,
+        page: int = 1,
+        sort: str = "dl_count",
+        order: str = "desc",
+        min_price: int = 0,
+        max_price: int = 0,
+        subtitled_only: bool = False,
+        work_type: str = "",
+    ) -> None:
+        """Search ASMR.ONE online catalog with pagination and sort support."""
+        if page == 1 and keyword.strip():
+            self.db.search_history_add(keyword.strip())
+
+        SORT_OPTIONS = {
+            "1": ("dl_count",        "desc", "Most Downloaded"),
+            "2": ("rate_average_2dp","desc", "Highest Rated"),
+            "3": ("release_date",    "desc", "Newest"),
+            "4": ("release_date",    "asc",  "Oldest"),
+            "5": ("price",           "asc",  "Cheapest"),
+            "6": ("price",           "desc", "Most Expensive"),
+        }
+        if page == 1:
+            console.print("\n[dim]Sort by:[/dim]")
+            for k, (_, _, label) in SORT_OPTIONS.items():
+                console.print(f"  [bold cyan]\\[{k}][/bold cyan] {label}")
+            sc = Prompt.ask("Sort", choices=list(SORT_OPTIONS.keys()), default="1")
+            sort, order, _ = SORT_OPTIONS[sc]
+
+
+        async def do_search():
+            kernel = NetworkKernel(self.config)
+            params: dict = {
+                "keyword": keyword,
+                "page": str(page),
+                "subtitle": "0",
+                "order": f"{sort}:{order}",
+            }
+            if subtitled_only:
+                params["hasSubtitle"] = "1"
+            if work_type:
+                params["type"] = work_type
+            if max_price > 0:
+                params["LowPrice"] = str(min_price)
+                params["HighPrice"] = str(max_price)
+                
+            try:
+                res = await kernel.fetch("/api/works", params=params)
+                if not res or 'works' not in res or not res['works']:
+                    return [], 0
+                return res['works'], res.get('totalCount', len(res['works']))
+            finally:
+                await kernel.shutdown()
+            
+        works, total = asyncio.run(do_search())
+        if not works:
+            console.print(f"[yellow]No works found on ASMR.ONE for query: '{keyword}'[/yellow]")
+            Prompt.ask("\n[dim]Press Enter to continue...[/dim]", default="")
+            return
+
+        per_page = 20
+        total_pages = max(1, (total + per_page - 1) // per_page)
+        console.print(
+            f"[dim]Page {page}/{total_pages}  •  {total} total results  •  "
+            f"Sort: [cyan]{sort}[/cyan] ({order})[/dim]\n"
+        )
+
+        table = Table(show_header=True, header_style="bold cyan", title=f"Search Results for '{keyword}'")
+        table.add_column("#", justify="right")
+        table.add_column("Work Code", style="yellow")
+        table.add_column("Title")
+        table.add_column("Circle", style="green")
+        table.add_column("CV", style="magenta")
+        table.add_column("Tags", style="blue")
+        table.add_column("Rating", justify="right")
+
+        work_map = {}
+        for idx, item in enumerate(works[:15], 1):
+            code = str(item.get('source_id') or item.get('id') or '').upper()
+            if not code.startswith(('RJ', 'VJ', 'BJ')):
+                code = f"RJ{code}"
+            title = item.get('title', 'Unknown')[:30]
+            circle = get_circle_name(item)[:15]
+            cvs = ", ".join([v['name'] for v in item.get('vas', [])]) or "N/A"
+            tags = ", ".join([get_localized_tag_name(t, getattr(self.config, 'tag_language_priority', None)) for t in item.get('tags', [])]) or "N/A"
+            rating = f"★ {item.get('rate_average_2dp', 0.0):.2f}"
+            table.add_row(str(idx), code, title, circle, cvs[:15], tags[:20], rating)
+            work_map[str(idx)] = code
+            work_map[code.lower()] = code
+
+        console.print(table)
+        inp = Prompt.ask("\nEnter numbers to download (e.g. 1 3), [P <num/code>] to preview audio stream, 'all', or Enter to skip").strip().lower()
+        if inp.startswith("p "):
+            token = inp[2:].strip()
+            target_code = work_map.get(token, token.upper())
+            target_code = normalize_work_code(target_code) or target_code.upper()
+            console.print(f"[cyan]Fetching sample audio streams for {target_code}...[/cyan]")
+            async def get_preview():
+                kernel = NetworkKernel(self.config)
+                try:
+                    return await kernel.fetch_online_audio_preview(target_code)
+                finally:
+                    await kernel.shutdown()
+            streams = asyncio.run(get_preview())
+            if streams:
+                self.media_player_loop(streams)
+            else:
+                console.print(f"[yellow]No online preview audio found for {target_code}[/yellow]")
+                time.sleep(1.5)
+            return
+
+        if inp:
+            selected_codes = []
+            if inp == 'all':
+                selected_codes = list(dict.fromkeys(work_map.values()))
+            else:
+                for token in inp.split():
+                    if token in work_map:
+                        selected_codes.append(work_map[token])
+
+            if selected_codes:
+                for code in list(dict.fromkeys(selected_codes)):
+                    self.db.queue_add(code)
+                console.print(f"[green]Added {len(selected_codes)} work(s) to the queue![/green]")
+                time.sleep(1)
+                if Confirm.ask("Process queue now?"):
+                    self.process_queue()
+        
+        # Pagination navigation
+        nav_opts = []
+        if page > 1:
+            nav_opts.append("[P] Prev")
+        if page < total_pages:
+            nav_opts.append("[N] Next")
+        if nav_opts:
+            console.print("  " + "   ".join(nav_opts) + "   [B] Back")
+            nav = Prompt.ask("Navigate", default="b").strip().lower()
+            if nav == "n" and page < total_pages:
+                self.search_online_works(keyword, page + 1, sort, order)
+            elif nav == "p" and page > 1:
+                self.search_online_works(keyword, page - 1, sort, order)
     
     def menu_loop(self) -> None:
         """Main menu loop."""
@@ -533,28 +658,72 @@ class Mainframe:
             ).lower()
             
             if choice == "3" or choice == "s":
-                from main.tui.search_app import SearchApp
-                app = SearchApp(self.db, self.config, self)
-                result = app.run()
+                self.clear()
+                self.draw_header()
+                console.print("[bold cyan]🔍 ASMR.ONE Online Search[/bold cyan]\n")
+                console.print("[1] General Keyword / Title Search")
+                console.print("[2] Tag Search (e.g., 耳かき, 睡眠, 膝枕)")
+                console.print("[3] Voice Actor / CV Search (e.g., 本渡楓)")
+                console.print("[4] Circle Search")
+                console.print("[5] Custom Syntax Filter ($tag:, $rate:, $duration:)")
+                console.print("[6] Recent Searches")
+                console.print("[B] Back to Main Menu\n")
                 
-                if result == "process_queue":
-                    if Confirm.ask("Process queue now?"):
-                        self.process_queue()
-                elif result and result.startswith("preview:"):
-                    code = result.split(":", 1)[1]
-                    console.print(f"[cyan]Fetching sample audio streams for {code}...[/cyan]")
-                    async def get_preview():
-                        kernel = NetworkKernel(self.config)
-                        try:
-                            return await kernel.fetch_online_audio_preview(code)
-                        finally:
-                            await kernel.shutdown()
-                    streams = asyncio.run(get_preview())
-                    if streams:
-                        self.media_player_loop(streams)
+                sub_choice = Prompt.ask("Select search type", choices=["1", "2", "3", "4", "5", "6", "b", "B"], show_choices=False).lower()
+                if sub_choice == "1":
+                    query = Prompt.ask("Enter keyword or title").strip()
+                    if query: self.search_online_works(query)
+                elif sub_choice == "2":
+                    tag_inp = Prompt.ask("Enter tag(s) (space separated, e.g. 耳かき 睡眠 膝枕)").strip()
+                    if tag_inp:
+                        formatted_query = " ".join(t if t.startswith("$") else f"$tagw:{t}$" for t in tag_inp.split())
+                        self.search_online_works(formatted_query)
+                elif sub_choice == "3":
+                    va_inp = Prompt.ask("Enter Voice Actor / CV name").strip()
+                    if va_inp:
+                        self.search_online_works(f"$va:{va_inp}")
+                elif sub_choice == "4":
+                    circle_inp = Prompt.ask("Enter Circle name").strip()
+                    if circle_inp:
+                        self.search_online_works(f"$circle:{circle_inp}")
+                elif sub_choice == "5":
+                    console.print("\n[bold cyan]Advanced Filters[/bold cyan]")
+                    subtitled = Confirm.ask("Subtitled works only?", default=False)
+                    console.print("  [1] Audio only  [2] Video only  [3] All types")
+                    wtype_map = {"1": "0", "2": "2", "3": ""}
+                    wtype = wtype_map.get(
+                        Prompt.ask("Work type", choices=["1","2","3"], default="3"), ""
+                    )
+                    raw_min = Prompt.ask("Min price ¥ (0 = any)", default="0").strip()
+                    raw_max = Prompt.ask("Max price ¥ (0 = no limit)", default="0").strip()
+                    min_p = int(raw_min) if raw_min.isdigit() else 0
+                    max_p = int(raw_max) if raw_max.isdigit() else 0
+                    query = Prompt.ask("Keyword (blank = browse all)", default="").strip()
+                    self.search_online_works(
+                        query,
+                        subtitled_only=subtitled,
+                        work_type=wtype,
+                        min_price=min_p,
+                        max_price=max_p,
+                    )
+                elif sub_choice == "6":
+                    history = self.db.search_history_get(10)
+                    if not history:
+                        console.print("[yellow]No search history yet.[/yellow]")
+                        Prompt.ask("[dim]Press Enter...[/dim]", default="")
                     else:
-                        console.print(f"[yellow]No online preview audio found for {code}[/yellow]")
-                        time.sleep(1.5)
+                        ht = Table(title="Recent Searches", box=None)
+                        ht.add_column("#", style="cyan")
+                        ht.add_column("Query")
+                        ht.add_column("When", style="dim")
+                        for i, row in enumerate(history, 1):
+                            ht.add_row(str(i), row["query"], str(row["searched_at"])[:16])
+                        console.print(ht)
+                        pick = Prompt.ask("Enter # to re-run, or Enter to cancel", default="").strip()
+                        if pick.isdigit():
+                            idx = int(pick) - 1
+                            if 0 <= idx < len(history):
+                                self.search_online_works(history[idx]["query"])
                 continue
             elif choice == "1":
                 inp = Prompt.ask("Enter Work Codes (space separated)").strip()
@@ -1038,15 +1207,115 @@ Timeout: {self.config.timeout}s
                 console.print("[green]Transcoder settings saved successfully![/green]")
                 time.sleep(1)
 
-    def media_player_loop(self, initial_tracks: Optional[List[Union[Path, Dict[str, Any]]]] = None) -> None:
+    def media_player_loop(self, initial_tracks: Optional[List[Path]] = None) -> None:
         """Interactive CLI Media Player UI."""
         if initial_tracks:
             self.player.load_playlist(initial_tracks)
             self.player.play()
             
-        from main.tui.player_app import MediaPlayerApp
-        app = MediaPlayerApp(self.player)
-        app.run()
+        while True:
+            self.clear()
+            self.draw_header()
+            console.print("[bold magenta]🎵 CLI Media Player[/bold magenta]\n")
+            
+            curr = self.player.current_track()
+            status = "▶ Playing" if self.player.is_playing() else ("⏸ Paused" if self.player.is_paused else "⏹ Stopped")
+            vol_pct = int(self.player.volume * 100)
+            
+            if curr:
+                track_title = self.player.get_track_name(curr)
+                parent_info = curr.parent.name if isinstance(curr, Path) else "ASMR.ONE Stream"
+                track_info = f"Track: [bold cyan]{track_title}[/bold cyan]\nLocation: [dim]{parent_info}[/dim]\nStatus: [green]{status}[/green] | Volume: {vol_pct}% ({self.player.current_index + 1}/{len(self.player.playlist)})"
+            else:
+                track_info = f"Status: [yellow]{status}[/yellow] | No track loaded\nPlaylist size: {len(self.player.playlist)}"
+                
+            console.print(Panel(track_info, title="Now Playing", border_style="magenta"))
+            
+            console.print("\n  [bold cyan][P][/bold cyan] Play / Pause")
+            console.print("  [bold cyan][N][/bold cyan] Next Track   | [bold cyan][B][/bold cyan] Prev Track")
+            console.print("  [bold cyan][S][/bold cyan] Stop         | [bold cyan][+][/bold cyan]/[bold cyan][-][/bold cyan] Volume Up/Down")
+            console.print("  [bold yellow][F][/bold yellow] Search Local Library & Queue Tracks")
+            console.print("  [bold yellow][O][/bold yellow] Search Online Preview (ASMR.ONE)")
+            console.print("  [bold cyan][L][/bold cyan] Load Work by Code")
+            console.print("  [bold red][Q][/bold red] Return to Main Menu")
+            
+            cmd = Prompt.ask("\nControl", default="").strip().lower()
+            if cmd in ("q", "quit", "exit"):
+                break
+            elif cmd == "p" or cmd == " ":
+                if not self.player.is_playing() and not self.player.is_paused:
+                    self.player.play()
+                else:
+                    self.player.toggle_pause()
+            elif cmd == "n":
+                self.player.next_track()
+            elif cmd == "b":
+                self.player.prev_track()
+            elif cmd == "s":
+                self.player.stop()
+            elif cmd == "f":
+                query = Prompt.ask("Search local library").strip()
+                results, _ = self.db.search(query)
+                if results:
+                    found_tracks = []
+                    for r in results[:10]:
+                        if r['local_path'] and Path(r['local_path']).exists():
+                            p = Path(r['local_path'])
+                            audio_files = sorted([f for f in p.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
+                            found_tracks.extend(audio_files)
+                    if found_tracks:
+                        self.player.append_tracks(found_tracks)
+                        console.print(f"[green]Appended {len(found_tracks)} tracks to queue![/green]")
+                        time.sleep(1)
+                    else:
+                        console.print("[yellow]No audio tracks found for search results.[/yellow]")
+                        time.sleep(1)
+                else:
+                    console.print("[yellow]No matching works found in library.[/yellow]")
+                    time.sleep(1)
+            elif cmd == "o":
+                query = Prompt.ask("Search online ASMR.ONE for preview stream").strip()
+                if query:
+                    async def get_online_preview():
+                        kernel = NetworkKernel(self.config)
+                        try:
+                            meta_res = await kernel.fetch(f"/api/works?keyword={query}&page=1")
+                            works = meta_res.get("works", []) if meta_res else []
+                            if works:
+                                code = str(works[0].get('source_id') or works[0].get('id')).upper()
+                                if not code.startswith(('RJ', 'VJ', 'BJ')): code = f"RJ{code}"
+                                return await kernel.fetch_online_audio_preview(code)
+                            return []
+                        finally:
+                            await kernel.shutdown()
+                    streams = asyncio.run(get_online_preview())
+                    if streams:
+                        self.player.append_tracks(streams)
+                        console.print(f"[green]Appended {len(streams)} online preview streams to queue![/green]")
+                        if not self.player.is_playing():
+                            self.player.play()
+                        time.sleep(1)
+                    else:
+                        console.print("[yellow]No online preview audio found.[/yellow]")
+                        time.sleep(1)
+            elif cmd in ("+", "="):
+                self.player.set_volume(self.player.volume + 0.1)
+            elif cmd in ("-", "_"):
+                self.player.set_volume(self.player.volume - 0.1)
+            elif cmd == "l":
+                code = normalize_work_code(Prompt.ask("Enter Work Code (e.g. RJ123456)").strip().upper())
+                if code:
+                    work = self.db.get_work(code)
+                    if work and work['local_path']:
+                        p = Path(work['local_path'])
+                        if p.exists():
+                            tracks = sorted([f for f in p.rglob('*') if f.is_file() and f.suffix.lower() in ('.mp3', '.flac', '.wav', '.ogg', '.m4a')])
+                            if tracks:
+                                self.player.load_playlist(tracks)
+                                self.player.play()
+                            else:
+                                console.print("[yellow]No audio files found for work.[/yellow]")
+                                time.sleep(1)
     
     def show_statistics_dashboard(self) -> None:
         """Show statistics dashboard."""
@@ -1061,6 +1330,7 @@ Timeout: {self.config.timeout}s
         stats = Table.grid(expand=True)
         stats.add_column()
         stats.add_column(justify="right")
+        
         stats.add_row("[cyan]Total Works:[/cyan]", f"[green]{cnt}[/green]")
         stats.add_row("[cyan]Library Size:[/cyan]", f"[green]{sz/1024**3:.2f} GB[/green]")
         stats.add_row("[cyan]Queue Length:[/cyan]", f"[green]{len(self.db.queue_get_pending())}[/green]")
@@ -1073,18 +1343,59 @@ Timeout: {self.config.timeout}s
         Prompt.ask("\n[dim]Press Enter to continue...[/dim]")
     
 
-    def process_queue(self) -> None:
-        """Process all pending items in the database queue using the Mission Control UI."""
-        from main.tui.mission_control import MissionControlApp
-        
-        pending = self.db.queue_get_pending()
-        if not pending:
-            console.print("[green]Queue is empty or all downloads completed.[/green]")
-            time.sleep(1.5)
-            return
 
-        app = MissionControlApp(self.db, self.config, self)
-        app.run()
+    def process_queue(self) -> None:
+        """Process all pending items in the database queue."""
+        while True:
+            self.clear()
+            console.print("[bold cyan]▶ Processing Download Queue...[/bold cyan]")
+            console.print("Press [yellow]Ctrl+C[/yellow] during a download to safely pause and return to menu.\n")
+            
+            failed_rjs = []
+            
+            while True:
+                pending = self.db.queue_get_pending()
+                if not pending:
+                    console.print("[green]Queue is empty or all downloads completed.[/green]")
+                    time.sleep(1.5)
+                    break
+                    
+                rj = pending[0]['rj_id']
+                try:
+                    self.db.queue_update_status(rj, 'active')
+                    failed = asyncio.run(self._run_job_safe(rj))
+                    self.db.queue_remove(rj)
+                    if failed and failed > 0:
+                        failed_rjs.append(rj)
+                except KeyboardInterrupt:
+                    console.print(f"\n[yellow]Download paused for {rj}. State saved to database.[/yellow]")
+                    self.db.queue_update_status(rj, 'pending')
+                    if Confirm.ask("\n[yellow]Do you want to clean up in-progress .tmp files for this download?[/yellow]", default=False):
+                        cleaned = 0
+                        for path in self.config.output_dir.rglob("*.tmp"):
+                            if str(rj) in str(path) and path.is_file():
+                                path.unlink()
+                                cleaned += 1
+                        console.print(f"[green]Cleaned up {cleaned} .tmp files.[/green]")
+                    time.sleep(1.5)
+                    return
+                except Exception as e:
+                    console.print(f"\n[red]Error processing {rj}: {e}[/red]")
+                    logging.exception(f"Error processing {rj}: {e}")
+                    # Remove from queue so it doesn't block future runs as a permanent 'error' row
+                    self.db.queue_remove(rj)
+                    failed_rjs.append(rj)
+                    time.sleep(1.5)
+                    # Break inner loop and fall through to retry prompt
+                    break
+                    
+            if failed_rjs:
+                if Confirm.ask(f"\n[yellow]{len(failed_rjs)} work codes had failed downloads. Retry them now?[/yellow]"):
+                    for rj in failed_rjs:
+                        self.db.queue_add(rj)
+                    continue
+            
+            break
 
         if sys.platform == 'win32':
             try:

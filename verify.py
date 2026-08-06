@@ -63,7 +63,7 @@ class TestRunner:
 
     def _get_all_project_py_files(self) -> list[Path]:
         """Dynamically find all Python files in the project, ignoring virtual environments and build directories."""
-        ignored_dirs = {"venv", ".venv", "env", ".git", "node_modules", "build", "dist", ".pytest_cache", "__pycache__", ".worktrees"}
+        ignored_dirs = {"venv", ".venv", "env", ".git", "node_modules", "build", "dist", ".pytest_cache", "__pycache__"}
         py_files = []
         for root, dirs, files in os.walk(PROJECT_ROOT):
             dirs[:] = [d for d in dirs if d not in ignored_dirs]

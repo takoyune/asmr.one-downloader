@@ -3,6 +3,5 @@ aiofiles
 rich
 pydantic
 packaging
-textual
 typer
 loguru

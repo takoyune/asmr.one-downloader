@@ -205,6 +205,19 @@ def download_cmd(
             raise typer.Exit(code=1)
     
     added = 0
+    if not all_auto and not batch and rj_codes:
+        # Interactive mode
+        for code in set(rj_codes):
+            work_code = normalize_work_code(code)
+            if not work_code:
+                continue
+            if app_instance.db.get_work(work_code):
+                console.print(f"[yellow]Skipping {work_code}: Already in library.[/yellow]")
+                continue
+            import asyncio
+            asyncio.run(app_instance._run_job_safe(work_code))
+        return
+        
     for code in set(codes):
         work_code = normalize_work_code(code)
         if not work_code:

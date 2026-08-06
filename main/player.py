@@ -17,7 +17,6 @@ class CLIPlayer:
         self.playlist: List[Union[Path, Dict[str, Any]]] = []
         self.current_index: int = -1
         self.is_paused: bool = False
-        self.is_looping: bool = False
         self.volume: float = 0.8  # 0.0 to 1.0
 
     def init_mixer(self) -> bool:
@@ -44,7 +43,11 @@ class CLIPlayer:
         self.current_index = 0 if self.playlist else -1
         self.is_paused = False
 
-
+    def append_tracks(self, tracks: List[Union[Path, Dict[str, Any]]]) -> None:
+        """Append new tracks to the end of playlist."""
+        self.playlist.extend(tracks)
+        if self.current_index == -1 and self.playlist:
+            self.current_index = 0
 
     def current_track(self) -> Optional[Union[Path, Dict[str, Any]]]:
         """Return currently loaded track."""
@@ -83,8 +86,7 @@ class CLIPlayer:
                 return False
                 
             pygame.mixer.music.load(target)
-            loops = -1 if self.is_looping else 0
-            pygame.mixer.music.play(loops=loops)
+            pygame.mixer.music.play()
             self.is_paused = False
             return True
         except Exception as e:
@@ -141,18 +143,3 @@ class CLIPlayer:
         if not self.is_initialized:
             return False
         return pygame.mixer.music.get_busy() and not self.is_paused
-
-    def toggle_loop(self) -> None:
-        """Toggle looping mode on/off."""
-        self.is_looping = not self.is_looping
-        # To apply looping immediately if playing, we might need to restart play
-        if self.is_playing():
-            # Pygame doesn't allow changing loops mid-play seamlessly without reloading, 
-            # so we just set the state for next time or replay from start.
-            pass
-
-    def get_progress(self) -> int:
-        """Return playback progress in milliseconds. Returns -1 if not playing."""
-        if not self.is_initialized or not self.is_playing():
-            return -1
-        return pygame.mixer.music.get_pos()
