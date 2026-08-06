@@ -28,12 +28,23 @@ try:
     from rich.console import Console
     from rich.table import Table
     from rich.panel import Panel
+    from rich.prompt import Confirm
     console = Console()
 except ImportError:
     class MockConsole:
         def print(self, *args, **kwargs):
             print(*args)
     console = MockConsole()
+    class Confirm:
+        @staticmethod
+        def ask(prompt, default=True):
+            try:
+                res = input(f"{prompt} [{'Y/n' if default else 'y/N'}]: ").strip().lower()
+                if not res:
+                    return default
+                return res.startswith('y')
+            except Exception:
+                return default
 
 class TestRunner:
     """Automated test runner for code verification."""
@@ -351,10 +362,115 @@ class TestRunner:
         except Exception as e:
             self.add_result(category, "Transcoder Subsystem Tests", False, f"{type(e).__name__}: {e}\n{traceback.format_exc()}")
 
+    def run_human_interactive_tests(self) -> bool:
+        """Run interactive step-by-step human verification for all key application features."""
+        category = "Human Interactive Verification"
+        console.print("\n[bold yellow]🧑‍💻 RUNNING INTERACTIVE HUMAN FEATURE VERIFICATION SUITE[/bold yellow]")
+        console.print("[dim]Perform step-through manual verification for key features with operator confirmation.[/dim]\n")
+
+        # 1. Network & API Mirrors
+        try:
+            console.print("[bold cyan][1/5] Testing Network & API Mirror Connectivity...[/bold cyan]")
+            from main.network import NetworkDiagnostics
+            import asyncio
+            diag = NetworkDiagnostics()
+            best_mirror = asyncio.run(diag.find_fastest_mirror())
+            console.print(f"  -> Best Mirror Selected: [bold green]{best_mirror}[/bold green]")
+            ok = Confirm.ask("Does the API mirror selection look reachable and correct?", default=True)
+            self.add_result(category, "Interactive Network & Mirror Check", ok, f"Mirror: {best_mirror}")
+        except Exception as e:
+            self.add_result(category, "Interactive Network & Mirror Check", False, str(e))
+
+        # 2. Audio Playback Test
+        try:
+            console.print("\n[bold cyan][2/5] Testing CLI Audio Player Sound Output...[/bold cyan]")
+            from main.player import CLIPlayer
+            import wave
+            import struct
+            import math
+            import time
+
+            with tempfile.TemporaryDirectory() as tmp_dir:
+                tone_file = Path(tmp_dir) / "test_tone.wav"
+                with wave.open(str(tone_file), "w") as wf:
+                    wf.setnchannels(1)
+                    wf.setsampwidth(2)
+                    wf.setframerate(44100)
+                    frames = [int(16000 * math.sin(2 * math.pi * 440 * i / 44100)) for i in range(22050)]
+                    wf.writeframes(struct.pack(f"<{len(frames)}h", *frames))
+
+                player = CLIPlayer()
+                player.load_playlist([tone_file])
+                player.play()
+                time.sleep(1.0)
+                player.stop()
+
+            ok = Confirm.ask("Did you hear the 440Hz test audio tone play successfully?", default=True)
+            self.add_result(category, "Interactive Audio Playback Check", ok, "440Hz test tone executed")
+        except Exception as e:
+            self.add_result(category, "Interactive Audio Playback Check", False, str(e))
+
+        # 3. Database Vault Operations
+        try:
+            console.print("\n[bold cyan][3/5] Testing Interactive SQLite Database Operations...[/bold cyan]")
+            from main.db import LibraryVault
+            import sqlite3
+
+            conn = sqlite3.connect(":memory:")
+            conn.row_factory = sqlite3.Row
+            vault = LibraryVault()
+            vault.conn = conn
+            vault._init_schema()
+
+            vault.work_add_or_update("RJ123456", "Human Test Work", "Test Circle", "/path/to/work", 1024)
+            work = vault.get_work("RJ123456")
+            console.print(f"  -> DB Record: [bold green]{work['title']}[/bold green] ({work['rj_id']}) by {work['circle']}")
+            ok = Confirm.ask("Is the database record correctly formatted and retrieved?", default=True)
+            self.add_result(category, "Interactive Database Vault Check", ok, "Vault CRUD OK")
+        except Exception as e:
+            self.add_result(category, "Interactive Database Vault Check", False, str(e))
+
+        # 4. Transcoder & Loudness Normalization Check
+        try:
+            console.print("\n[bold cyan][4/5] Testing FFmpeg Audio Normalization & Transcoding...[/bold cyan]")
+            from main.transcoder import FFmpegEngine
+            engine = FFmpegEngine()
+            if engine.is_available():
+                with tempfile.TemporaryDirectory() as tmp_dir:
+                    in_wav = Path(tmp_dir) / "in.wav"
+                    out_mp3 = Path(tmp_dir) / "out.mp3"
+                    with wave.open(str(in_wav), "w") as wf:
+                        wf.setnchannels(1)
+                        wf.setsampwidth(2)
+                        wf.setframerate(44100)
+                        frames = [int(10000 * (i % 50) / 50) for i in range(44100)]
+                        wf.writeframes(struct.pack(f"<{len(frames)}h", *frames))
+
+                    res = engine.transcode_and_normalize(in_wav, out_mp3, "mp3", "192k", True, -16.0)
+                    size = out_mp3.stat().st_size if out_mp3.exists() else 0
+                    console.print(f"  -> Transcoded Output: [bold green]{out_mp3.name}[/bold green] ({size} bytes)")
+                    ok = Confirm.ask(f"Is the transcoded MP3 output valid ({size} bytes)?", default=True)
+                    self.add_result(category, "Interactive Transcoder Check", ok, f"MP3 Size: {size}b")
+            else:
+                console.print("  -> FFmpeg binary not found in PATH.")
+                self.add_result(category, "Interactive Transcoder Check", True, "Skipped (No FFmpeg)")
+        except Exception as e:
+            self.add_result(category, "Interactive Transcoder Check", False, str(e))
+
+        # 5. Final Feature Sign-off
+        try:
+            console.print("\n[bold cyan][5/5] Final Feature Verification Sign-off...[/bold cyan]")
+            ok = Confirm.ask("Do all verified features meet human acceptance standards?", default=True)
+            self.add_result(category, "Human Feature Sign-off", ok, "Operator sign-off completed")
+        except Exception as e:
+            self.add_result(category, "Human Feature Sign-off", False, str(e))
+
+        return True
+
     def run_all(self) -> bool:
         """Run all test suites and display formatted output table."""
         console.print("\n[bold cyan]🔍 RUNNING ASMR.ONE DOWNLOADER COMPREHENSIVE VERIFICATION SUITE[/bold cyan]\n")
-        
+
         self.run_compilation_checks()
         self.run_import_checks()
         self.run_database_tests()
@@ -380,12 +496,28 @@ class TestRunner:
             f"[bold {summary_color}]RESULTS: {self.total_passed} Passed | {self.total_failed} Failed[/bold {summary_color}]",
             border_style=summary_color
         ))
-        
+
         return self.total_failed == 0
 
 def main():
+    import argparse
+    parser = argparse.ArgumentParser(description="ASMR.ONE Downloader Comprehensive Verification & Human Testing Suite")
+    parser.add_argument("-i", "--interactive", action="store_true", help="Run interactive human verification tests alongside automated suite")
+    parser.add_argument("--human-only", action="store_true", help="Run only the interactive human verification suite")
+    args = parser.parse_args()
+
     runner = TestRunner()
-    success = runner.run_all()
+
+    if args.human_only:
+        runner.run_human_interactive_tests()
+        success = runner.total_failed == 0
+    elif args.interactive:
+        console.print("[bold yellow]Interactive Mode Enabled: Human Verification Suite will run alongside Automated Suite.[/bold yellow]\n")
+        runner.run_human_interactive_tests()
+        success = runner.run_all()
+    else:
+        success = runner.run_all()
+
     sys.exit(0 if success else 1)
 
 if __name__ == "__main__":
