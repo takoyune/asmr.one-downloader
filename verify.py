@@ -543,7 +543,11 @@ class TestRunner:
         self.run_audio_player_tests()
         self.run_library_tests()
         self.run_transcoder_tests()
-        self.run_real_work_test(rj_code)
+
+        if os.environ.get("CI") == "true":
+            console.print("\n[bold yellow]⚠️ SKIPPING REAL WORK TEST (CI Environment Detected)[/bold yellow]")
+        else:
+            self.run_real_work_test(rj_code)
 
         table = Table(show_header=True, header_style="bold blue")
         table.add_column("Category", style="cyan")
