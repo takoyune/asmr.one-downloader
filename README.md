@@ -255,8 +255,11 @@ venv\Scripts\activate.bat
 # macOS / Linux:
 source venv/bin/activate
 
-# Install dependencies
+# Install core dependencies
 pip install -r requirements.txt
+
+# (Optional) Install advanced features (Audio tagging, Player, Fuzzy search)
+pip install -r requirements-optional.txt
 ```
 
 ### Step 3 — Verify the install

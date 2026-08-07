@@ -3,13 +3,17 @@ import mimetypes
 from pathlib import Path
 from typing import Optional
 
-import mutagen
-from mutagen.easyid3 import EasyID3
-from mutagen.id3 import ID3, APIC, USLT
-from mutagen.oggvorbis import OggVorbis
-from mutagen.flac import FLAC, Picture
-from mutagen.mp3 import MP3
-from PIL import Image
+try:
+    import mutagen
+    from mutagen.easyid3 import EasyID3
+    from mutagen.id3 import ID3, APIC, USLT
+    from mutagen.oggvorbis import OggVorbis
+    from mutagen.flac import FLAC, Picture
+    from mutagen.mp3 import MP3
+    from PIL import Image
+    AUDIO_TAGGING_AVAILABLE = True
+except ImportError:
+    AUDIO_TAGGING_AVAILABLE = False
 
 from main.models import WorkMetadata
 
@@ -18,6 +22,9 @@ class AudioProcessor:
     @staticmethod
     def convert_cover_to_jpeg(cover: Optional[Path]) -> Optional[Path]:
         """Convert cover art (WebP/AVIF/PNG) to JPG format for universal tag compatibility."""
+        if not AUDIO_TAGGING_AVAILABLE:
+            return cover
+            
         if not cover or not cover.exists():
             return None
         if cover.suffix.lower() in ('.jpg', '.jpeg'):
@@ -37,7 +44,7 @@ class AudioProcessor:
     @staticmethod
     def embed_lrc_lyrics(path: Path) -> None:
         """Find matching .lrc or .vtt subtitle file and embed synchronized lyrics into tags."""
-        if not path.exists():
+        if not AUDIO_TAGGING_AVAILABLE or not path.exists():
             return
             
         stem = path.stem
@@ -93,7 +100,7 @@ class AudioProcessor:
     @staticmethod
     def apply_tags(path: Path, meta: WorkMetadata, cover: Optional[Path]) -> None:
         """Apply metadata tags, cover art, and lyrics to audio file."""
-        if not path.exists():
+        if not AUDIO_TAGGING_AVAILABLE or not path.exists():
             return
         
         # Convert cover art to JPG if necessary

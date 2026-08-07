@@ -1,10 +1,4 @@
-aiohttp-socks
-aiodns
-mutagen
-requests
-pygame-ce
-pillow
-py7zr
-rarfile
+﻿pygame
 rapidfuzz
-mkdocs-material
+mutagen
+pillow
