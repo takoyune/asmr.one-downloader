@@ -17,7 +17,8 @@ All notable changes to this project will be documented in this file.
 ### Added (System & Architecture)
 - **Typer CLI**: Replaced standard `argparse` with `Typer` for a robust, strict, and beautifully documented subcommand interface.
 - **Enterprise Logging**: Migrated background logging to `Loguru` for robust stack traces in `singularity.log`.
-- **Documentation Site**: Setup a brand new MkDocs Material documentation site.
+### Removed
+- **MkDocs Documentation**: Removed MkDocs documentation generator, material theme, and GitHub Pages deployment workflow.
 
 ### Fixed
 - Fixed a bug where `verify.py` would crash on files located inside `.worktrees` directories.

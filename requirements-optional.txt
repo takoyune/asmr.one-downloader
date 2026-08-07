@@ -1,4 +1,4 @@
-﻿pygame
+pygame-ce
 rapidfuzz
 mutagen
 pillow

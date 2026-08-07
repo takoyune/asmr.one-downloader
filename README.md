@@ -59,7 +59,6 @@ This major release replaces legacy command-line menus with beautiful, responsive
 - **Fuzzy Search Integration** — Added `rapidfuzz` for typo-tolerant local database queries.
 - **Enterprise Logging** — Migrated background logging to `Loguru` for robust stack traces in `singularity.log`.
 - **Fair Bandwidth Shaping** — Concurrent active streams now mathematically divide the global bandwidth limit evenly among themselves, preventing uneven download speeds.
-- **Documentation Site** — Setup a brand new MkDocs Material documentation site.
 
 ---
 
@@ -213,7 +212,6 @@ For optional features (like extraction, player, or documentation), run `pip inst
 | `py7zr` | `.7z` Archive Auto-Extraction | *Optional* |
 | `rarfile` | `.rar` Archive Auto-Extraction | *Optional* |
 | `rapidfuzz` | Typo-tolerant local database queries | *Optional* |
-| `mkdocs-material`| Documentation site generation | *Optional* |
 | `ffmpeg` | **System Tool**: Audio loudness normalization & transcoding | *Optional* |
 
 </details>
