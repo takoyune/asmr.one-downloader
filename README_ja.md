@@ -2,10 +2,10 @@
   <h1>🎙️ ASMR.ONE ダウンローダー</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a> 用の非同期ターミナルベースダウンローダー — 永続的、再開可能、帯域幅制限付き、フルスクリプト対応。</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-1.4.01082036-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-1.5.06082026-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
-  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-動作環境)
+  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-要件)
   [![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml)
 </div>
 
@@ -34,89 +34,107 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> プレビュー](#-プレビュー) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 新機能](#-v1401082036-の新機能-メディアエコシステム--オーディオ処理アップデート) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去のアップデート](#-過去の主要なアップデート) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> プレビュー](#-プレビュー) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 新機能](#-v1506082026-の新機能-tui-とシステムのオーバーホール) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去のアップデート](#-過去の主要なアップデート) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 特徴](#-特徴) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 要件](#-要件) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> インストール](#-インストール) |
-| [<img src="docs/assets/icons/play.svg" width="20" align="top"> アプリの実行](#️-アプリの実行) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> インタラクティブメニュー](#️-使い方--インタラクティブメニュー) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLIフラグ](#-使い方--cliフラグ) |
-| [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 設定](#️-設定) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> データとファイル](#️-データとファイル) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> プロジェクト構造](#-プロジェクト構造) |
+| [<img src="docs/assets/icons/play.svg" width="20" align="top"> アプリの実行](#-アプリの実行) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> インタラクティブメニュー](#-使い方--インタラクティブメニュー) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLIフラグ](#-使い方--cliフラグ) |
+| [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 設定](#-設定) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> データとファイル](#-データとファイル) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> プロジェクト構造](#-プロジェクト構造) |
 | [<img src="docs/assets/icons/help-circle.svg" width="20" align="top"> FAQ / 既知の制限](#-faq--既知の制限) | [<img src="docs/assets/icons/search.svg" width="20" align="top"> トラブルシューティング](#-トラブルシューティング) | [<img src="docs/assets/icons/handshake.svg" width="20" align="top"> 貢献](#-貢献) |
-| [<img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 免責事項](#️-免責事項) | [<img src="docs/assets/icons/heart.svg" width="20" align="top"> 謝辞](#-謝辞) | [<img src="docs/assets/icons/file-text.svg" width="20" align="top"> ライセンス](#-ライセンス) |
+| [<img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 免責事項](#-免責事項) | [<img src="docs/assets/icons/heart.svg" width="20" align="top"> 謝辞](#-謝辞) | [<img src="docs/assets/icons/file-text.svg" width="20" align="top"> ライセンス](#-ライセンス) |
 
 </div>
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> v1.4.01082036 の新機能 (メディアエコシステム & オーディオ処理アップデート)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> v1.5.06082026 の新機能 (TUI とシステムのオーバーホール)
 
-この記念碑的なアップデートにより、ダウンローダーは本格的なメディアエコシステムへと進化し、高度なFFmpegオーディオ処理、インテリジェントなライブラリ管理、マルチスレッドダウンロード、そして内蔵のターミナルメディアプレーヤーが導入されました。
+このメジャーリリースでは、従来のコマンドラインメニューを `Textual` を使用した美しくレスポンシブなフルスクリーンターミナルユーザーインターフェース (TUI) に置き換え、コアシステムアーキテクチャをアップグレードしました。
 
-### <img src="docs/assets/icons/headphones.svg" width="20" align="top"> オーディオ処理 & FFmpegエンジン
-- **EBU R128 ラウドネス正規化** — 音声トラックを自動的に -16 LUFS のターゲットラウドネスに正規化し、異なる作品間での耳をつんざくような音量ジャンプを防ぎます。
-- **自動トランスコーダー** — 可逆フォーマット (WAV/FLAC) を、ダウンロード後にスペースを節約できる MP3 320k に自動的にトランスコードできます。
-- **同期LRC歌詞の埋め込み** — `.lrc` 字幕ファイルを自動的に解析し、同期された `USLT` / `LYRICS` ID3タグとして音声ファイル内に埋め込みます。
-- **カバーアートトランスコーダー** — WebP および AVIF カバー画像を、汎用的にサポートされている JPG フォーマットに自動的にトランスコードします。
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> ターミナル UI のオーバーホール
+- **ミッションコントロール TUI** — バッチ処理が、キュー管理、スクロールイベントストリーム、リアルタイム ASCII スパークライン帯域幅グラフを備えたライブダッシュボードを開くようになりました。
+- **検索 TUI** — オンライン検索が、インタラクティブな検索バー、モードセレクター、ページネーション付きのスクロール可能な ASMR.ONE 検索結果 `DataTable` を備えたフルスクリーンアプリで行われるようになりました。
+- **メディアプレイヤー TUI** — オーディオプレイヤーが、プレイリスト `Tree`、ライブ再生 `ProgressBar`、動的ステータスバーを備えたビジュアルインターフェースに再構築されました。
 
-### <img src="docs/assets/icons/library.svg" width="20" align="top"> 高度なライブラリ管理
-- **ライブラリヘルスオーディター** — 物理ディスクを SQLite データベースと照合してスキャンし、欠落しているフォルダ、破損した 0 バイトのトラック、または重複するパスを即座に検出します。
-- **自動インポートスキャナー** — アプリを既存の ASMR ライブラリディレクトリに指定します。RJ コードをスキャンし、公式の ASMR.ONE メタデータを取得して、自動的にデータベースに登録します。
-- **スマートプレイリストジェネレーター** — SQL ベースのタグまたは声優フィルターを使用して、標準の `.m3u` プレイリストをその場で生成します。
-
-### <img src="docs/assets/icons/rocket.svg" width="20" align="top"> 次世代ダウンロードエンジン
-- **セグメント化マルチスレッド** — 5MB を超えるファイルは、複数の同時 HTTP チャンクリクエストに自動的に分割され、ダウンロード速度が大幅に向上します。
-- **アクティブ時間帯の帯域幅制限** — 時間帯に基づいて異なるダウンロード速度の上限を設定します (例: 勤務時間は 2MB/s に制限し、夜間は無制限にする)。
-- **アーカイブ自動展開** — ダウンロードした `.zip`、`.rar`、および `.7z` アーカイブを自動的に展開し、ルートの作品フォルダにフラット化します。
-
-### <img src="docs/assets/icons/music.svg" width="20" align="top"> 内蔵 CLI メディアプレーヤー
-- **ターミナルオーディオプレーヤー** — 新しい `pygame-ce` 駆動のインタラクティブなターミナルプレーヤーを使用して、コマンドラインから直接ダウンロードした作品を聴くことができます。
+### <img src="docs/assets/icons/zap.svg" width="20" align="top"> システムとアーキテクチャのアップグレード
+- **Typer CLI** — 堅牢で厳密かつ美しくドキュメント化されたサブコマンドインターフェースのために `argparse` を `Typer` に置き換えました。
+- **あいまい検索の統合** — タイポに強いローカルデータベースクエリのために `rapidfuzz` を追加しました。
+- **エンタープライズログ記録** — バックグラウンドログを `Loguru` に移行し、`singularity.log` に堅牢なスタックトレースを出力できるようにしました。
+- **公平な帯域幅制限** — アクティブな同時ストリームがグローバル帯域幅制限を数学的に均等に分割し、速度の偏りを防ぎます。
+- **ドキュメントサイト** — MkDocs Material によるドキュメントサイトを新しく設定しました。
 
 ---
 
 ## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去の主要なアップデート
 
 <details>
-<summary><strong>v1.3.22072026 (検索と言語の全面刷新)</strong></summary>
+<summary><strong>v1.4.01082036 (メディアエコシステム & オーディオ処理アップグレード)</strong></summary>
 
-スマートなオンライン検索、公式ウェブサイトを再現するタグフィルタリング、そして完全な多言語タグ/音声言語設定に焦点を当てた主要なQoL（Quality of Life）アップデートです。
+この記念碑的なアップデートにより、ダウンローダーは本格的なメディアエコシステムへと進化し、高度なFFmpegオーディオ処理、インテリジェントなライブラリ管理、マルチスレッドダウンロード、そして内蔵のターミナルメディアプレイヤーが導入されました。
 
-### <img src="docs/assets/icons/search.svg" width="20" align="top"> オンライン検索 — 全面刷新
-- **インタラクティブな検索サブメニュー** — オプション `[3] Search ASMR.ONE Online` がキーワード、タグ、CV、サークル専用のサブメニューを開くようになりました。
-- **検索結果テーブルのタグ列** — 検索結果に **タグ** 列が追加されました。
+### <img src="docs/assets/icons/headphones.svg" width="20" align="top"> オーディオ処理 & FFmpeg エンジン
+- **EBU R128 ラウドネス正規化** — 音声トラックを自動的に -16 LUFS のターゲットラウドネスに正規化し、作品間の音量の乱高下を防ぎます。
+- **自動トランスコーダー** — ロスレスフォーマット（WAV/FLAC）をダウンロード後に自動的に容量の節約できる MP3 320k にトランスコード可能です。
+- **同期 LRC 歌詞埋め込み** — `.lrc` 字幕ファイルを自動解析し、音声ファイル内に同期された `USLT` / `LYRICS` ID3 タグとして埋め込みます。
+- **カバーアートトランスコーダー** — WebP および AVIF カバー画像を広くサポートされている JPG フォーマットに自動変換します。
+
+### <img src="docs/assets/icons/library.svg" width="20" align="top"> 高度なライブラリ管理
+- **ライブラリヘルス監査機能** — ディスク上のファイルと SQLite データベースをスキャンし、不足フォルダ、破損した0バイトトラック、重複パスを即座に検出します。
+- **自動インポートスキャナー** — 既存の ASMR ライブラリディレクトリを指定すると、RJコードをスキャンし、公式 ASMR.ONE メタデータを取得してデータベースに自動登録します。
+- **スマートプレイリスト生成機能** — SQL ベースのタグや声優フィルターを使用して、標準の `.m3u` プレイリストを即座に生成します。
+
+### <img src="docs/assets/icons/rocket.svg" width="20" align="top"> 次世代ダウンロードエンジン
+- **セグメント化マルチスレッド** — 5MBより大きいファイルを複数の並列 HTTP チャンクリクエストに自動分割し、ダウンロード速度を大幅に向上させます。
+- **時間帯別の帯域幅制限** — 時間帯に応じた速度制限を設定可能（例: 勤務時間は2MB/sに制限、夜間は無制限）。
+- **アーカイブ自動解凍** — ダウンロードされた `.zip`, `.rar`, `.7z` アーカイブを自動解凍し、ルートの作品フォルダに展開します。
+
+### <img src="docs/assets/icons/music.svg" width="20" align="top"> 内蔵 CLI メディアプレイヤー
+- **ターミナルオーディオプレイヤー** — `pygame-ce` を利用した対話型ターミナルプレイヤーで、ダウンロードした作品をコマンドラインから直接再生できます。
+</details>
+
+<details>
+<summary><strong>v1.3.22072026 (検索 & 言語オーバーホール)</strong></summary>
+
+オンライン検索のスマート化、公式ウェブサイトを再現したタグフィルター、多言語タグ/音声言語設定に焦点を当てたアップデートです。
+
+### <img src="docs/assets/icons/search.svg" width="20" align="top"> オンライン検索 — フルオーバーホール
+- **対話型検索サブメニュー** — オプション `[3] Search ASMR.ONE Online` でキーワード、タグ、声優、サークル専用のサブメニューを開きます。
+- **検索結果テーブルのタグ列** — 検索結果に **タグ** 列を追加しました。
 
 ### <img src="docs/assets/icons/tag.svg" width="20" align="top"> 公式ウェブサイトのタグ構文
-- タグ検索で、ASMR.ONE ウェブサイトと全く同じフィルター形式を使用するようになりました： **`$tagw:TAG$`**
+- タグ検索で公式ウェブサイトと同じフィルター形式 **`$tagw:TAG$`** を使用するようになりました。
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> デュアル言語の優先設定
-- `audio_language_priority` と `tag_language_priority` の独立設定（例: `["ja-jp", "en-us"]`）。
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> デュアル言語優先度設定
+- `audio_language_priority` および `tag_language_priority` (例: `["ja-jp", "en-us"]`)。
 
 </details>
 
 <details>
-<summary><strong>v1.2.07072026 (ライブラリとキューの安定性)</strong></summary>
+<summary><strong>v1.2.07072026 (ライブラリ & キューの安定性)</strong></summary>
 
 ### <img src="docs/assets/icons/database.svg" width="20" align="top"> ダウンロードエンジン
-- 設定可能な同時実行数による **非同期の同時ダウンロード** (デフォルト: 3ファイル並列)
-- HTTP `Range` ヘッダーを使用した **再開サポート** — `.tmp` ファイルはセッション間で保持されます
-- 各ファイルの失敗理由（HTTPステータス、例外タイプ）を記録する **3回の再試行ループ**
-- 設定の `bandwidth_limit_mbps` を介した **トークンバケット帯域幅制限**
-- **起動時のミラースピードテスト** — 全てのミラーに並行してpingを送信し、最速のものを自動的に選択します
+- **非同期並列ダウンロード** (デフォルト: 3ファイル並列)
+- **再開サポート** (HTTP `Range` ヘッダー利用) — セッション間で `.tmp` ファイルを保持
+- **3回試行のリトライループ** (失敗理由ログ出力付き)
+- **トークンバケット帯域幅制限** (`bandwidth_limit_mbps`)
+- **起動時ミラー速度テスト** — 最速のミラーを自動選択
 
-### <img src="docs/assets/icons/library.svg" width="20" align="top"> ライブラリとキュー
-- 完了したすべてのダウンロードを記録する **SQLiteライブラリ** (`history.db`)
-- **重複の検出** — 既に所有している作品は自動的にスキップされます
-- **永続的なキュー** — 中断後も残ります; `--resume` で続行します
-- **フォーマット優先順位の重複排除** — 同じトラックにWAVとMP3が存在する場合、優先されるフォーマットのみがダウンロードされます
+### <img src="docs/assets/icons/library.svg" width="20" align="top"> ライブラリ & キュー
+- **SQLite ライブラリ** (`history.db`) で完了したダウンロードを追跡
+- **重複検出** — 所有済みの作品を自動スキップ
+- **永続キュー** — 再起動後も継続 (`--resume` を使用)
+- **フォーマット優先度重複排除** — 同一トラックに WAV と MP3 がある場合、優先度の高い方のみダウンロード
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> CLI と UI
-- **`--list`** — ダウンロードせずに完全なフォルダ/ファイルツリーを表示します
-- **`--dry-run`** — ダウンロードをシミュレートし、ファイルサイズを表示します
-- **`--all`** — ファイル選択プロンプトをスキップします
-- **`--batch`** — 作品コード (RJ/VJ) の `.txt` ファイルを読み込みます
-- **セッションレポート** — 成功/失敗/スキップされた数、経過時間、平均速度
-- キュー完了時の **Windows 完了ビープ音**
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> CLI & UI
+- **`--list`** — ダウンロードせずにツリー表示
+- **`--dry-run`** — 模擬ダウンロードを実施
+- **`--all`** — ファイル選択プロンプトをスキップ
+- **`--batch`** — 作品コード一覧の `.txt` ファイルを読み込み
+- **セッションレポート** — 成功/失敗/スキップ件数、経過時間、平均速度表示
+- **Windows完了ビープ音**
 
-### <img src="docs/assets/icons/music.svg" width="20" align="top"> メタデータと整理
-- `mutagen` を使用した **オーディオタグ付け** — MP3/FLAC/OGGのタイトル、アーティスト、アルバム、カバーアート
-- `{rj_id}`, `{title}`, `{circle}`, `{year}` を使用した `dir_template` による **柔軟なフォルダ命名**
-- `Audio/`, `Images/`, `Text/` サブディレクトリへの **オプションのファイル並べ替え**
+### <img src="docs/assets/icons/music.svg" width="20" align="top"> メタデータ & 整理
+- **`mutagen` によるオーディオタグ付け**
+- **柔軟なフォルダ命名** (`dir_template`)
+- **オプションのファイル整理** (`Audio/`, `Images/`, `Text/` サブフォルダへ振り分け)
 
 </details>
 
@@ -125,99 +143,111 @@
 ## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 特徴
 
 ### ダウンロードエンジン
-- `asyncio` + `aiohttp` による **非同期の同時ダウンロード**。同時実行数は設定可能（デフォルト: 3ファイル並列）。
-- **再開サポート** — HTTP `Range` ヘッダーを使用します。`.tmp` ファイルはセッション間で保持され、再開時に拡張されます。
-- ファイルごとの **3回の再試行ループ**。失敗は理由とともに記録され、セッションレポートに表示されます。
-- **トークンバケット帯域幅制限** — グローバルなダウンロード速度の上限を設定するには `bandwidth_limit_mbps` を設定します。`0` = 無制限。
-- **起動時のミラースピードテスト** — 設定されたすべてのAPIミラーに並行してpingを送信し、最速のものを自動的に選択します。
+- **`asyncio` + `aiohttp` による非同期並列ダウンロード**。並列数は設定可能（デフォルト: 3ファイル並列）。
+- **再開サポート** — HTTP `Range` ヘッダーを使用。`.tmp` ファイルを保持し再開時に追記します。
+- **3回のリトライループ** — 失敗理由は記録されセッションレポートに表示されます。
+- **トークンバケット帯域幅制限** — `bandwidth_limit_mbps` で速度制限を設定できます（`0` = 無制限）。
+- **起動時ミラー速度テスト** — 設定されたすべての API ミラーを並列でピン送信し、最も速いものを自動選択します。
 
-### ライブラリとキュー
-- **SQLiteライブラリ** (`history.db`) は完了したすべてのダウンロードを追跡します: 作品コード、タイトル、ローカルパス、ファイルサイズ、日付。
-- **重複の検出** — 既に所有している作品は、キューに追加される前にスキップされます。
-- **永続的なキュー** — ダウンロードキューはデータベース内に保存されます。中断されたセッションは再起動後も存続します。続行するには `--resume` を使用します。
-- **フォーマット優先順位の重複排除** — 作品に複数のフォーマットバージョンが含まれている場合、優先されるフォーマットのみがダウンロードされます。
+### ライブラリ & キュー
+- **SQLite ライブラリ** (`history.db`) がすべての完了したダウンロード（作品コード、タイトル、ローカルパス、ファイルサイズ、日付）を追跡します。
+- **重複検出** — すでに所有している作品はキューイング前に自動的にスキップされます。
+- **永続キュー** — ダウンロードキューはデータベース内に保持されるため、途中で中断しても再開可能です。`--resume` を使用して継続します。
+- **フォーマット優先度の重複排除** — 作品に複数の音声フォーマットが含まれている場合、設定された優先度の高いフォーマットのみがダウンロードされます。
 
 ### オンライン検索
-- **キーワード / タイトル検索** — ASMR.ONE を検索し、インタラクティブな番号付き結果テーブルを取得します。
-- **タグ検索** — 公式ASMR.ONEウェブサイトの構文 (`$tagw:TAG$`) を使用し、複数のタグをサポートしています。
-- **声優＆サークル検索** — CLIフラグまたはインタラクティブなサブメニューを介した専用のフィルター。
-- **カスタム構文フィルター** — `$rate:`, `$duration:`, `$tagw:` およびその他の ASMR.ONE クエリ演算子を完全にサポート。
-- **検索結果のタグ列** — 設定された言語（日本語、英語、または中国語）で表示されます。
+- **キーワード / タイトル検索** — ASMR.ONE を検索し、番号付きの対話型結果テーブルを取得します。
+- **タグ検索** — 公式 ASMR.ONE ウェブサイト構文 (`$tagw:TAG$`) を使用し、複数タグをサポートします。
+- **声優 & サークル検索** — CLI フラグまたは対話型サブメニューによる専用フィルター。
+- **カスタム構文フィルター** — `$rate:`, `$duration:`, `$tagw:` などの ASMR.ONE クエリ演算子を完全にサポート。
+- **検索結果のタグ列** — 設定された言語（日本語、英語、中国語）で表示されます。
 
-### CLI と UI
-- **`--search`** — コマンドラインからオンラインで検索します。
-- **`--tag`** — 公式ウェブサイトの構文を使用したタグフィルター検索。
-- **`--list`** — ダウンロードせずに完全なフォルダ/ファイルツリーを表示します。
-- **`--dry-run`** — ダウンロードをシミュレートします; ファイルと合計サイズを表示し、何も書き込みません。
-- **`--all`** — ファイル選択プロンプトをスキップし、すべてをダウンロードします。
-- **`--batch`** — 作品コードの `.txt` ファイルを読み込みます。
-- **セッションレポート** — 各ジョブの終了後: 成功/失敗/スキップされた数、経過時間、平均速度。
-- **Windows 完了ビープ音** — 全てのキューが終了したときにシステムサウンドが鳴ります。
+### CLI & UI
+- **`--search`** — コマンドラインからオンライン検索。
+- **`--tag`** — 公式ウェブサイト構文を使用したタグフィルター検索。
+- **`--list`** — ダウンロードせずにファイルツリー全体を表示。
+- **`--dry-run`** — ダウンロードをシミュレートし、ファイル一覧と合計サイズを表示。
+- **`--all`** — ファイル選択プロンプトをスキップしてすべてダウンロード。
+- **`--batch`** — 作品コードが記載された `.txt` ファイルを読み込み。
+- **セッションレポート** — 成功/失敗/スキップ数、経過時間、平均速度を表示。
+- **Windows完了ビープ音** — キュー全体の完了時にシステム音が鳴ります。
 
-### メタデータと多言語対応
-- **オーディオタグ付け** (`mutagen`) — タイトル、アーティスト、アルバム、カバーアートが MP3, FLAC, OGG に書き込まれます。
-- **柔軟なフォルダ命名** — `{rj_id}`, `{title}`, `{circle}`, `{year}` を使用して設定可能な `dir_template`。
-- **オプションのファイル並べ替え** — `sort_files` を有効にして `Audio/`, `Images/`, `Text/` に整理します。
-- **デュアル言語優先設定** — 音声エディションとタグ表示の言語を個別に制御します。
+### メタデータ & 多言語サポート
+- **オーディオタグ付け** (`mutagen`) — タイトル、アーティスト、アルバム、カバーアートを MP3, FLAC, OGG に書き込みます。
+- **柔軟なフォルダ命名** — `{rj_id}`, `{title}`, `{circle}`, `{year}` を使用した設定可能な `dir_template`。
+- **オプションのファイル整理** — `sort_files` を有効にすると `Audio/`, `Images/`, `Text/` に整理されます。
+- **デュアル言語優先度設定** — 音声版とタグ表示の言語を個別に制御できます。
 
 ---
 
 ## <img src="docs/assets/icons/package.svg" width="20" align="top"> 要件
 
 - **Python 3.10 以上** — [python.org](https://www.python.org/downloads/)
-- ANSIカラー表示をサポートするターミナル:
-  - Windows: **Windows Terminal** (推奨), VS Code ターミナル, または PowerShell 7+
-  - macOS/Linux: 現代的なターミナルエミュレータ全般
-- **Git** (クローン用) — [git-scm.com](https://git-scm.com/)
+- ANSI カラーをサポートするターミナル:
+  - Windows: **Windows Terminal** (推奨), VS Code ターミナル, PowerShell 7+
+  - macOS/Linux: 現代的なターミナルエミュレータ
+- **Git** (リポジトリのクローン用) — [git-scm.com](https://git-scm.com/)
 
-Python パッケージ (`setup.bat` または `pip install -r requirements.txt` により自動的にインストールされます):
+`setup.bat` または `pip install -r requirements.txt` で自動的にインストールされます。
+オプション機能 (解凍、プレイヤー、ドキュメントなど) については、`pip install -r requirements-optional.txt` を実行してください。
 
-| パッケージ | 目的 |
-|---------|---------|
-| `aiohttp` | ダウンロードおよび API 呼び出し用の非同期 HTTP クライアント |
-| `aiohttp_socks` | SOCKS4/5 プロキシサポート (設定で `socks://` または `socks5://` を指定した場合のみ必要) |
-| `aiofiles` | チャンク書き込み用の非同期ファイル I/O |
-| `aiodns` | カスタム DNS リゾルバー (プロバイダレベルのブロックを回避) |
-| `rich` | ターミナル UI — プログレスバー、テーブル、パネル、カラー表示 |
-| `mutagen` | 音声メタデータタグ付け (MP3, FLAC, OGG) |
-| `pydantic` | 設定の検証およびスキーマ強制 |
-| `requests` | 同期的な GitHub アップデート確認 |
-| `packaging` | アップデート比較用のバージョン文字列解析 |
-| `pygame-ce` | CLI インタラクティブメディアプレーヤーの音声再生エンジン |
-| `pillow` | カバーアートトランスコーダー (WebP/AVIF から JPG) |
-| `py7zr` | `.7z` アーカイブの自動解凍 |
-| `rarfile` | `.rar` アーカイブの自動解凍 |
+<details>
+<summary><strong>Python 依存関係 & システムパッケージ表</strong></summary>
+
+| パッケージ / ツール | 目的 | 必須？ |
+|----------------|---------|-----------|
+| `aiohttp` | ダウンロードおよび API 呼び出し用非同期 HTTP クライアント | **はい** |
+| `aiofiles` | チャンク書き込み用非同期ファイル I/O | **はい** |
+| `rich` | ターミナル UI — プログレスバー、テーブル、パネル、カラー | **はい** |
+| `pydantic` | 設定の検証およびスキーマ強制 | **はい** |
+| `packaging` | バージョン文字列解析 | **はい** |
+| `textual` | フルスクリーンターミナルユーザーインターフェース (TUI) | **はい** |
+| `typer` | 堅牢で型安全な CLI サブコマンド | **はい** |
+| `loguru` | バックグラウンドログ記録 | **はい** |
+| `aiohttp_socks` | SOCKS4/5 プロキシサポート | *任意* |
+| `aiodns` | カスタム DNS リゾルバー (プロバイダのブロックを回避) | *任意* |
+| `mutagen` | オーディオメタデータタグ付け (MP3, FLAC, OGG) | *任意* |
+| `requests` | 同期 GitHub アップデート確認 | *任意* |
+| `pygame-ce` | メディアプレイヤーの音声再生エンジン | *任意* |
+| `pillow` | カバーアートトランスコーダー (WebP/AVIF から JPG) | *任意* |
+| `py7zr` | `.7z` アーカイブの自動解凍 | *任意* |
+| `rarfile` | `.rar` アーカイブの自動解凍 | *任意* |
+| `rapidfuzz` | タイポに強いローカルデータベースクエリ | *任意* |
+| `mkdocs-material`| ドキュメントサイトの生成 | *任意* |
+| `ffmpeg` | **システムツール**: ラウドネス正規化 & トランスコード | *任意* |
+
+</details>
 
 ---
 
 ## <img src="docs/assets/icons/rocket.svg" width="20" align="top"> インストール
 
-### ステップ 1 — リポジトリをクローンする
+### ステップ 1 — リポジトリのクローン
 
 ```bash
 git clone https://github.com/takoyune/asmr.one-downloader.git
 cd asmr.one-downloader
 ```
 
-または GitHub から直接 ZIP をダウンロードし、任意のフォルダに展開します。
+または GitHub から直接 ZIP をダウンロードし、任意のフォルダに解凍します。
 
-### ステップ 2 — 依存関係をインストールする
+### ステップ 2 — 依存関係のインストール
 
-**オプション A: 自動インストール (Windows)**
+**方法 A: 自動 (Windows)**
 
 ```bat
 setup.bat
 ```
 
-初回のみ実行 — 仮想環境を作成し、すべての依存関係をインストールします。今後の `./asmr` 起動では自動的に venv が使用されます。
+1度だけ実行します — 仮想環境を作成しすべての依存関係をインストールします。今後の `./asmr` 起動はすべて自動的に venv を使用します。
 
-**オプション B: 手動インストール (Windows / Linux / macOS)**
+**方法 B: 手動 (Windows / Linux / macOS)**
 
 ```bash
-# (オプション・推奨) 仮想環境を作成する
+# (推奨) 仮想環境の作成
 python -m venv venv
 
-# 有効化する
+# 有効化
 # Windows (PowerShell):
 .\venv\Scripts\Activate.ps1
 # Windows (CMD):
@@ -225,14 +255,14 @@ venv\Scripts\activate.bat
 # macOS / Linux:
 source venv/bin/activate
 
-# 依存関係をインストールする (コア)
+# コア依存関係のインストール
 pip install -r requirements.txt
 
 # (オプション) 高度な機能 (オーディオタグ付け、プレイヤー、あいまい検索) をインストール
 pip install -r requirements-optional.txt
 ```
 
-### ステップ 3 — インストールを確認する
+### ステップ 3 — インストールの確認
 
 ```bash
 python main.py --version
@@ -245,9 +275,9 @@ python main.py --version
 ### Windows
 
 ```powershell
-./asmr              # インタラクティブメニューを開く
+./asmr              # 対話型メニューを開く
 ./asmr RJ123456     # 直接ダウンロード
-./asmr --help       # 利用可能な全フラグを表示
+./asmr --help       # 利用可能なすべてのフラグを表示
 ```
 
 > CMD ユーザー: `asmr.bat` も同様に動作します。
@@ -255,20 +285,20 @@ python main.py --version
 ### Linux / macOS
 
 ```bash
-chmod +x asmr       # クローン後の初回設定
+chmod +x asmr       # クローン後の初回ステップ
 
-./asmr              # インタラクティブメニューを開く
+./asmr              # 対話型メニューを開く
 ./asmr RJ123456     # 直接ダウンロード
-./asmr --list RJ123456      # ファイルツリーをプレビュー
-./asmr --dry-run RJ123456   # ダウンロードをシミュレート
-./asmr --help               # 利用可能な全フラグを表示
+./asmr --list RJ123456      # ファイルツリーのプレビュー
+./asmr --dry-run RJ123456   # ダウンロードのシミュレート
+./asmr --help               # 利用可能なすべてのフラグを表示
 ```
 
 ---
 
 ## <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 使い方 — インタラクティブメニュー
 
-引数なしで `./asmr` を起動します:
+引数なしで `./asmr` を実行します:
 
 ```
 ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓
@@ -295,139 +325,111 @@ chmod +x asmr       # クローン後の初回設定
 ```
 
 #### [1] Download (Work Codes)
-1つ以上の作品コード（例: `RJ123456 VJ01002074`）を入力します。アプリはメタデータを取得し、完全なファイルツリーを表示して、番号または範囲（例: `1 3-5 7`）で特定のファイルを選択できるようにします。空欄のままにするとすべてをダウンロードします。
+1つ以上の作品コード (例: `RJ123456 VJ01002074`) を入力します。アプリがメタデータを取得し、ファイルツリーを表示して、番号または範囲 (`1 3-5 7`) で特定のファイルを選択できます。空のままにするとすべてダウンロードされます。
 
 #### [2] Batch Download from File
-1行に1つの作品コード（RJ または VJ）が記載された `.txt` ファイルへのパスを入力します。すべてのコードが検証され、ライブラリと照合された後、キューに追加されます。
+1行に1つの作品コード (RJまたはVJ) が記載された `.txt` ファイルのパスを入力します。検証してキューに追加されると、バッチダウンロードを管理するフルスクリーンの **Mission Control TUI** が起動します。
 
 #### [3] Search ASMR.ONE Online
-専用モードを備えた検索サブメニューを開きます:
-```
-[1] General Keyword / Title Search
-[2] Tag Search (e.g., 耳かき 睡眠 膝枕)
-[3] Voice Actor / CV Search (e.g., 本渡楓)
-[4] Circle Search
-[5] Custom Syntax Filter ($tagw:, $rate:, $duration:, etc.)
-[6] Recent Searches
-[B] Back to Main Menu
-```
+以下を備えたフルスクリーンの **Search TUI** を起動します:
+- キーワード、タグ、声優、サークル用の対話型検索バー。
+- ASMR.ONE API からの結果が自動で入力されるスクロール可能な `DataTable`。
+- キューへの追加や音声のプレビュー再生を行える直感的な操作。
 
 #### [4] Library Browser
-タイトルやサークル名でローカルダウンロード履歴を検索します。作品フォルダを開く、お気に入りを切り替える（`[F <code>]`）、内蔵メディアプレーヤーでトラックを再生する（`[P <code>]`）ことができます。
+タイトルやサークル名でローカルのダウンロード履歴を検索します。作品フォルダを開く、お気に入りトグル (`[F <code>]`)、または内蔵メディアプレイヤーでの再生 (`[P <code>]`) が可能です。
 
 #### [5] Queue Manager
-現在キューにあるすべてのアイテム（保留 / アクティブ / エラーステータス）を表示します。新しいコードを追加したり、優先順位を変更したり、処理を開始したり、アイテムをクリアしたりできます。
+現在キューにあるすべてのアイテム (保留 / アクティブ / エラー) を表示します。新しいコードの追加、優先度の変更、処理の開始、アイテムのクリアができます。
 
 #### [6] Settings
-以下を含むすべての設定オプションを対話形式で編集します:
-- 保存先ディレクトリ、プロキシ、ミラー、最大同時ダウンロード数、帯域制限
-- **スケジュールベースの帯域制限** — アクティブ時間帯（例: `09:00-18:00`）と制限速度を設定
-- **セグメント化チャンク閾値** — 大容量ファイル（>50MB）を並列チャンクに分割
-- **アーカイブ自動展開** — `.zip`, `.rar`, `.7z` の自動展開の切り替え
-- **言語優先順位** — `audio_language_priority` および `tag_language_priority` (`ja-jp`, `en-us`, `zh-cn`)
+すべての設定オプションを対話的に編集できます:
+- 出力ディレクトリ、プロキシ、ミラー、最大同時ダウンロード数、帯域幅制限
+- **スケジュール調整** — アクティブ時間帯 (例: `09:00-18:00`) と上限速度を設定
+- **セグメント化チャンク閾値** — 大容量ファイル (>50MB) を並列チャンク分割
+- **アーカイブ解凍** — `.zip`, `.rar`, `.7z` の自動解凍切り替え
+- **言語の優先順位** — `audio_language_priority` & `tag_language_priority` (`ja-jp`, `en-us`, `zh-cn`)
 
 #### [7] Statistics Dashboard
-ライブラリの概要: 総作品数、ディスク上の総サイズ、キューの長さ、平均作品サイズ。
+ライブラリの概要: 総作品数、ディスク上の合計サイズ、キュー長、平均作品サイズ。
 
 #### [8] System Utilities
-- **事前診断 (Preflight Diagnostic)** — システムの整合性と依存関係のチェック。
-- **データベース修復 & 最適化** — `PRAGMA integrity_check` および `VACUUM`。
-- **キャッシュクリーナー** — `.tmp` チャンクおよび選択状態のクリア。
-- **ネットワークミラーテスト** — グローバルステータスチェック付きで全ミラーにping。
-- **GitHub リリースノート & Issues** — 最新リリースノートとオープンIssuesの確認。
+- **事前診断** — システムの整合性と依存関係のチェック。
+- **データベースの修復と最適化** — `PRAGMA integrity_check` & `VACUUM`。
+- **キャッシュクリーナー** — `.tmp` チャンクと選択状態のクリア。
+- **ネットワークミラーテスト** — 全 API ミラーの応答チェック。
+- **GitHub リリースノート & イシュー** — 最新のリリースノートとイシューを確認。
 
 #### [9] <img src="docs/assets/icons/star.svg" width="20" align="top"> Favorites
-お気に入りに登録した作品のクイックアクセスリスト。シンプルなインデックスでキューに再追加したり管理できます。
+お気に入りに登録された作品のクイックアクセスリスト。簡単なインデックスでお気に入りを再キューイングまたは管理できます。
 
 #### [10] <img src="docs/assets/icons/music.svg" width="20" align="top"> Media Player
-`pygame-ce` を搭載した内蔵 CLI ターミナルオーディオプレーヤー:
-- 完全な再生コントロール (`P` 再生/一時停止, `N` 次へ, `B` 前へ, `S` 停止, `+`/`-` 音量)
-- `F` ローカルライブラリを検索してトラックを直接ロード
-- `O` ASMR.ONE オンラインプレビュー音声を検索してストリーミング再生
-- `L` RJコードを指定して作品フォルダをロード
+`pygame-ce` と `Textual` を動力とするフルスクリーンの **Media Player TUI** を起動します:
+- ローカルのトラックやオンラインプレビューストリームのプレイリストを管理する視覚的な `Tree` ビュー。
+- ライブ `ProgressBar` と再生ステータスダッシュボード。
+- 完全なキーボードコントロール (`[Space]` 再生/一時停止, `[N]` 次へ, `[R]` 自動ループ, `[+]`/`[-]` 音量)。
 
 #### [11] <img src="docs/assets/icons/library.svg" width="20" align="top"> Library Tools
-- **オンラインメタデータの自動同期** — ローカル作品のタグ、評価、CV情報を更新
-- **ライブラリヘルスオーディター** — ディスクとDBを走査し、欠落フォルダ、0バイトトラック、重複を検出
-- **スマートプレイリスト生成 (.m3u)** — キーワード、お気に入り、評価でフィルタリングして `.m3u` を生成
-- **ローカルストレージ自動インポートスキャナー** — 既存のRJフォルダを自動検出してDBに登録
+- **オンラインメタデータの自動同期** — ローカル作品のタグ、評価、声優情報を更新
+- **ライブラリヘルス監査** — ディスクと DB を照合して不足フォルダ、0バイトトラック、重複を検索
+- **スマートプレイリスト生成 (.m3u)** — キーワード、お気に入り、評価でフィルタリングして `.m3u` プレイリストを生成
+- **ローカルストレージ自動インポートスキャナー** — RJフォルダをスキャンして DB に登録
 
 #### [12] <img src="docs/assets/icons/sliders.svg" width="20" align="top"> Audio Transcoder & Normalizer
-- **作品フォルダの一括トランスコード** — MP3/AAC/FLAC/WAV に一括変換
-- **EBU R128 ラウドネス正規化** — ターゲットラウドネスの正規化 (デフォルト: -16 LUFS)
+- **作品フォルダのトランスコード** — 作品ディレクトリを MP3/AAC/FLAC/WAV に一括トランスコード
+- **EBU R128 ラウドネス正規化** — ターゲットラウドネスの正規化 (デフォルト -16 LUFS)
 - **単一トラックのトランスコード** — 個別トラックのクイック変換
-- **トランスコーダー設定** — ダウンロード後の自動トランスコードやデフォルトビットレートの設定
+- **トランスコーダー設定** — 自動トランスコードの切替とデフォルトビットレートの設定
 
 ---
 
-## <img src="docs/assets/icons/wrench.svg" width="20" align="top"> 使い方 — CLIフラグ
+## <img src="docs/assets/icons/wrench.svg" width="20" align="top"> 使い方 — CLI フラグ
 
-```
-usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
-              [-o DIR] [--proxy URL] [-a] [--list] [--no-playlist] [--export FILE]
-              [--test] [--dry-run] [--resume] [-u] [--segmented-threshold MB]
-              [--segmented-chunks N] [--auto-extract] [--no-auto-extract]
-              [--throttle-schedule HH:MM-HH:MM] [--throttle-limit MBPS]
-              [-p CODE_OR_PATH] [--transcode-format FORMAT] [--normalize]
-              [--lufs TARGET] [--check-code] [--verbose] [-v]
-              [rj_codes ...]
+```bash
+Usage: asmr [OPTIONS] COMMAND [ARGS]...
 ```
 
-| フラグ | 短縮形 | 説明 |
-|------|-------|-------------|
-| `work_codes` | — | すぐにダウンロードするための1つ以上の作品コード (RJ または VJ) |
-| `--batch FILE` | `-b` | 作品コードが含まれる `.txt` ファイルへのパス |
-| `--search QUERY` | `-s` | キーワードで ASMR.ONE をオンライン検索します |
-| `--tag TAGS` | `-t` | 公式の `$tagw:TAG$` 構文を使用したタグ検索 |
-| `--va NAME` | — | 声優 / CV 名で検索します |
-| `--circle NAME` | — | サークル名で検索します |
-| `--output DIR` | `-o` | 保存先出力ディレクトリを上書き指定します |
-| `--proxy URL` | — | HTTP または SOCKS5 プロキシ URL を指定します |
-| `--all` | `-a` | ファイル選択プロンプトをスキップし、全ファイルをダウンロードします |
-| `--list` | — | ダウンロードせずに完全なトラックツリーを出力します |
-| `--no-playlist` | — | 自動 `.m3u` プレイリスト生成を無効化します |
-| `--export FILE` | — | ライブラリを CSV または JSON にエクスポートします |
-| `--test` | — | すべてのAPIミラーをテストし、詳細なレイテンシを表示します |
-| `--dry-run` | — | ダウンロードをシミュレートし、ファイルリストと合計サイズを表示します |
-| `--resume` | — | キューにある保留中のダウンロードを再開します |
-| `--update` | `-u` | GitHub からアップデートを確認して適用します |
-| `--segmented-threshold MB` | — | セグメント分割ダウンロードをトリガーするファイルサイズ閾値 (MB, デフォルト: 50) |
-| `--segmented-chunks N` | — | 大容量ダウンロード用の並列チャンク数 (デフォルト: 4) |
-| `--auto-extract` | — | `.zip`, `.rar`, `.7z` アーカイブの自動解凍を有効化します |
-| `--no-auto-extract` | — | アーカイブの自動解凍を無効化します |
-| `--throttle-schedule HH:MM-HH:MM` | — | 帯域制限を適用するアクティブ時間帯 (例: `09:00-18:00`) |
-| `--throttle-limit MBPS` | — | アクティブ時間帯の制限速度 (MB/s) |
-| `--player CODE_OR_PATH` | `-p` | 作品コードまたはフォルダパスで CLI メディアプレーヤーを起動します |
-| `--transcode-format FORMAT` | — | オーディオトランスコードのターゲットフォーマット (`mp3`, `aac`, `flac`, `wav`) |
-| `--normalize` | — | EBU R128 ラウドネス正規化を有効化します |
-| `--lufs TARGET` | — | ラウドネス正規化のターゲット LUFS (デフォルト: `-16.0`) |
-| `--check-code` | — | システムテストスイート (構文、インポート、DB、モジュール) を実行します |
-| `--verbose` | — | `singularity.log` に詳細な DEBUG ログを出力します |
-| `--version` | `-v` | バージョン情報を表示して終了します |
+**グローバルオプション:**
+| オプション | 説明 |
+|--------|-------------|
+| `--verbose` | 詳細な (DEBUG) ログ出力を有効化 |
+| `-u, --update` | GitHub からの更新を確認して適用 |
+| `--check-code` | 自動テストスイートを実行 |
+| `-v, --version` | バージョン情報を表示 |
+| `--resume` | キューから保留中のダウンロードを再開 |
 
-**`--update` に関する注意:** このフラグは最新の GitHub リリースをダウンロードし、現在のインストールディレクトリに直接展開します。`config.json`、`history.db`、および `singularity.log` ファイルは保持されます。ファイルロックの問題を回避するため、セルフアップデートを開始する前に実行中のアプリインスタンスをすべて閉じることを強くお勧めします。
+**コマンド:**
+| コマンド | 説明 |
+|---------|-------------|
+| `download` | 特定の ASMR 作品またはファイル (`-b`) からの一括ダウンロード |
+| `search` | ASMR.ONE をオンライン検索 (`--tag`, `--va`, `--circle`) |
+| `player` | 作品コードまたはフォルダパスで Media Player TUI を起動 |
+| `export` | ライブラリを CSV または JSON ファイルにエクスポート |
+| `test` | すべての API ミラーをテストし、詳細なレイテンシを表示 |
+
+**`--update` に関する注意:** このフラグは最新の GitHub リリースをダウンロードし、現在のインストールディレクトリに直接展開します。`config.json`, `history.db`, `singularity.log` は保護されます。ファイルロックの問題を避けるため、自己アップデートを開始する前に実行中の他のアプリインスタンスを終了することを強くお勧めします。
 
 ### CLI の例
 
 ```bash
-# 作品を直接ダウンロードする
-./asmr RJ01234567
+# 作品を直接ダウンロード
+./asmr download RJ01234567
 
-# 作品コードまたはフォルダ指定で CLI メディアプレーヤーを起動する
-./asmr -p RJ01234567
-./asmr -p "/path/to/ASMR_Folder"
+# テキストファイルから一括ダウンロード
+./asmr download -b queue.txt
 
-# マルチスレッドチャンク分割でダウンロード (20MB超のファイルを8チャンク分割)
-./asmr --segmented-threshold 20 --segmented-chunks 8 RJ01234567
+# 特定の作品の Media Player TUI を起動
+./asmr player RJ01234567
+./asmr player "/path/to/ASMR_Folder"
 
-# 時間帯制限付きでダウンロード (09:00〜17:00の間は 2.5 MB/s に制限)
-./asmr --throttle-schedule 09:00-17:00 --throttle-limit 2.5 RJ01234567
+# タグや声優でオンライン検索
+./asmr search --tag "耳かき 睡眠"
+./asmr search --va "本渡楓"
 
-# タグと声優名でオンライン検索する
-./asmr --tag "耳かき 睡眠"
-./asmr --va "本渡楓"
+# ローカルライブラリを CSV にエクスポート
+./asmr export library.csv
 
-# 自動システム整合性テストを実行する
+# 自動システム整合性検証の実行
 ./asmr --check-code
 ```
 
@@ -435,7 +437,7 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 
 ## <img src="docs/assets/icons/settings.svg" width="20" align="top"> 設定
 
-`config.json` は初回起動時に自動的に作成されます。直接編集するか、インタラクティブメニューの **[6] Settings** から編集します。
+初回起動時に `config.json` が自動作成されます。直接編集するか、対話型メニューの **[6] Settings** から編集できます。
 
 ```json
 {
@@ -470,51 +472,51 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 ```
 
 <details>
-<summary><b><img src="docs/assets/icons/settings.svg" width="20" align="top"> 設定キーの詳細リファレンス (クリックで展開 / 折りたたみ)</b></summary>
+<summary><b><img src="docs/assets/icons/settings.svg" width="20" align="top"> 完全な設定キーリファレンス (クリックして展開 / 折りたたみ)</b></summary>
 
 <br>
 
 | キー | デフォルト | 説明 |
 |-----|---------|-------------|
-| <img src="docs/assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | ダウンロードした作品が保存される場所 |
-| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | 並行ファイルダウンロード数 (1–20) |
-| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP または SOCKS5 プロキシ URL。注: SOCKS プロキシには `aiohttp_socks` が必要です |
-| <img src="docs/assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API ミラー URL — 起動時に自動的に設定されます |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | メタデータタグを MP3 / FLAC / OGG に書き込みます |
-| <img src="docs/assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | `Audio/`, `Images/`, `Text/` サブフォルダに整理します |
+| <img src="docs/assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | ダウンロードした作品の保存先 |
+| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | 並列ファイルダウンロード数 (1–20) |
+| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP または SOCKS5 プロキシ URL (SOCKSプロキシには `aiohttp_socks` が必要) |
+| <img src="docs/assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API ミラー URL — 起動時に自動設定 |
+| <img src="docs/assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | MP3 / FLAC / OGG にメタデータタグを書き込む |
+| <img src="docs/assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | `Audio/`, `Images/`, `Text/` サブフォルダに整理 |
 | <img src="docs/assets/icons/tag.svg" width="20" align="top"> `dir_template` | `"{rj_id} {title}"` | フォルダ名のテンプレート |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP リクエストのタイムアウト（秒） |
-| <img src="docs/assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS サーバー — ISP ブロックを回避するには `1.1.1.1` または `8.8.8.8` を使用します |
-| <img src="docs/assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | グローバルな MB/s 単位の速度制限 — `0` = 無制限 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | ダウンロード後に `.m3u` プレイリストファイルを生成します |
-| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | 音声エディションの優先言語 |
-| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | 検索結果にタグを表示する言語 |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP リクエストのタイムアウト (秒) |
+| <img src="docs/assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS サーバー — `1.1.1.1` または `8.8.8.8` を使用してプロバイダブロックを回避 |
+| <img src="docs/assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | グローバル速度制限 (MB/s) — `0` = 無制限 |
+| <img src="docs/assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | ダウンロード後に `.m3u` プレイリストファイルを生成 |
+| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | 音声版の優先言語 |
+| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | 検索結果に表示するタグ言語 |
 | <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `format_priority` | `["flac","wav","mp3",…]` | トラックに複数のバージョンがある場合の優先フォーマット |
-| <img src="docs/assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | マルチスレッド分割ダウンロードを開始するファイルサイズ閾値 (MB) |
-| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | セグメント分割ダウンロード時の並列接続チャンク数 |
-| <img src="docs/assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | ダウンロード後に `.zip`, `.rar`, `.7z` アーカイブを自動解凍 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | スケジュールベースの帯域制限を有効化 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | 速度制限を適用するアクティブ時間帯 (HH:MM-HH:MM) |
-| <img src="docs/assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | アクティブ時間帯の制限速度 (MB/s) |
+| <img src="docs/assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | マルチスレッドダウンロードを起動するファイルサイズ閾値 (MB) |
+| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | セグメント化ダウンロードの並列接続数 |
+| <img src="docs/assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | ダウンロード後に `.zip`, `.rar`, `.7z` を自動解凍 |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | スケジュールベースの帯域幅制限を有効化 |
+| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | 速度制限のアクティブ時間帯 (HH:MM-HH:MM) |
+| <img src="docs/assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | 制限時間帯の速度上限 (MB/s) |
 | <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `auto_transcode_enabled` | `false` | ダウンロード後にロスレス音声を自動トランスコード |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | オーディオトランスコーダーのターゲットフォーマット (`mp3`, `aac`, `flac`, `wav`) |
+| <img src="docs/assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | トランスコードのターゲットフォーマット (`mp3`, `aac`, `flac`, `wav`) |
 | <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `transcode_bitrate` | `"320k"` | 非可逆トランスコードのターゲットビットレート |
 | <img src="docs/assets/icons/volume-2.svg" width="20" align="top"> `normalize_loudness` | `true` | EBU R128 ラウドネス正規化を有効化 |
 | <img src="docs/assets/icons/target.svg" width="20" align="top"> `target_lufs` | `-16.0` | ラウドネス正規化のターゲット LUFS |
-| <img src="docs/assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | トランスコード成功後に元の WAV/FLAC ファイルを削除 |
+| <img src="docs/assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | トランスコード成功後に元の WAV/FLAC を削除 |
 | <img src="docs/assets/icons/clock.svg" width="20" align="top"> `last_update_check` | `0.0` | 自動管理 — 最後の GitHub アップデート確認タイムスタンプ |
 
 </details>
 
 ### `dir_template` の例
 
-| テンプレート | 結果のフォルダ名 |
+| テンプレート | 結果フォルダ名 |
 |----------|--------------------|
-| `"{rj_id} {title}"` | `RJ01234567 Some Work Title` |
-| `"{circle} - {title}"` | `SomeCircle - Some Work Title` |
-| `"{year}/{circle}/{title}"` | `2024/SomeCircle/Some Work Title` |
+| `"{rj_id} {title}"` | `RJ01234567 作品タイトル` |
+| `"{circle} - {title}"` | `サークル名 - 作品タイトル` |
+| `"{year}/{circle}/{title}"` | `2024/サークル名/作品タイトル` |
 
-### 言語の優先順位の値
+### 言語優先度の値
 
 | 値 | 言語 |
 |-------|----------|
@@ -526,11 +528,11 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 
 ## <img src="docs/assets/icons/archive.svg" width="20" align="top"> データとファイル
 
-アプリケーションはルートディレクトリでいくつかの状態ファイルを維持します。セルフアップデートやメジャーバージョンの更新前には、`config.json` と `history.db` のバックアップを作成することをお勧めします。
+アプリケーションはルートディレクトリにいくつかの状態ファイルを保持します。セルフアップデートやメジャーバージョンのジャンプの前に、`config.json` と `history.db` をバックアップすることをお勧めします。
 
-- `config.json` — ユーザー設定（[設定](#️-設定)を参照）。
-- `history.db` — ダウンロード履歴、キュー、お気に入り、検索履歴を追跡する SQLite ライブラリデータベース。これは直接検査またはバックアップできる標準の SQLite ファイルです。アプリには修復ツールも用意されています（[システムユーティリティ](#8-system-utilities)の**データベース修復 & 最適化**を参照）。
-- `singularity.log` — アプリケーション実行ログファイル。デフォルトでは INFO、WARNING、ERROR を記録します。`--verbose` フラグを使用すると DEBUG 出力が追加されます（[トラブルシューティング](#-トラブルシューティング)を参照）。
+- `config.json` — ユーザー設定 ([設定](#-設定)を参照)。
+- `history.db` — ダウンロード履歴、キュー、お気に入り、検索履歴を追跡する SQLite データベース。標準的な SQLite ファイルで直接バックアップできます。[システムユーティリティ](#8-システムユーティリティ)内に修復ツールもあります。
+- `singularity.log` — アプリのログファイル。デフォルトでは INFO, WARNING, ERROR を記録します。`--verbose` を使用すると DEBUG 出力が追加されます。
 
 ---
 
@@ -539,71 +541,78 @@ usage: ./asmr [-h] [-b FILE] [-s KEYWORD] [-t TAG] [--va NAME] [--circle NAME]
 ```
 asmr.one-downloader/
 │
-├── main.py                    # メイン CLI エントリポイント
-├── asmr                       # Linux/macOS 起動スクリプト
-├── asmr.bat                   # Windows CMD 起動スクリプト
-├── asmr.ps1                   # Windows PowerShell 起動スクリプト
-├── setup.bat                  # 依存関係セットアップスクリプト
-├── verify.py                  # システムテスト・検証スイート
-├── requirements.txt           # Python 依存ライブラリ一覧
-├── config.json                # ユーザー設定ファイル
+├── main.py                    # メイン CLI エントリーポイント
+├── asmr                       # Linux/macOS スクリプトランチャー
+├── asmr.bat                   # Windows CMD ランチャー
+├── asmr.ps1                   # Windows PowerShell ランチャー
+├── setup.bat                  # 依存関係インストーラースクリプト
+├── verify.py                  # システム整合性テストスイート
+├── requirements.txt           # Python パッケージ要件 (コア)
+├── requirements-optional.txt  # 拡張パッケージ要件 (任意)
+├── requirements-dev.txt       # 開発用パッケージ要件
+├── config.json                # ユーザー設定
 ├── history.db                 # SQLite データベース & キュー
 ├── singularity.log            # アプリケーション実行ログ
 │
 └── main/
-    ├── app.py                 # UI・対話型メニュー
-    ├── orchestrator.py        # ダウンロードエンジン
-    ├── network.py             # HTTP クライアント & DNS
-    ├── db.py                  # データベース管理
-    ├── config.py              # 設定管理
-    ├── models.py              # データ構造モデル
-    ├── player.py              # CLI メディアプレーヤー
-    ├── library.py             # ライブラリ監査・同期ツール
-    ├── audio.py               # 音声・LRC 歌詞タグ付け
-    ├── constants.py           # システム定数・ミラー
+    ├── app.py                 # UI & インタラクティブメニュー
+    ├── orchestrator.py        # コアダウンロードエンジン
+    ├── network.py             # HTTP クライアント & DNS リゾルバー
+    ├── db.py                  # SQLite データベースマネージャー
+    ├── config.py              # 設定マネージャー
+    ├── models.py              # データ構造 & モデル
+    ├── player.py              # オーディオ再生バックエンド
+    ├── library.py             # ライブラリ監査 & 同期ツール
+    ├── audio.py               # オーディオ & LRC メタデータタグ付け
+    ├── constants.py           # システム定数 & ミラー
+    ├── tui/                   # Textual ターミナル UI
+    │   ├── __init__.py
+    │   ├── mission_control.py # バッチ処理ダッシュボード
+    │   ├── search_app.py      # インタラクティブオンライン検索 TUI
+    │   └── player_app.py      # メディアプレイヤー視覚インターフェース
     └── transcoder/
-        ├── __init__.py        # パッケージ初期化
-        ├── ffmpeg_engine.py   # FFmpeg ラッパー & R128
-        └── processor.py       # オーディオ・カバー変換
+        ├── __init__.py        # トランスコーダーパッケージ初期化
+        ├── ffmpeg_engine.py   # FFmpeg ラッパー & R128 エンジン
+        └── processor.py       # オーディオ & カバーアートトランスコーダー
 ```
 
 ---
 
 ## <img src="docs/assets/icons/help-circle.svg" width="20" align="top"> FAQ / 既知の制限
 
-- **リージョンブロック**: ASMR.ONE は東アジア外からの接続を積極的にブロックしています。接続タイムアウトやミラーテストの失敗が発生した場合は、プロキシまたは VPN（Cloudflare WARP 推奨）を使用する必要があります。
-- **再開機能の制限**: 再開機能は ASMR.ONE サーバーがサポートする HTTP `Range` リクエストに依存しています。堅牢ですが、ファイルチャンクがローカルで破損した場合は、そのセグメントが自動的に再スタートします。
-- **フォーマットの重複排除**: 複数の音声フォーマット（例: WAV と MP3 の両方）を含む作品をダウンロードする場合、ディスク容量と帯域幅を節約するため、設定された `format_priority` に基づいて優先度の低いフォーマットが自動的にスキップされます。
+- **リージョンブロック**: ASMR.ONE は東アジア外からの接続をアクティブにブロックしています。タイムアウトやミラーテスト失敗が発生した場合はプロキシまたは VPN (Cloudflare WARP 推奨) を使用してください。
+- **再開機能の制限**: 再開機能は ASMR.ONE サーバーがサポートする HTTP `Range` リクエストに依存します。ローカルでファイルチャンクが破損した場合は、そのセグメントが自動的に再スタートします。
+- **フォーマットの重複排除**: 複数のフォーマットがある作品をダウンロードする際、設定された `format_priority` に基づき優先度の低いフォーマットを自動スキップします。
 
 ---
 
 ## <img src="docs/assets/icons/search.svg" width="20" align="top"> トラブルシューティング
 
-### "All API mirrors are unreachable" (全てのAPIミラーに到達できません) または 接続エラー
-**ASMR.ONE は東アジア (日本、中国など) 以外では積極的に地域ブロックされています。**
-起動時のミラーテストが失敗した場合、接続がブロックされています。**Cloudflare WARP** を使用してください:
+### "All API mirrors are unreachable" または接続エラー
+**ASMR.ONE は東アジア (日本、中国など) 以外からアクティブに地域ブロックされています。**
+起動時のミラーテストが失敗した場合は、**Cloudflare WARP** を使用してください:
 
 1. [https://one.one.one.one/](https://one.one.one.one/) からダウンロード
 2. WARP 設定を開く → **Traffic and DNS (UDP)** を選択
 3. 接続をオンにして、ダウンローダーを再起動します。
 
-または、`config.json` の `proxy` フィールドを設定します (例: `"http://user:pass@ip:port"`)。
+または `config.json` の `proxy` フィールドを設定します (`"http://user:pass@ip:port"` など)。
 
 ### FFmpeg エンジン & ラウドネス正規化の問題
-- **システム FFmpeg が必要です**: EBU R128 ラウドネス正規化およびオーディオトランスコードを行うには、`ffmpeg` がインストールされ、システムの `PATH` に設定されている必要があります。
-- **Windows**: `winget install FFmpeg` でインストールするか、[ffmpeg.org](https://ffmpeg.org/download.html) からダウンロードして `bin` を PATH に追加します。
-- **Linux**: `sudo apt install ffmpeg` または `sudo dnf install ffmpeg` でインストールします。
-- **macOS**: `brew install ffmpeg` でインストールします。
+- **システム FFmpeg が必要**: EBU R128 ラウドネス正規化とトランスコードを行うには `ffmpeg` が PATH に設定されている必要があります。
+- **Windows**: `winget install FFmpeg` でインストールするか [ffmpeg.org](https://ffmpeg.org/download.html) からダウンロード。
+- **Linux**: `sudo apt install ffmpeg` または `sudo dnf install ffmpeg`。
+- **macOS**: `brew install ffmpeg`。
 
-### CLI メディアプレーヤー & オーディオ出力 (`pygame-ce`)
-- CLI メディアプレーヤーで音声が再生されない場合は、システムのオーディオ出力デバイスがアクティブでミュートになっていないことを確認してください。
-- `pygame-ce` はデフォルトのミキサーを自動初期化します。オーディオデバイスが検出されない場合、オプション `[10]` に警告メッセージが表示されます。
+### メディアプレイヤー TUI & 音声出力 (`pygame-ce`)
+- メディアプレイヤー TUI で音声が再生されない場合、出力デバイスがアクティブでミュートになっていないか確認してください。
+- `pygame-ce` はデフォルトのミキサーを初期化します。オーディオデバイスが検出されない場合、警告メッセージが表示されます。
 
 ### アーカイブ解凍 (.rar, .7z) サポート
 - `.zip` 解凍は Python 標準ライブラリでそのまま動作します。
-- `.7z` および `.rar` の自動解凍には `py7zr` および `rarfile` パッケージが必要です (`pip install -r requirements.txt` でインストール)。`.rar` アーカイブの場合、システムに `unrar` または `bsdtar` が必要です。
+- `.7z` と `.rar` の自動解凍には `py7zr` および `rarfile` が必要です (`pip install -r requirements-optional.txt` でインストール)。
 
-### ダウンロードが繰り返しハングする、またはタイムアウトする
+### ダウンロードが繰り返しハングまたはタイムアウトする
 - `config.json` の `timeout` を増やします (例: `120`)
 - `max_concurrent` を `1` または `2` に減らします
 - 別の DNS を試すか、プロキシを有効にします
@@ -616,13 +625,13 @@ asmr.one-downloader/
 ```
 
 ### 再開時にプログレスバーが間違ったパーセンテージで開始される
-これは既知の表示上の問題です。ダウンロードは正しいバイトオフセットから正しく再開されています — データが流れ込むと表示は自動的に修正されます。
+これは表示上の既知の問題です。正しいバイトオフセットから再開されており、データが流れ込むと自動的に表示が修正されます。
 
 ### `singularity.log` がうるさすぎる
-デフォルトでは、`INFO`, `WARNING`, および `ERROR` メッセージのみがログに記録されます。`--verbose` フラグを追加すると、`DEBUG` 出力 (すべてのHTTPリクエスト、バイトオフセット、再試行回数) が追加されます。積極的にデバッグする場合にのみ `--verbose` を使用してください。
+デフォルトでは `INFO`, `WARNING`, `ERROR` のみがログに記録されます。`--verbose` フラグを使用すると `DEBUG` 出力が追加されます。
 
-### 起動時の不可解なメッセージによる "Fatal error" (致命的エラー)
-プロジェクトルートにある `singularity.log` の完全なトレースバックを確認するか、`./asmr --check-code` を実行して自動テストスイートを実行します。
+### 起動時の不明なメッセージによる "Fatal error"
+プロジェクトルートの `singularity.log` のスタックトレースを確認するか、`./asmr --check-code` を実行して自動テストスイートを実行します。
 
 ---
 
@@ -630,9 +639,8 @@ asmr.one-downloader/
 
 Issue や Pull Request を歓迎します！
 
-- バグ報告（`bug_report.yml`）や機能リクエスト（`feature_request.yml`）を送信するには Issue テンプレートをご確認ください。
-- Pull Request は既存の PR テンプレートに従ってください。
-- PR を送信する前に、以下を実行して自動検証スイートがローカルで成功することを確認してください:
+- バグ報告 (`bug_report.yml`) や機能リクエスト (`feature_request.yml`) には Issue テンプレートをご使用ください。
+- PR を送信する前に、以下を実行してローカルで自動検証スイートが成功することを確認してください:
 
   ```bash
   python verify.py
@@ -642,18 +650,18 @@ Issue や Pull Request を歓迎します！
 
 ## <img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 免責事項
 
-- 本ツールは個人利用およびユーザーが合法的にアクセス権を取得したコンテンツへのアクセスを目的としています。
+- 本ツールは個人利用およびユーザーが合法的にアクセス権を取得したコンテンツのアクセスを目的としています。
 - ユーザーは ASMR.ONE の利用規約および居住国の適用法令を遵守する責任を負います。
 - 本プロジェクトは ASMR.ONE またはインデックスされているサークル/クリエイターとは一切関係ありません。
-- ダウンロードした有料コンテンツの再配布は推奨されません。本ツールを無断購入回避のために使用しないでください。
+- ダウンロードした有料コンテンツの再配布は推奨されません。購入回避のために使用しないでください。
 
 ---
 
 ## <img src="docs/assets/icons/heart.svg" width="20" align="top"> 謝辞
 
-- **[ASMR.ONE](https://asmr.one/)** — 本ツールが対話するプラットフォーム。
+- **[ASMR.ONE](https://asmr.one/)** — プラットフォーム。
 - **[FFmpeg](https://ffmpeg.org/)** — 音声トランスコードおよび EBU R128 正規化用。
-- 主要なサードパーティ Python ライブラリ: `rich`, `pygame-ce`, `mutagen`, `py7zr`, `rarfile`, `aiohttp`。
+- サードパーティ Python ライブラリ: `rich`, `pygame-ce`, `mutagen`, `py7zr`, `rarfile`, `aiohttp`, `textual`, `typer`, `loguru`。
 
 ---
 
