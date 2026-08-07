@@ -225,8 +225,11 @@ venv\Scripts\activate.bat
 # macOS / Linux:
 source venv/bin/activate
 
-# 종속성 설치
+# 종속성 설치 (코어)
 pip install -r requirements.txt
+
+# (선택 사항) 고급 기능(오디오 태깅, 플레이어, 퍼지 검색) 설치
+pip install -r requirements-optional.txt
 ```
 
 ### 3단계 — 설치 확인

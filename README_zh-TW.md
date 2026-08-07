@@ -225,8 +225,11 @@ venv\Scripts\activate.bat
 # macOS / Linux:
 source venv/bin/activate
 
-# 安裝依賴
+# 安裝核心依賴
 pip install -r requirements.txt
+
+# (可選) 安裝進階功能 (音訊標籤, 播放器, 模糊搜尋)
+pip install -r requirements-optional.txt
 ```
 
 ### 步驟 3 — 驗證安裝

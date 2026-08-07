@@ -225,8 +225,11 @@ venv\Scripts\activate.bat
 # macOS / Linux:
 source venv/bin/activate
 
-# 依存関係をインストールする
+# 依存関係をインストールする (コア)
 pip install -r requirements.txt
+
+# (オプション) 高度な機能 (オーディオタグ付け、プレイヤー、あいまい検索) をインストール
+pip install -r requirements-optional.txt
 ```
 
 ### ステップ 3 — インストールを確認する
