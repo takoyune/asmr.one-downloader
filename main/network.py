@@ -13,6 +13,7 @@ import yarl
 
 from main.constants import USER_AGENTS, HOSTNAME_MIRRORS, console
 from main.config import ConfigManager
+from main.models import WorkMetadata
 
 class NetworkKernel:
     """Handles network operations and API communication."""
@@ -39,33 +40,39 @@ class NetworkKernel:
             
             connector = None
             if self.config.proxy and self.config.proxy.startswith("socks"):
-                from aiohttp_socks import ProxyConnector
-                connector = ProxyConnector.from_url(self.config.proxy)
-            elif getattr(self.config, 'dns', None):
-                dns_ip = self.config.dns
-                if dns_ip.lower() == "auto":
-                    fastest_dns = await NetworkDiagnostics.scan_best_dns(self.config.proxy)
-                    if fastest_dns:
-                        dns_ip = fastest_dns
-                        self.config.dns = fastest_dns # Save it for the session
+                try:
+                    from aiohttp_socks import ProxyConnector
+                    connector = ProxyConnector.from_url(self.config.proxy)
+                except Exception as e:
+                    logging.warning(f"Failed to load ProxyConnector for SOCKS proxy ({e}), using standard TCPConnector")
+                    connector = None
+
+            if connector is None:
+                if getattr(self.config, 'dns', None):
+                    dns_ip = self.config.dns
+                    if dns_ip.lower() == "auto":
+                        fastest_dns = await NetworkDiagnostics.scan_best_dns(self.config.proxy)
+                        if fastest_dns:
+                            dns_ip = fastest_dns
+                            self.config.dns = fastest_dns # Save it for the session
+                        else:
+                            dns_ip = None # fallback to threaded resolver if scan fails
+                            
+                    if dns_ip and dns_ip.lower() != "auto":
+                        try:
+                            from aiohttp.resolver import AsyncResolver
+                            resolver = AsyncResolver(nameservers=[dns_ip])
+                            connector = aiohttp.TCPConnector(resolver=resolver)
+                        except Exception as e:
+                            logging.warning(f"AsyncResolver with custom DNS '{dns_ip}' unavailable ({e}). Falling back to ThreadedResolver.")
+                            from aiohttp.resolver import ThreadedResolver
+                            connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
                     else:
-                        dns_ip = None # fallback to threaded resolver if scan fails
-                        
-                if dns_ip and dns_ip.lower() != "auto":
-                    from aiohttp.resolver import AsyncResolver
-                    resolver = AsyncResolver(nameservers=[dns_ip])
-                    connector = aiohttp.TCPConnector(resolver=resolver)
+                        from aiohttp.resolver import ThreadedResolver
+                        connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
                 else:
                     from aiohttp.resolver import ThreadedResolver
                     connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
-            else:
-                # Always use ThreadedResolver (system DNS via socket API).
-                # This is critical on Windows with VPNs: aiodns (the aiohttp
-                # default) queries DNS directly and bypasses the VPN tunnel,
-                # causing timeouts. ThreadedResolver calls getaddrinfo() which
-                # respects the OS routing table and VPN adapter.
-                from aiohttp.resolver import ThreadedResolver
-                connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
                 
             self.session = aiohttp.ClientSession(
                 headers=headers, 
@@ -117,7 +124,6 @@ class NetworkKernel:
         meta_raw = await self.fetch(f"/api/workInfo/{lookup_id}")
         if not meta_raw:
             return None
-        from main.models import WorkMetadata
         return WorkMetadata(
             rj_id=work_code,
             title=meta_raw.get('title', 'Unknown'),

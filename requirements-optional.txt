@@ -2,3 +2,5 @@ pygame-ce
 rapidfuzz
 mutagen
 pillow
+aiodns
+aiohttp_socks

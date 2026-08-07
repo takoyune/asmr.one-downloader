@@ -15,7 +15,7 @@ class ConfigSchema(BaseModel):
     sort_files: bool = Field(default=False)
     dir_template: str = Field(default="{rj_id} {title}")
     timeout: int = Field(default=60, gt=0)
-    dns: str = Field(default="1.1.1.1")
+    dns: str = Field(default="")
     bandwidth_limit_mbps: float = Field(default=0.0, ge=0.0)
     create_playlist: bool = Field(default=True)
     audio_language_priority: List[str] = Field(default_factory=lambda: ["ja-jp", "en-us", "zh-cn"])
