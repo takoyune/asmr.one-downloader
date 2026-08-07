@@ -194,11 +194,14 @@ class LibraryVault:
             if score >= 60: # Threshold for fuzzy match
                 scored_works.append((score, row))
                 
-        # Sort by score (descending), then by the requested sort column
-        if sort == "downloaded_at":
-            scored_works.sort(key=lambda x: (x[0], x[1]['downloaded_at']), reverse=(order == "desc"))
-        else:
-            scored_works.sort(key=lambda x: x[0], reverse=True)
+        # First sort by the requested tiebreaker column and order (stable sort)
+        def tiebreaker_key(x):
+            val = x[1][sort]
+            return val if val is not None else (0 if sort == "size_bytes" else "")
+            
+        scored_works.sort(key=tiebreaker_key, reverse=(order == "desc"))
+        # Then sort by fuzzy score descending as primary key
+        scored_works.sort(key=lambda x: x[0], reverse=True)
             
         count = len(scored_works)
         # Apply pagination

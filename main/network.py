@@ -15,6 +15,26 @@ from main.constants import USER_AGENTS, HOSTNAME_MIRRORS, console
 from main.config import ConfigManager
 from main.models import WorkMetadata
 
+def _create_connector(proxy: Optional[str] = None, dns: Optional[str] = None) -> Optional[aiohttp.TCPConnector]:
+    """Builds an aiohttp TCPConnector configuring SOCKS proxies and custom DNS servers, with safe fallbacks."""
+    if proxy and proxy.startswith("socks"):
+        try:
+            from aiohttp_socks import ProxyConnector
+            return ProxyConnector.from_url(proxy)
+        except Exception as e:
+            logging.warning(f"Failed to load ProxyConnector for SOCKS proxy ({e}), using standard TCPConnector")
+
+    if dns and dns.lower() != "auto":
+        try:
+            from aiohttp.resolver import AsyncResolver
+            resolver = AsyncResolver(nameservers=[dns])
+            return aiohttp.TCPConnector(resolver=resolver)
+        except Exception as e:
+            logging.warning(f"AsyncResolver with custom DNS '{dns}' unavailable ({e}). Falling back to ThreadedResolver.")
+
+    from aiohttp.resolver import ThreadedResolver
+    return aiohttp.TCPConnector(resolver=ThreadedResolver())
+
 class NetworkKernel:
     """Handles network operations and API communication."""
     def __init__(self, config: ConfigManager):
@@ -38,41 +58,16 @@ class NetworkKernel:
                 sock_read=self.config.timeout
             )
             
-            connector = None
-            if self.config.proxy and self.config.proxy.startswith("socks"):
-                try:
-                    from aiohttp_socks import ProxyConnector
-                    connector = ProxyConnector.from_url(self.config.proxy)
-                except Exception as e:
-                    logging.warning(f"Failed to load ProxyConnector for SOCKS proxy ({e}), using standard TCPConnector")
-                    connector = None
-
-            if connector is None:
-                if getattr(self.config, 'dns', None):
-                    dns_ip = self.config.dns
-                    if dns_ip.lower() == "auto":
-                        fastest_dns = await NetworkDiagnostics.scan_best_dns(self.config.proxy)
-                        if fastest_dns:
-                            dns_ip = fastest_dns
-                            self.config.dns = fastest_dns # Save it for the session
-                        else:
-                            dns_ip = None # fallback to threaded resolver if scan fails
-                            
-                    if dns_ip and dns_ip.lower() != "auto":
-                        try:
-                            from aiohttp.resolver import AsyncResolver
-                            resolver = AsyncResolver(nameservers=[dns_ip])
-                            connector = aiohttp.TCPConnector(resolver=resolver)
-                        except Exception as e:
-                            logging.warning(f"AsyncResolver with custom DNS '{dns_ip}' unavailable ({e}). Falling back to ThreadedResolver.")
-                            from aiohttp.resolver import ThreadedResolver
-                            connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
-                    else:
-                        from aiohttp.resolver import ThreadedResolver
-                        connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
+            dns_ip = getattr(self.config, 'dns', None)
+            if dns_ip and dns_ip.lower() == "auto":
+                fastest_dns = await NetworkDiagnostics.scan_best_dns(self.config.proxy)
+                if fastest_dns:
+                    dns_ip = fastest_dns
+                    self.config.dns = fastest_dns # Save it for the session
                 else:
-                    from aiohttp.resolver import ThreadedResolver
-                    connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
+                    dns_ip = None # fallback to threaded resolver if scan fails
+                    
+            connector = _create_connector(self.config.proxy, dns_ip)
                 
             self.session = aiohttp.ClientSession(
                 headers=headers, 
@@ -263,9 +258,7 @@ class NetworkDiagnostics:
         async def ping_dns(ip: str) -> Tuple[str, float]:
             start = time.time()
             try:
-                from aiohttp.resolver import AsyncResolver
-                resolver = AsyncResolver(nameservers=[ip])
-                connector = aiohttp.TCPConnector(resolver=resolver)
+                connector = _create_connector(proxy, ip)
                 
                 async with aiohttp.ClientSession(connector=connector) as session:
                     p = proxy if proxy and not proxy.startswith("socks") else None
@@ -364,17 +357,7 @@ class NetworkDiagnostics:
             except Exception as e:
                 return mirror, float('inf'), type(e).__name__, global_status
 
-        connector = None
-        if proxy and proxy.startswith("socks"):
-            from aiohttp_socks import ProxyConnector
-            connector = ProxyConnector.from_url(proxy)
-        elif dns and dns.lower() != "auto":
-            from aiohttp.resolver import AsyncResolver
-            resolver = AsyncResolver(nameservers=[dns])
-            connector = aiohttp.TCPConnector(resolver=resolver)
-        else:
-            from aiohttp.resolver import ThreadedResolver
-            connector = aiohttp.TCPConnector(resolver=ThreadedResolver())
+        connector = _create_connector(proxy, dns)
             
         headers = {
             "User-Agent": random.choice(USER_AGENTS),

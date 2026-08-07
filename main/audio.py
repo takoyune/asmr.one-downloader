@@ -98,6 +98,20 @@ class AudioProcessor:
             logging.warning(f"Failed to embed lyrics for {path.name}: {e}")
 
     @staticmethod
+    def get_audio_duration_ms(path: Path) -> int:
+        """Get audio duration in milliseconds using mutagen."""
+        if not AUDIO_TAGGING_AVAILABLE or not path.exists():
+            return 0
+        try:
+            import mutagen
+            m = mutagen.File(str(path))
+            if m and m.info and hasattr(m.info, 'length'):
+                return int(m.info.length * 1000)
+        except Exception:
+            pass
+        return 0
+
+    @staticmethod
     def apply_tags(path: Path, meta: WorkMetadata, cover: Optional[Path]) -> None:
         """Apply metadata tags, cover art, and lyrics to audio file."""
         if not AUDIO_TAGGING_AVAILABLE or not path.exists():

@@ -19,6 +19,7 @@ class CLIPlayer:
         self.is_paused: bool = False
         self.volume: float = 0.8  # 0.0 to 1.0
         self.loop_current: bool = False
+        self.current_track_length_ms: int = 0
 
     def init_mixer(self) -> bool:
         """Initialize pygame mixer."""
@@ -46,6 +47,10 @@ class CLIPlayer:
             pos_ms = pygame.mixer.music.get_pos()
             if pos_ms < 0:
                 return "00:00"
+                
+            if self.loop_current and getattr(self, 'current_track_length_ms', 0) > 0:
+                pos_ms = pos_ms % self.current_track_length_ms
+                
             seconds = pos_ms // 1000
             m, s = divmod(seconds, 60)
             return f"{m:02d}:{s:02d}"
@@ -106,6 +111,14 @@ class CLIPlayer:
             target = str(track) if isinstance(track, Path) else track.get("url")
             if not target:
                 return False
+                
+            self.current_track_length_ms = 0
+            if isinstance(track, Path):
+                try:
+                    from main.audio import AudioProcessor
+                    self.current_track_length_ms = AudioProcessor.get_audio_duration_ms(track)
+                except Exception:
+                    pass
                 
             pygame.mixer.music.load(target)
             pygame.mixer.music.play(loops=-1 if self.loop_current else 0)
