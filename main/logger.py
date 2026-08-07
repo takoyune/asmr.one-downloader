@@ -24,18 +24,20 @@ class InterceptHandler(logging.Handler):
             level, record.getMessage()
         )
 
-def setup_logger():
+def setup_logger(verbose: bool = False):
     """
     Configure Loguru as the global logger and intercept standard library logging.
     """
     # Remove default handler
     logger.remove()
 
+    console_level = "DEBUG" if verbose else "INFO"
+
     # Add a custom console handler with rich-like coloring
     logger.add(
         sys.stderr,
         format="<green>{time:YYYY-MM-DD HH:mm:ss}</green> | <level>{level: <8}</level> | <cyan>{name}</cyan>:<cyan>{function}</cyan>:<cyan>{line}</cyan> - <level>{message}</level>",
-        level="INFO",
+        level=console_level,
         colorize=True
     )
     

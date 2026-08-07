@@ -126,9 +126,8 @@ def main_callback(
     version: bool = typer.Option(False, "-v", "--version", help="Show version information"),
     resume: bool = typer.Option(False, "--resume", help="Resume pending downloads from queue")
 ):
-    setup_logger()
+    setup_logger(verbose=verbose)
     if verbose:
-        logger.level("INFO", no=20, color="<green>")
         logger.debug("Verbose logging enabled")
         
     if version:

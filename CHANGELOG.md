@@ -21,4 +21,5 @@ All notable changes to this project will be documented in this file.
 - **MkDocs Documentation**: Removed MkDocs documentation generator, material theme, and GitHub Pages deployment workflow.
 
 ### Fixed
+- **Verbose Flag Crash**: Fixed a regression where passing `--verbose` raised a `ValueError` in Loguru due to an invalid attempt to reassign `INFO` level severity. `setup_logger()` now accepts `verbose: bool` to cleanly adjust the console sink threshold to `DEBUG`.
 - Fixed a bug where `verify.py` would crash on files located inside `.worktrees` directories.
