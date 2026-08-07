@@ -17,6 +17,11 @@ All notable changes to this project will be documented in this file.
 ### Added (System & Architecture)
 - **Typer CLI**: Replaced standard `argparse` with `Typer` for a robust, strict, and beautifully documented subcommand interface.
 - **Enterprise Logging**: Migrated background logging to `Loguru` for robust stack traces in `singularity.log`.
+### Added (Testing)
+- **Config & Migration Tests**: Added unit tests in `tests/test_config.py` verifying config saving/loading round-trips and legacy schema field migration.
+- **Network Retry & Exponential Backoff Tests**: Added unit tests in `tests/test_retry_backoff.py` for rate limit exponential backoff (HTTP 429) and network exception retries.
+- **Zip-Slip & Archive Integrity Tests**: Added unit tests in `tests/test_zip_slip.py` verifying path containment safety and corrupt archive detection via `testzip()`.
+
 ### Removed
 - **MkDocs Documentation**: Removed MkDocs documentation generator, material theme, and GitHub Pages deployment workflow.
 

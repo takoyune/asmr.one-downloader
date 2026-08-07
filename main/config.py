@@ -79,7 +79,7 @@ class ConfigManager:
                 schema = ConfigSchema(**raw_data)
                 instance = cls(schema)
                 # Only re-save if the file is missing new schema keys (migration)
-                current_keys = set(schema.model_fields.keys())
+                current_keys = set(ConfigSchema.model_fields.keys())
                 loaded_keys = set(raw_data.keys())
                 if not current_keys.issubset(loaded_keys):
                     instance.save()
