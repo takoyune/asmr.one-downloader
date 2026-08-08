@@ -23,7 +23,7 @@ This is an independent, unofficial tool. Please do not contact any of the above 
 
 ## What this project is
 
-An open-source CLI tool released under the [MIT License](LICENSE). You can use it, fork it, study it, and submit improvements. That's the spirit of open source.
+An open-source CLI tool released under the [MIT License](../LICENSE). You can use it, fork it, study it, and submit improvements. That's the spirit of open source.
 
 I share the code publicly because I believe tools like this are more useful when the community can contribute bug fixes, suggest features, and maintain them together — not because there's any business or organization involved.
 

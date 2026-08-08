@@ -8,10 +8,10 @@ Need help with ASMR.ONE Downloader? Here's where to look.
 
 Before asking for help, please check:
 
-- **[README.md](README.md)** — Full setup guide, configuration reference, and CLI usage
-- **[README_ja.md](README_ja.md)** — 日本語ガイド
-- **[README_zh-CN.md](README_zh-CN.md)** — 中文指南
-- **[README_ko.md](README_ko.md)** — 한국어 가이드
+- **[README.md](../README.md)** — Full setup guide, configuration reference, and CLI usage
+- **[README_ja.md](../README_ja.md)** — 日本語ガイド
+- **[README_zh-CN.md](../README_zh-CN.md)** — 中文指南
+- **[README_ko.md](../README_ko.md)** — 한국어 가이드
 
 ---
 
@@ -33,7 +33,7 @@ If downloads fail, run the mirror diagnostic:
 python main.py test
 ```
 
-If all mirrors show as unreachable, you are likely **region-blocked**. ASMR.ONE is only accessible from Japan and nearby regions. Use **Cloudflare WARP** or a VPN/proxy. See the [README](README.md#-vpn--proxy-setup) for instructions.
+If all mirrors show as unreachable, you are likely **region-blocked**. ASMR.ONE is only accessible from Japan and nearby regions. Use **Cloudflare WARP** or a VPN/proxy. See the [README](../README.md#-vpn--proxy-setup) for instructions.
 
 ### Step 3 — Search existing issues
 
