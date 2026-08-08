@@ -6,8 +6,6 @@ This is a personal open-source project made by **one person** (me, [@takoyune](h
 
 There is no team, no company, no organization behind it. Just a developer who wanted a better tool for downloading ASMR works and decided to share it publicly.
 
----
-
 ## Important disclaimers
 
 This project has **no affiliation whatsoever** with:
@@ -19,15 +17,11 @@ This project has **no affiliation whatsoever** with:
 
 This is an independent, unofficial tool. Please do not contact any of the above parties about issues with this downloader — they cannot help you.
 
----
-
 ## What this project is
 
 An open-source CLI tool released under the [MIT License](../LICENSE). You can use it, fork it, study it, and submit improvements. That's the spirit of open source.
 
 I share the code publicly because I believe tools like this are more useful when the community can contribute bug fixes, suggest features, and maintain them together — not because there's any business or organization involved.
-
----
 
 ## Simple ground rules
 
@@ -43,8 +37,6 @@ That's really it. More specifically:
 - **Don't open issues to complain about the content** — this tool is for downloading; what people download is their own business and not in scope here
 - **Don't impersonate ASMR.ONE, DLsite, or any circle** — don't pretend to represent platforms or creators you don't represent
 
----
-
 ## Enforcement
 
 Since this is a solo project, "enforcement" is just me deciding what stays and what gets removed.
@@ -52,8 +44,6 @@ Since this is a solo project, "enforcement" is just me deciding what stays and w
 If someone is being genuinely harmful — harassment, repeated bad-faith behavior, etc. — I'll close the issue/PR, hide the comment, or block the user. I don't have a formal process because I don't need one.
 
 If you have a serious concern, email me: **takoyune@gmail.com**
-
----
 
 ## TL;DR
 
