@@ -24,7 +24,8 @@ from main.app import Mainframe
 from main.network import NetworkDiagnostics, NetworkKernel
 from main.orchestrator import Orchestrator
 from main.models import WorkMetadata
-from main.app import normalize_work_code, get_track_lookup_id, get_source_code, get_circle_name, get_localized_tag_name
+from main.app import get_track_lookup_id, get_source_code
+from main.constants import normalize_work_code, get_circle_name, get_localized_tag_name
 from main.logger import setup_logger, logger
 
 app = typer.Typer(help="ASMR.ONE Downloader", no_args_is_help=False, invoke_without_command=True)
@@ -124,7 +125,8 @@ def main_callback(
     update: bool = typer.Option(False, "-u", "--update", help="Check and apply updates from GitHub"),
     check_code: bool = typer.Option(False, "--check-code", help="Run the automated test suite"),
     version: bool = typer.Option(False, "-v", "--version", help="Show version information"),
-    resume: bool = typer.Option(False, "--resume", help="Resume pending downloads from queue")
+    resume: bool = typer.Option(False, "--resume", help="Resume pending downloads from queue"),
+    daemon: bool = typer.Option(False, "--daemon", help="Run in background daemon mode (polls queue infinitely)")
 ):
     setup_logger(verbose=verbose)
     if verbose:
@@ -179,6 +181,12 @@ def main_callback(
             
         if resume:
             app_instance.process_queue()
+        elif daemon:
+            console.print("[green]Daemon mode started. Polling queue every 10 seconds. Press Ctrl+C to stop.[/green]")
+            while True:
+                if app_instance.db.queue_get_pending():
+                    app_instance.process_queue()
+                time.sleep(10)
         else:
             app_instance.menu_loop()
 

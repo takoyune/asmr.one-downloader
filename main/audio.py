@@ -34,6 +34,17 @@ class AudioProcessor:
             target_jpg = cover.parent / "cover.jpg"
             with Image.open(cover) as img:
                 rgb_img = img.convert('RGB')
+                
+                # Crop to 1:1 square
+                width, height = rgb_img.size
+                if width != height:
+                    min_dim = min(width, height)
+                    left = (width - min_dim) // 2
+                    top = (height - min_dim) // 2
+                    right = (width + min_dim) // 2
+                    bottom = (height + min_dim) // 2
+                    rgb_img = rgb_img.crop((left, top, right, bottom))
+                    
                 rgb_img.save(target_jpg, 'JPEG', quality=95)
             logging.debug(f"Converted cover art {cover.name} -> cover.jpg")
             return target_jpg

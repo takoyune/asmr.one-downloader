@@ -1,5 +1,4 @@
 import os
-import time
 import logging
 from pathlib import Path
 from typing import List, Optional, Union, Dict, Any
@@ -20,6 +19,7 @@ class CLIPlayer:
         self.volume: float = 0.8  # 0.0 to 1.0
         self.loop_current: bool = False
         self.current_track_length_ms: int = 0
+        self.seek_offset_ms: int = 0
 
     def init_mixer(self) -> bool:
         """Initialize pygame mixer."""
@@ -48,6 +48,8 @@ class CLIPlayer:
             if pos_ms < 0:
                 return "00:00"
                 
+            pos_ms += self.seek_offset_ms
+                
             if self.loop_current and getattr(self, 'current_track_length_ms', 0) > 0:
                 pos_ms = pos_ms % self.current_track_length_ms
                 
@@ -56,6 +58,36 @@ class CLIPlayer:
             return f"{m:02d}:{s:02d}"
         except Exception:
             return "00:00"
+
+    def seek(self, delta_seconds: float) -> None:
+        """Seek forward or backward by delta_seconds."""
+        if not self.is_initialized or not self.current_track():
+            return
+            
+        try:
+            current_pos_ms = pygame.mixer.music.get_pos()
+            if current_pos_ms < 0:
+                return
+                
+            absolute_ms = current_pos_ms + self.seek_offset_ms
+            target_sec = max(0.0, (absolute_ms / 1000.0) + delta_seconds)
+            
+            # If seeking past the end, go to next track
+            if self.current_track_length_ms > 0 and target_sec * 1000 >= self.current_track_length_ms:
+                self.next_track()
+                return
+                
+            pygame.mixer.music.set_pos(target_sec)
+            
+            # Since get_pos() continues from 0 after set_pos or keeps its old value (varies by backend),
+            # we need to recalibrate our seek offset so that:
+            # new_get_pos + new_seek_offset = target_sec * 1000
+            # new_seek_offset = (target_sec * 1000) - new_get_pos
+            new_pos = pygame.mixer.music.get_pos()
+            self.seek_offset_ms = int(target_sec * 1000) - max(0, new_pos)
+            
+        except Exception as e:
+            logging.warning(f"Seeking is not supported for this track format: {e}")
 
     def toggle_loop(self) -> None:
         """Toggle looping for the current track."""
@@ -113,6 +145,7 @@ class CLIPlayer:
                 return False
                 
             self.current_track_length_ms = 0
+            self.seek_offset_ms = 0
             if isinstance(track, Path):
                 try:
                     from main.audio import AudioProcessor

@@ -1,20 +1,16 @@
 from __future__ import annotations
-import os
 import re
 import sys
-import time
 import shutil
-import urllib.parse
 import asyncio
 import logging
 import aiofiles
 import yarl
 from pathlib import Path
 from datetime import datetime
-from typing import List, Any, Tuple, Optional, Dict
+from typing import List, Any, Tuple, Optional
 import contextlib
 
-from rich.progress import Progress, TaskID
 from main.progress import ProgressReporter
 
 from main.constants import CHUNK_SIZE
@@ -127,7 +123,7 @@ class Orchestrator:
             
         ext = Path(filename).suffix.lower()
         
-        if ftype == 'audio' or ext in ['.mp3', '.wav', '.flac', '.m4a', '.ogg']:
+        if ftype == 'audio' or ext in ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.srt', '.vtt', '.lrc']:
             return root / "Audio" / filename
         elif ftype == 'image' or ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif']:
             return root / "Images" / filename
@@ -408,6 +404,15 @@ class Orchestrator:
                 if not t.done():
                     t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
+            
+            # Rollback: Clean up any partial files so they don't leak disk space
+            for part_path in part_paths:
+                try:
+                    if part_path.exists():
+                        part_path.unlink()
+                except Exception:
+                    pass
+                    
             raise errors[0]
         
         # Merge parts into tmp_path
@@ -474,6 +479,14 @@ class Orchestrator:
         except Exception as e:
             logging.error(f"Archive extraction failed for {file_path}: {e}")
             self.log_ui(f"[yellow]Archive extraction failed: {e}[/yellow]")
+            
+            # Rollback: Remove the partially extracted directory
+            try:
+                if out_dir.exists():
+                    shutil.rmtree(out_dir)
+                    self.log_ui(f"[dim]Rolled back: Deleted incomplete extraction folder {out_dir.name}[/dim]")
+            except Exception as cleanup_err:
+                logging.error(f"Failed to cleanup directory after extraction error: {cleanup_err}")
 
     @staticmethod
     def _natural_sort_key(path: Path) -> Tuple:

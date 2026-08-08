@@ -3,6 +3,8 @@ cache/
 .cache/
 Downloads/
 *.db
+*.db-shm
+*.db-wal
 *.log
 *_logs.txt
 ci_logs.txt

@@ -89,7 +89,7 @@ class TestRunner:
         """Test 2: Dynamically discover and verify all project modules import cleanly."""
         category = "Module Imports & Symbols"
         essential_symbols = {
-            "main.constants": ["APP_NAME", "APP_VERSION", "RJ_PATTERN", "normalize_work_code"],
+            "main.constants": ["APP_VERSION", "RJ_PATTERN", "normalize_work_code"],
             "main.models": ["WorkMetadata", "TrackItem", "SessionStats"],
             "main.config": ["ConfigSchema", "ConfigManager"],
             "main.db": ["LibraryVault"],

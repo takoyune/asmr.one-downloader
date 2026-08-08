@@ -169,7 +169,11 @@ class LibraryVault:
             ).fetchall()
             return rows, count
 
-        from rapidfuzz import fuzz
+        try:
+            from rapidfuzz import fuzz
+            HAS_FUZZ = True
+        except ImportError:
+            HAS_FUZZ = False
 
         # Fetch all works to score them in memory (SQLite doesn't have native rapidfuzz)
         all_works = self.conn.execute("SELECT * FROM works").fetchall()
@@ -186,10 +190,17 @@ class LibraryVault:
             if q == rj_id:
                 score = 100.0
             else:
-                # Use rapidfuzz partial_ratio for fuzzy matching
-                score_title = fuzz.partial_ratio(q, title)
-                score_circle = fuzz.partial_ratio(q, circle)
-                score = max(score_title, score_circle)
+                if HAS_FUZZ:
+                    # Use rapidfuzz partial_ratio for fuzzy matching
+                    score_title = fuzz.partial_ratio(q, title)
+                    score_circle = fuzz.partial_ratio(q, circle)
+                    score = max(score_title, score_circle)
+                else:
+                    # Fallback to simple substring matching if rapidfuzz is missing
+                    if q in title or q in circle:
+                        score = 80.0
+                    else:
+                        score = 0.0
                 
             if score >= 60: # Threshold for fuzzy match
                 scored_works.append((score, row))

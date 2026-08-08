@@ -9,7 +9,6 @@ from rich.theme import Theme
 APP_VERSION = "v1.5.06082026"
 GITHUB_REPO = "takoyune/asmr.one-downloader"
 
-APP_NAME = "ASMR.ONE DOWNLOADER"
 WORK_CODE_PATTERN = re.compile(r"(?P<code>(?:(?P<prefix>RJ|VJ))?(?P<id>[\d]{6,}))", re.IGNORECASE)
 RJ_PATTERN = WORK_CODE_PATTERN
 CHUNK_SIZE = 1048576  # 1MB chunks for smoother throttling and progress
@@ -46,10 +45,16 @@ def get_localized_tag_name(tag: Any, priority_list: Optional[List[str]] = None) 
     
     return tag.get('name', 'Unknown')
 
+def get_circle_name(meta_raw: dict) -> str:
+    circle = meta_raw.get('circle')
+    if isinstance(circle, dict) and circle.get('name'):
+        return circle['name']
+    return meta_raw.get('name') or 'Unknown'
+
 TKINTER_AVAILABLE = False
 try:
-    import tkinter as tk
-    from tkinter import filedialog, Tk
+    import tkinter as tk  # noqa: F401
+    from tkinter import filedialog, Tk  # noqa: F401
     TKINTER_AVAILABLE = True
 except ImportError:
     TKINTER_AVAILABLE = False

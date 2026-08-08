@@ -1,5 +1,4 @@
 import os
-import sys
 import json
 import zipfile
 import tempfile
@@ -8,7 +7,6 @@ import logging
 from pathlib import Path
 from typing import Tuple, Optional, Dict, Any
 from packaging import version
-from rich.console import Console
 
 from main.constants import APP_VERSION, GITHUB_REPO, console
 
@@ -120,5 +118,11 @@ class GitHubUpdater:
 
         except Exception as e:
             console.print(f"[bold red]❌ Update failed: {e}[/bold red]")
+            # Rollback: Clean up the temporary zip file if it failed
+            try:
+                if 'tmp_zip_path' in locals() and tmp_zip_path.exists():
+                    tmp_zip_path.unlink()
+            except Exception:
+                pass
             logging.error(f"Self-update error: {e}", exc_info=True)
             return False

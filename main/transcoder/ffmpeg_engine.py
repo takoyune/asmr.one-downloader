@@ -3,12 +3,11 @@ ASMR.ONE Downloader — FFmpeg Engine
 Handles FFmpeg binary detection, audio stream probing, EBU R128 loudness normalization, and format conversion.
 """
 
-import os
 import shutil
 import subprocess
 import logging
 from pathlib import Path
-from typing import Dict, Any, Optional
+from typing import Optional
 
 logger = logging.getLogger(__name__)
 
