@@ -5,36 +5,98 @@ body:
   - type: markdown
     attributes:
       value: |
-        Thank you for reporting an issue! Please fill out the sections below.
+        Thank you for reporting an issue! Please fill out all sections below.
+
+        **Before submitting:** Check `singularity.log` in the project folder and try running with `--verbose` for extra detail. Also search [existing issues](https://github.com/takoyune/asmr.one-downloader/issues) first.
+
   - type: input
     id: work_code
     attributes:
       label: Work Code (if applicable)
-      description: e.g. RJ01234567 or VJ01002074
+      description: The RJ or VJ code you were trying to download, e.g. RJ01234567
+      placeholder: RJ01234567
     validations:
       required: false
+
   - type: textarea
     id: description
     attributes:
       label: Bug Description
-      description: A clear and concise description of what happened.
+      description: A clear and concise description of what happened vs. what you expected.
+      placeholder: |
+        What happened:
+        What I expected:
     validations:
       required: true
+
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to Reproduce
+      description: Exact commands you ran or steps taken.
+      placeholder: |
+        1. Run `python main.py download RJ01234567`
+        2. Select all files
+        3. Download starts, then crashes with...
+    validations:
+      required: true
+
   - type: textarea
     id: logs
     attributes:
-      label: Terminal Logs / Error Stack Trace
-      description: Paste any error messages or relevant lines from `singularity.log`.
+      label: Terminal Output / Error Stack Trace
+      description: |
+        Paste any error messages from the terminal or relevant lines from `singularity.log`.
+        Run with `--verbose` for more detail: `python main.py --verbose`
       render: text
     validations:
       required: false
+
   - type: dropdown
     id: os
     attributes:
       label: Operating System
       options:
-        - Windows
-        - Linux
-        - macOS
+        - Windows 10
+        - Windows 11
+        - Ubuntu / Debian Linux
+        - Arch / Manjaro Linux
+        - macOS 13 (Ventura)
+        - macOS 14 (Sonoma)
+        - macOS 15 (Sequoia)
+        - Other Linux
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: python_version
+    attributes:
+      label: Python Version
+      description: Run `python --version` and paste the result.
+      placeholder: Python 3.12.3
+    validations:
+      required: true
+
+  - type: input
+    id: app_version
+    attributes:
+      label: App Version
+      description: Run `python main.py --version` and paste the result.
+      placeholder: v1.5.06082026
+    validations:
+      required: false
+
+  - type: dropdown
+    id: connection
+    attributes:
+      label: Connection Setup
+      description: How are you connecting to ASMR.ONE?
+      options:
+        - Direct (no VPN/proxy)
+        - Cloudflare WARP
+        - Custom HTTP proxy
+        - SOCKS5 proxy
+        - Other VPN
     validations:
       required: true

@@ -5,3 +5,4 @@ pydantic
 packaging
 typer
 loguru
+rapidfuzz

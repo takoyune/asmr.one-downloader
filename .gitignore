@@ -1,5 +1,6 @@
 venv/
 cache/
+.cache/
 Downloads/
 *.db
 *.log

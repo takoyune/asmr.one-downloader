@@ -1,22 +1,64 @@
 name: ✨ Feature Request
-description: Suggest an idea or enhancement for ASMR.ONE Downloader
+description: Suggest a new feature, CLI flag, config option, or enhancement
 labels: ["enhancement"]
 body:
   - type: markdown
     attributes:
       value: |
-        Have an idea for a new CLI flag, UI improvement, or download option?
+        Have an idea? We'd love to hear it!
+
+        Please search [existing issues](https://github.com/takoyune/asmr.one-downloader/issues?q=label%3Aenhancement) first to avoid duplicates.
+
+  - type: dropdown
+    id: category
+    attributes:
+      label: Feature Category
+      description: Which area does this feature relate to?
+      options:
+        - Download behavior (speed, retry, segmented)
+        - File organization (naming, sorting, folders)
+        - Audio tagging / metadata
+        - CLI commands / flags
+        - Configuration options
+        - Library management (search, export, sync)
+        - Audio player
+        - Network / proxy / mirror
+        - Self-update
+        - Other
+    validations:
+      required: true
+
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem / Motivation
+      description: Is this feature request related to a problem? Describe what you're trying to do that's currently difficult or impossible.
+      placeholder: I'm always frustrated when I have to manually...
+    validations:
+      required: false
+
   - type: textarea
     id: feature
     attributes:
-      label: Feature Description
-      description: Describe the solution or feature you'd like to see added.
+      label: Proposed Solution
+      description: Describe clearly what you'd like to see added or changed.
+      placeholder: |
+        Add a --skip-images flag that prevents downloading image files...
     validations:
       required: true
+
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives Considered
+      description: Have you thought of any workarounds or alternative approaches?
+    validations:
+      required: false
+
   - type: textarea
     id: context
     attributes:
       label: Additional Context
-      description: Add any context or mockups about the feature request here.
+      description: Any other context, screenshots, or references about the feature request.
     validations:
       required: false

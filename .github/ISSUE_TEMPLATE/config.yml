@@ -1,0 +1,8 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 📖 Documentation & FAQ
+    url: https://github.com/takoyune/asmr.one-downloader#readme
+    about: Read the full README before opening an issue — most common questions are answered there.
+  - name: 🔒 Security Vulnerability
+    url: mailto:takoyune@gmail.com
+    about: Please report security vulnerabilities privately via email, not as a public issue.
