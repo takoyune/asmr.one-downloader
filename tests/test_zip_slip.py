@@ -137,7 +137,7 @@ def test_cli_update_check_exits_cleanly_when_up_to_date():
 
     runner = CliRunner()
     with patch("main.updater.GitHubUpdater.check_for_updates", return_value=(False, APP_VERSION, "Notes", "https://example.com/r.zip")):
-        result = runner.invoke(cli_mod.app, ["update", "--check"])
+        result = runner.invoke(cli_mod.app, ["update", "--check"], env={"NO_COLOR": "1", "TERM": "dumb"})
 
     assert result.exit_code == 0
     assert APP_VERSION in result.output

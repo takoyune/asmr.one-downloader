@@ -49,13 +49,15 @@ def _load_cli_main():
 
 
 def test_cli_web_command_exists():
+    import re
     mod = _load_cli_main()
     runner = CliRunner()
-    result = runner.invoke(mod.app, ["web", "--help"])
+    result = runner.invoke(mod.app, ["web", "--help"], env={"NO_COLOR": "1", "TERM": "dumb"})
     assert result.exit_code == 0
-    assert "--port" in result.output
-    assert "--host" in result.output
-    assert "--no-open" in result.output
+    clean_output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", result.output)
+    assert "--port" in clean_output
+    assert "--host" in clean_output
+    assert "--no-open" in clean_output
 
 
 def test_cli_web_command_invokes_uvicorn(monkeypatch):

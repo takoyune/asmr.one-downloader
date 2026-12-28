@@ -191,6 +191,7 @@ async def test_orchestrator_aria2_fallback_to_native(tmp_path):
 
 def test_cli_aria2_flags():
     import importlib.util
+    import re
     from typer.testing import CliRunner
     
     root_main = Path(__file__).resolve().parent.parent / "main.py"
@@ -200,10 +201,11 @@ def test_cli_aria2_flags():
     app = mod.app
 
     runner = CliRunner()
-    result = runner.invoke(app, ["download", "--help"])
+    result = runner.invoke(app, ["download", "--help"], env={"NO_COLOR": "1", "TERM": "dumb"})
     assert result.exit_code == 0
-    assert "--aria2" in result.output
-    assert "--no-aria2" in result.output
+    clean_output = re.sub(r"\x1b\[[0-9;]*[A-Za-z]", "", result.output)
+    assert "--aria2" in clean_output
+    assert "--no-aria2" in clean_output
 
 
 def test_aria2_build_command_bandwidth_limit():

@@ -199,6 +199,18 @@ def build_local_file_tree(work_root: Path) -> Tuple[List[Dict[str, Any]], Dict[s
     root = work_root.resolve()
     visited_dirs = {root}
 
+    def _safe_is_dir(path: Path) -> bool:
+        try:
+            return path.is_dir()
+        except OSError:
+            return False
+
+    def _safe_is_file(path: Path) -> bool:
+        try:
+            return path.is_file()
+        except OSError:
+            return False
+
     def _walk(current_dir: Path) -> List[Dict[str, Any]]:
         try:
             entries = list(current_dir.iterdir())
@@ -206,11 +218,11 @@ def build_local_file_tree(work_root: Path) -> Tuple[List[Dict[str, Any]], Dict[s
             return []
 
         dirs = sorted(
-            (e for e in entries if e.is_dir()),
+            (e for e in entries if _safe_is_dir(e)),
             key=lambda e: natural_sort_key(e.name),
         )
         files = sorted(
-            (e for e in entries if e.is_file()),
+            (e for e in entries if _safe_is_file(e)),
             key=lambda e: natural_sort_key(e.name),
         )
 
