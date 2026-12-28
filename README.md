@@ -58,7 +58,7 @@ Read **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the complete release break
 
 ### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> Full-Stack Web Dashboard Highlights
 - **Discover, Library & Inspector UI** — Browse ASMR.ONE online mirrors with high-resolution Cover Lightbox previews, **Heard / Played** tracking, multi-folder queue selection, SQLite `Unheard / In Progress / Heard` filtering, **Continue Listening** resume strip, synced `.lrc`/`.vtt`/`.srt` lyrics, and **Last Used** variant-folder memory.
-- **ASMR.ONE Query Composer & Bilingual Tags** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `-$...$` exclusion filters visually, apply curated **Search Recipes**, browse **Circles (`$circle:`)**, and translate 110+ curated JA/ZH-to-EN tags automatically.
+- **ASMR.ONE Query Composer & Bilingual Tags** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `$-...$` exclusion filters visually, apply curated **Search Recipes**, browse **Circles (`$circle:`)**, and translate 110+ curated JA/ZH-to-EN tags automatically.
 
 ### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Extension Bridge & One-Click Auto-Updater
 - **Translate Web Chrome Bridge** — Configure providers, toggle CJK-only filtering, and translate full pages or individual works directly from the Web UI ([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).

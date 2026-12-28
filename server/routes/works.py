@@ -266,9 +266,12 @@ async def get_catalog_tags(
     tag_map: Dict[str, Dict[str, Any]] = {}
     alias_to_key: Dict[str, str] = {}
 
-    def _register_aliases(target_key: str, *texts: str, split_slash: bool = True) -> None:
+    def _register_aliases(target_key: str, *texts: str, split_slash: bool = True, overwrite: bool = False) -> None:
         for key in iter_tag_alias_keys(list(texts), split_slash=split_slash):
-            alias_to_key.setdefault(key, target_key)
+            if overwrite:
+                alias_to_key[key] = target_key
+            else:
+                alias_to_key.setdefault(key, target_key)
 
     for preset in CURATED_BILINGUAL_TAGS:
         tag_map[preset["name"]] = {
@@ -282,12 +285,13 @@ async def get_catalog_tags(
         _register_aliases(preset["name"], preset["en"], split_slash=False)
 
     try:
-        upstream = await kernel.fetch("/api/tags")
+        upstream = await kernel.fetch("/api/tags/")
     except Exception as exc:
         logger.warning("Failed to fetch upstream tags: %s", exc)
         upstream = None
 
     if isinstance(upstream, list):
+        claimed_curated: set[str] = set()
         for raw in upstream:
             if not isinstance(raw, dict):
                 continue
@@ -298,6 +302,14 @@ async def get_catalog_tags(
             i18n = raw.get("i18n") if isinstance(raw.get("i18n"), dict) else {}
             en_name = resolve_tag_english(name, i18n)
             curated = find_canonical_tag_entry(name) or (find_canonical_tag_entry(en_name) if en_name else None)
+            if curated is not None:
+                c_name = curated["name"]
+                if c_name not in claimed_curated and c_name != name:
+                    tag_map.pop(c_name, None)
+                    _register_aliases(name, c_name, *curated.get("aliases", ()), split_slash=True, overwrite=True)
+                    _register_aliases(name, curated["en"], split_slash=False, overwrite=True)
+                claimed_curated.add(c_name)
+
             tag_map[name] = {
                 "id": raw.get("id") or (curated["id"] if curated else 0),
                 "name": name,
@@ -359,7 +371,7 @@ async def get_catalog_vas(
     start_epoch = _get_cache_epoch()
     va_map: Dict[str, Dict[str, Any]] = {}
     try:
-        upstream = await kernel.fetch("/api/vas")
+        upstream = await kernel.fetch("/api/vas/")
     except Exception as exc:
         logger.warning("Failed to fetch upstream VAs: %s", exc)
         upstream = None
@@ -402,7 +414,7 @@ async def get_catalog_circles(
     start_epoch = _get_cache_epoch()
     circle_map: Dict[str, Dict[str, Any]] = {}
     try:
-        upstream = await kernel.fetch("/api/circles")
+        upstream = await kernel.fetch("/api/circles/")
     except Exception as exc:
         logger.warning("Failed to fetch upstream circles: %s", exc)
         upstream = None

@@ -45,7 +45,7 @@ Build and share complex ASMR.ONE queries visually without memorizing syntax:
 | `$age:TYPE$` | Age classification (`general`, `r15`, `adult`) | `$age:adult$` |
 | `$lang:CODE$` | Language (`JPN`, `CHI_HANS`, `CHI_HANT`, `ENG`, `KO_KR`) | `$lang:JPN$` |
 | `$price:N$` | Minimum price (`$price:0$` for Free) | `$price:0$` |
-| `-$...$` | Exclude any facet or modifier | `-$tagw:NTR$` |
+| `$-...$` | Exclude any facet or modifier | `$-tagw:被寝取/NTR$` |
 
 - **Bidirectional Sync:** Paste raw `$...$` queries directly into the search bar to convert them into interactive `+` / `−` pills, toggle individual tags between **`broad`** (`$tagw:`) and **`exact`** (`$tag:`), and adjust numeric filters in **More Filters**.
 - **Search Recipes:** Includes curated starter presets (*Top Ear Cleaning*, *Binaural Sleep 1h+*, *Free Top Rated*, *Wholesome (No NTR)*, *Japanese Whisper*) plus custom saved recipes in `localStorage`.

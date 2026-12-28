@@ -28,5 +28,6 @@ web/.vite/
 *.tsbuildinfo
 
 feature_recommendations.md
+notulen rapat.md
 .worktrees/
 .superpowers/

@@ -69,7 +69,7 @@ export const SEARCH_MODES: ReadonlyArray<{
   {
     id: "custom",
     label: "Raw Query",
-    placeholder: "Syntax query, e.g. $tagw:耳かき$ $rate:4.5$ -$tagw:NTR$",
+    placeholder: "Syntax query, e.g. $tagw:耳かき$ $rate:4.5$ $-tagw:被寝取/NTR$",
   },
 ];
 

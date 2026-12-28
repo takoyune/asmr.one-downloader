@@ -128,6 +128,7 @@ CURATED_BILINGUAL_TAGS: List[Dict[str, Any]] = [
     {"id": 109, "name": "悪魔/サキュバス", "en": "Demon / Succubus", "category": "roleplay", "count": 4400, "aliases": ("悪魔", "サキュバス", "恶魔", "惡魔", "魔鬼")},
     {"id": 110, "name": "吸血鬼", "en": "Vampire", "category": "roleplay", "count": 2100, "aliases": ("吸血鬼",)},
     {"id": 111, "name": "職場/OL", "en": "Office / OL", "category": "roleplay", "count": 3400, "aliases": ("职场", "職場", "办公室", "辦公室", "ol")},
+    {"id": 112, "name": "颓废/背德", "en": "Decadent / Immoral", "category": "other", "count": 2859, "aliases": ("退廃/背徳/インモラル", "退廃", "背徳", "インモラル", "颓废", "背德")},
 ]
 
 

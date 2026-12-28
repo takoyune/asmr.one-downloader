@@ -1249,6 +1249,11 @@ def test_bilingual_tag_resolution_zh_ja_dedup_and_search_tag_items():
     ep, _params = build_asmr_search_request(keyword="$tag:耳かき$ $PRICE:0$", min_price=500)
     assert "$price:500" not in ep.lower()
 
+    # Legacy -$...$ exclusion syntax is normalized to official ASMR.ONE $-...$
+    from urllib.parse import unquote
+    ep_exc, _ = build_asmr_search_request(keyword="$tagw:純愛$ -$tagw:Decadent / Immoral$")
+    assert "$-tagw:Decadent / Immoral$" in unquote(ep_exc)
+
     vault = _create_memory_vault()
     vault.register(
         WorkMetadata(
@@ -1256,7 +1261,7 @@ def test_bilingual_tag_resolution_zh_ja_dedup_and_search_tag_items():
             title="Bilingual Test Work",
             circle="CircleA",
             cv=["CV1"],
-            tags=["掏耳", "雙聲道", "Ear Cleaning", "CustomLocalOnlyTag"],
+            tags=["掏耳", "雙聲道", "Ear Cleaning", "Decadent / Immoral", "CustomLocalOnlyTag"],
             price=0,
             dl_count=10,
             source_url="https://example.com",
@@ -1288,8 +1293,18 @@ def test_bilingual_tag_resolution_zh_ja_dedup_and_search_tag_items():
                     "count": 300,
                     "i18n": {"zh-cn": {"name": "催眠"}},
                 },
+                {
+                    "id": 6,
+                    "name": "颓废/背德",
+                    "count": 2859,
+                    "i18n": {
+                        "zh-cn": {"name": "颓废/背德"},
+                        "ja-jp": {"name": "退廃/背徳/インモラル"},
+                        "en-us": {"name": "Decadent / Immoral"},
+                    },
+                },
             ]
-            if ep == "/api/tags"
+            if ep == "/api/tags/"
             else {
                 "works": [
                     {
@@ -1327,10 +1342,12 @@ def test_bilingual_tag_resolution_zh_ja_dedup_and_search_tag_items():
 
         # Chinese-only upstream tag resolves to English via alias fallback
         assert by_name["催眠"]["en"] == "Hypnosis Voice"
-        # Duplicate local aliases ("掏耳", "雙聲道", "Ear Cleaning") do NOT spawn count=1 rows
+        # Duplicate local aliases ("掏耳", "雙聲道", "Ear Cleaning", "Decadent / Immoral") do NOT spawn count=1 rows
         assert "掏耳" not in by_name
         assert "雙聲道" not in by_name
         assert "Ear Cleaning" not in by_name
+        assert "Decadent / Immoral" not in by_name
+        assert by_name["颓废/背德"]["en"] == "Decadent / Immoral"
         # Unique unknown local tags still appear under local category
         assert by_name["CustomLocalOnlyTag"]["category"] == "local"
 
@@ -1404,7 +1421,7 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
             }
             if ep in ("/api/workInfo/100001", "/api/workInfo/RJ100001")
             else [{"id": 5, "name": "UpstreamCircle", "count": 900}]
-            if ep == "/api/circles"
+            if ep == "/api/circles/"
             else []
         )
     )

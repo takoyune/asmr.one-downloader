@@ -19,6 +19,10 @@ from main.models import WorkMetadata
 _ASMR_ORDER_ALIASES = {
     "release_date": "release",
 }
+_LEGACY_EXCLUDE_TOKEN_RE = re.compile(
+    r"-\$(tagw?|va|circle|rate|sell|duration|age|lang|price):([^\n$]+?)\$",
+    re.IGNORECASE,
+)
 
 
 def build_asmr_search_request(
@@ -30,7 +34,7 @@ def build_asmr_search_request(
     min_price: int = 0,
 ) -> Tuple[str, Dict[str, str]]:
     """Build valid ASMR.ONE `/api/works` or `/api/search/{query}` endpoint and query params."""
-    query = keyword.strip()
+    query = _LEGACY_EXCLUDE_TOKEN_RE.sub(r"$-\1:\2$", keyword.strip())
     if min_price > 0 and "$price:" not in query.lower():
         price_token = f"$price:{int(min_price)}$"
         query = f"{query} {price_token}".strip()

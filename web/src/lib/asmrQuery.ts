@@ -53,7 +53,7 @@ export const STARTER_SEARCH_RECIPES: ReadonlyArray<SearchRecipe> = [
   {
     id: "starter-pure-love",
     name: "Wholesome (No NTR)",
-    query: "$tagw:純愛$ -$tagw:NTR$",
+    query: "$tagw:純愛$ $-tagw:被寝取/NTR$",
   },
   {
     id: "starter-jp-whisper",
@@ -116,8 +116,8 @@ const LANG_LABELS: Record<string, string> = {
   KO_KR: "Korean",
 };
 
-const FACET_WRAP_RE = /(-?)\$(tagw|tag|va|circle):([^\n$]+?)\$/gi;
-const SCALAR_MOD_RE = /(-?)\$(rate|sell|duration|age|lang|price):([^\s$]+)\$?/gi;
+const FACET_WRAP_RE = /(-?)\$(-?)(tagw|tag|va|circle):([^\n$]+?)\$/gi;
+const SCALAR_MOD_RE = /(-?)\$(-?)(rate|sell|duration|age|lang|price):([^\s$]+)\$?/gi;
 
 export function makeFacetKey(kind: FacetKind, name: string): string {
   if (kind === "rate" || kind === "sell" || kind === "duration" || kind === "age" || kind === "lang" || kind === "price") {
@@ -221,11 +221,11 @@ export function resolveWorkTagLabel(
 export function serializeFacetChips(chips: ReadonlyArray<ActiveFacetChip>): string {
   return chips
     .map((chip) => {
-      const prefix = chip.polarity === "exclude" ? "-" : "";
+      const sign = chip.polarity === "exclude" ? "-" : "";
       if (chip.kind === "tag") {
-        return `${prefix}$${chip.strict ? "tag" : "tagw"}:${chip.name}$`;
+        return `$${sign}${chip.strict ? "tag" : "tagw"}:${chip.name}$`;
       }
-      return `${prefix}$${chip.kind}:${chip.name}$`;
+      return `$${sign}${chip.kind}:${chip.name}$`;
     })
     .join(" ");
 }
@@ -238,12 +238,14 @@ export function parseAsmrTokens(
   const seenKeys = new Map<string, number>();
 
   const pushChip = (
-    rawPrefix: string,
+    outerPrefix: string,
+    innerPrefix: string,
     rawTokenKind: string,
     rawValue: string,
   ) => {
     const tokenKind = rawTokenKind.toLowerCase();
-    const polarity: FacetPolarity = rawPrefix === "-" ? "exclude" : "include";
+    const polarity: FacetPolarity =
+      outerPrefix === "-" || innerPrefix === "-" ? "exclude" : "include";
     const isStrict = tokenKind === "tag";
     const kind: FacetKind = tokenKind === "tagw" || tokenKind === "tag"
       ? "tag"
@@ -291,16 +293,16 @@ export function parseAsmrTokens(
 
   let remainder = rawInput.replace(
     FACET_WRAP_RE,
-    (_full, prefix: string, tokenKind: string, value: string) => {
-      pushChip(prefix, tokenKind, value);
+    (_full, outerPrefix: string, innerPrefix: string, tokenKind: string, value: string) => {
+      pushChip(outerPrefix, innerPrefix, tokenKind, value);
       return " ";
     },
   );
 
   remainder = remainder.replace(
     SCALAR_MOD_RE,
-    (_full, prefix: string, tokenKind: string, value: string) => {
-      pushChip(prefix, tokenKind, value);
+    (_full, outerPrefix: string, innerPrefix: string, tokenKind: string, value: string) => {
+      pushChip(outerPrefix, innerPrefix, tokenKind, value);
       return " ";
     },
   );

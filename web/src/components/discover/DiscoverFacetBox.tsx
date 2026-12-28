@@ -264,7 +264,7 @@ export function DiscoverFacetBox({
                           title={
                             isExc
                               ? `Remove exclusion for ${entry.name}`
-                              : `Exclude ${entry.name} (-$${kind}:${entry.name}$)`
+                              : `Exclude ${entry.name} ($-${kind}:${entry.name}$)`
                           }
                           aria-label={`Exclude ${entry.name}`}
                           className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
@@ -359,7 +359,7 @@ export function DiscoverFacetBox({
                       title={
                         isExc
                           ? `Remove exclusion for ${primaryLabel}`
-                          : `Exclude ${primaryLabel} (-$tagw:${tag.name}$)`
+                          : `Exclude ${primaryLabel} ($-tagw:${tag.name}$)`
                       }
                       aria-label={`Exclude ${primaryLabel}`}
                       className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
