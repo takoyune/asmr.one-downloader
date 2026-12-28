@@ -1,10 +1,24 @@
-# What's New in ASMR.ONE Downloader v2.0.0
+# 🎉 BIG UPDATE: The Full-Stack Web Workstation Is Released (`v2.0.0`)
 
-**v2.0.0** evolves ASMR.ONE Downloader from a terminal downloader into a full-stack **Web Studio + CLI Workstation** powered by FastAPI, React, TypeScript, and SQLite.
+**v2.0.0 is our biggest release yet — introducing and shipping the complete Full-Stack Web Workstation (`server/` + `web/`) publicly on GitHub for the very first time!**
+
+Move seamlessly beyond the terminal into a modern **FastAPI + React + TypeScript + Tailwind Web Studio** alongside the async CLI/TUI, complete with real-time streaming, structured `$tag:` search, live JA/ZH translation, smart playback memory, and one-click Windows self-updating.
+
+> **Instant Web Launch:** Download the portable [`asmr-one-downloader-v2.0.0.zip`](https://github.com/takoyune/asmr.one-downloader/releases/download/v2.0.0/asmr-one-downloader-v2.0.0.zip) (pre-built Web UI included!) and double-click **`launch-web.bat`**, or run `python main.py web`.
+
+### Web Workstation Preview
+
+| Discover & Query Composer | Download & Live Queue |
+|:---:|:---:|
+| ![Discover & Query Composer](https://raw.githubusercontent.com/takoyune/asmr.one-downloader/main/docs/screenshots/web-discover.png) | ![Download & Live Queue](https://raw.githubusercontent.com/takoyune/asmr.one-downloader/main/docs/screenshots/web-download.png) |
+
+| Tools & Audio Mastering | Preferences & Extension Bridge |
+|:---:|:---:|
+| ![Tools & Audio Mastering](https://raw.githubusercontent.com/takoyune/asmr.one-downloader/main/docs/screenshots/web-tools.png) | ![Preferences & Extension Bridge](https://raw.githubusercontent.com/takoyune/asmr.one-downloader/main/docs/screenshots/web-extension.png) |
 
 ---
 
-## 1. Full-Stack Web Dashboard (`python main.py web`)
+## 1. Full-Stack Web Workstation Highlights (`python main.py web`)
 
 Launch the local web interface at `http://127.0.0.1:8000` (or double-click `launch-web.bat` on Windows):
 
@@ -67,4 +81,4 @@ Build and share complex ASMR.ONE queries visually without memorizing syntax:
 - **`update.bat` + `python main.py update`:** Checks the newest published GitHub release, snapshots `config.json` and `history.db` under `.update_backup/`, updates via `git pull` (plus `npm ci && npm run build`) on dev clones or pre-built release ZIP downloads via `GitHubUpdater`, updates `venv` packages, and verifies startup.
 - **`launch-web.bat`:** One-click Windows desktop launcher for `python main.py web`.
 - **Windows Stability & Security:** Suppressed benign Windows `ProactorEventLoop` socket-reset (`WinError 10054`) tracebacks during media range seeking, enforced loopback `Host` header + cross-origin mutation guards, SSRF redirect validation on media proxies, corrupt-`config.json` preservation, and UTC database timestamps.
-- **Test Suites:** Backed by **91 Python `pytest` tests**, **132 `verify.py` integrity checks**, and a new frontend **`vitest`** + `oxlint` + `tsc` pipeline.
+- **Test Suites:** Backed by **94 Python `pytest` tests**, **132 `verify.py` integrity checks**, and a frontend **`vitest`** + `oxlint` + `tsc` + Vite CI pipeline across Ubuntu and Windows.

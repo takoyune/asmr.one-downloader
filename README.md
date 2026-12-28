@@ -21,10 +21,15 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview
 
-<!-- TODO: add a screenshot or asciinema/GIF of the interactive menu,
-     an in-progress download with the rich progress bars, and the CLI
-     media player. Suggested: docs/screenshot-menu.png,
-     docs/screenshot-download.png -->
+> **v2.0.0 Big Update — Full-Stack Web Workstation Released!**
+
+| Discover & Query Composer | Download & Live Queue |
+|:---:|:---:|
+| ![ASMR.ONE Discover & Query Composer](docs/screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](docs/screenshots/web-download.png) |
+
+| Tools & Audio Mastering | Translate Web Chrome Bridge & Preferences |
+|:---:|:---:|
+| ![ASMR.ONE Tools & Transcoder](docs/screenshots/web-tools.png) | ![Translate Web Extension & Settings](docs/screenshots/web-extension.png) |
 
 ---
 
@@ -34,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview](#-preview) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New](#-whats-new-in-v200) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Updates](#-previous-major-updates) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview](#-preview) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> Big Web Release (v2.0.0)](#-big-update-the-web-workstation-is-released-v200) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Updates](#-previous-major-updates) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> Features](#-features) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> Requirements](#-requirements) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> Installation](#-installation) |
 | [<img src="docs/assets/icons/play.svg" width="20" align="top"> Running the App](#️-running-the-app) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> Interactive Menu](#️-usage--interactive-menu) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI Flags](#-usage--cli-flags) |
 | [<img src="docs/assets/icons/settings.svg" width="20" align="top"> Configuration](#️-configuration) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> Data & Files](#️-data--files) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> Project Structure](#-project-structure) |
@@ -45,19 +50,20 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New in v2.0.0
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> BIG UPDATE: The Web Workstation Is Released (`v2.0.0`)
 
-**v2.0.0** elevates the Web Workstation, structured ASMR.ONE search ecosystem, translation workflow, and GitHub auto-updating into a cohesive release. See **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the full deep-dive and ASMR.ONE query cheat sheet.
+**v2.0.0 is our biggest release yet — bringing the entire Full-Stack Web Workstation (`FastAPI` + `React` + `TypeScript` + `SQLite`) publicly to GitHub for the first time!** Launch the desktop web studio at `http://127.0.0.1:8000` with **`launch-web.bat`** (or `python main.py web`) and upgrade cleanly anytime with **`update.bat`**.
 
-### <img src="docs/assets/icons/search.svg" width="20" align="top"> Structured Search & Bilingual Tagging
-- **ASMR.ONE Query Composer** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `-$...$` exclusion filters visually or paste raw ASMR.ONE queries cleanly.
-- **Search Recipes & English Tag Normalization** — Curated starter recipes, custom saved recipes, 110+ curated JA/ZH-to-EN tag normalizations, and a browsable **Circles (`$circle:`)** index powered by `GET /api/circles`.
-- **SQLite Library Filters & Heard Tracking** — Server-side `status` (`unheard`, `in_progress`, `heard`) and `favorites_only` filtering, exact per-work resume memory, cover lightbox previews, and clickable tag jump-links.
+Read **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the complete release breakdown and ASMR.ONE query cheat sheet.
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Companion Extension Bridge & Auto-Updater
-- **Translate Web Bridge** — One-click JA/ZH page translation and batch **Translate CJK** tag fallback via the companion Chrome extension ([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).
-- **One-Click Windows Auto-Updater** — Run **`update.bat`** (or `python main.py update`) to pull the latest GitHub release or git tag safely while snapshotting `config.json` and `history.db` into `.update_backup\`.
-- **Windows Proactor & API Hardening** — Silences benign `WinError 10054` disconnect tracebacks, validates mirror hosts against SSRF, and runs full-stack Python + React CI on GitHub.
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> Full-Stack Web Dashboard Highlights
+- **Discover, Library & Inspector UI** — Browse ASMR.ONE online mirrors with high-resolution Cover Lightbox previews, **Heard / Played** tracking, multi-folder queue selection, SQLite `Unheard / In Progress / Heard` filtering, **Continue Listening** resume strip, synced `.lrc`/`.vtt`/`.srt` lyrics, and **Last Used** variant-folder memory.
+- **ASMR.ONE Query Composer & Bilingual Tags** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `-$...$` exclusion filters visually, apply curated **Search Recipes**, browse **Circles (`$circle:`)**, and translate 110+ curated JA/ZH-to-EN tags automatically.
+
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Extension Bridge & One-Click Auto-Updater
+- **Translate Web Chrome Bridge** — Configure providers, toggle CJK-only filtering, and translate full pages or individual works directly from the Web UI ([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).
+- **One-Click Windows Auto-Updater** — Run **`update.bat`** (or `python main.py update`) to pull the newest GitHub release or git tag safely while snapshotting `config.json` and `history.db` into `.update_backup\`.
+- **Cross-Platform Hardening & CI** — Silences Windows `WinError 10054` disconnect tracebacks, validates mirror hosts against SSRF, and passes all Ubuntu + Windows Python `3.10`–`3.12` and React/TypeScript checks in CI.
 
 ---
 
