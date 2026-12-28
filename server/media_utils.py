@@ -52,6 +52,20 @@ def _is_within_root(root: Path, target: Path) -> bool:
     return target == root or root in target.parents
 
 
+def _safe_is_dir(path: Path) -> bool:
+    try:
+        return path.is_dir()
+    except OSError:
+        return False
+
+
+def _safe_is_file(path: Path) -> bool:
+    try:
+        return path.is_file()
+    except OSError:
+        return False
+
+
 def resolve_safe_work_path(work_root: Path, rel_path: str) -> Path:
     """Resolve rel_path strictly inside work_root, raising BadRequestError or ForbiddenError on escape."""
     if not isinstance(rel_path, str) or not rel_path.strip() or "\x00" in rel_path:
@@ -92,20 +106,24 @@ def find_companion_lyrics(audio_path: Path, work_root: Path) -> Optional[Path]:
         Path(f"{audio_path}.srt"),
     ]
     for cand in candidates:
-        if cand.is_file() and _is_within_root(root, cand.resolve()):
+        if _safe_is_file(cand) and _is_within_root(root, cand.resolve()):
             return cand
 
     parent = audio_path.parent
-    if parent.is_dir() and _is_within_root(root, parent.resolve()):
+    if _safe_is_dir(parent) and _is_within_root(root, parent.resolve()):
+        try:
+            parent_entries = list(parent.iterdir())
+        except OSError:
+            parent_entries = []
         audio_siblings = [
-            p for p in parent.iterdir()
-            if p.is_file() and p.suffix.lower() in AUDIO_EXTS
+            p for p in parent_entries
+            if _safe_is_file(p) and p.suffix.lower() in AUDIO_EXTS
         ]
         # Only fall back to an arbitrary single lyrics file in the folder when there is only 1 audio track in that folder
         if len(audio_siblings) <= 1:
             for pattern in ("*.lrc", "*.vtt", "*.srt"):
                 matches = sorted(
-                    (p for p in parent.glob(pattern) if p.is_file()),
+                    (p for p in parent.glob(pattern) if _safe_is_file(p)),
                     key=lambda p: natural_sort_key(p.name),
                 )
                 for match in matches:
@@ -198,18 +216,6 @@ def build_local_file_tree(work_root: Path) -> Tuple[List[Dict[str, Any]], Dict[s
     }
     root = work_root.resolve()
     visited_dirs = {root}
-
-    def _safe_is_dir(path: Path) -> bool:
-        try:
-            return path.is_dir()
-        except OSError:
-            return False
-
-    def _safe_is_file(path: Path) -> bool:
-        try:
-            return path.is_file()
-        except OSError:
-            return False
 
     def _walk(current_dir: Path) -> List[Dict[str, Any]]:
         try:
