@@ -1,29 +1,73 @@
-name: Create Release Archive
+name: Build & Publish GitHub Release
 
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag to build (e.g. v2.0.0)"
+        required: false
+
+permissions:
+  contents: write
 
 jobs:
-  build-release:
-    name: Package and Publish Release
+  package-and-release:
+    name: Package Web Bundle & Publish Release
     runs-on: ubuntu-latest
-    permissions:
-      contents: write
 
     steps:
       - name: Checkout repository
         uses: actions/checkout@v4
 
-      - name: Create release zip archive
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Build production Web UI (web/dist)
+        working-directory: web
         run: |
-          zip -r asmr-one-downloader-${{ github.ref_name }}.zip . -x "*.git*" "*.pyc" "*.db" "*.log" "Downloads/*" "venv/*"
+          npm ci
+          npm run lint
+          npm test
+          npm run build
+
+      - name: Stage release archive (with pre-built web/dist)
+        env:
+          TAG_NAME: ${{ inputs.tag || github.ref_name }}
+        run: |
+          mkdir -p /tmp/release_pkg
+          rsync -a \
+            --exclude='.git' \
+            --exclude='.github' \
+            --exclude='venv' \
+            --exclude='.venv' \
+            --exclude='web/node_modules' \
+            --exclude='web/.vite' \
+            --exclude='__pycache__' \
+            --exclude='*.pyc' \
+            --exclude='*.db' \
+            --exclude='*.db-*' \
+            --exclude='*.log' \
+            --exclude='config.json' \
+            --exclude='Downloads' \
+            --exclude='.update_backup' \
+            --exclude='.superpowers' \
+            --exclude='.worktrees' \
+            ./ /tmp/release_pkg/
+          (cd /tmp/release_pkg && zip -r "${GITHUB_WORKSPACE}/asmr-one-downloader-${TAG_NAME}.zip" .)
 
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           files: asmr-one-downloader-${{ github.ref_name }}.zip
           generate_release_notes: true
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          body_path: WHATS_NEW_V2.0.md

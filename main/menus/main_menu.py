@@ -25,6 +25,7 @@ from main.menus.system import show_statistics_dashboard, system_utilities_loop
 from main.menus.library import library_tools_loop
 from main.menus.transcoder import transcoder_menu_loop
 from main.menus.player import media_player_loop
+from main.aria2_engine import Aria2Engine
 
 def menu_loop(ctx: AppContext, run_job_callback: Callable[[str], Awaitable[Optional[int]]]) -> None:
     """Main application menu loop."""
@@ -303,9 +304,15 @@ def menu_loop(ctx: AppContext, run_job_callback: Callable[[str], Awaitable[Optio
             audio_langs = ", ".join(getattr(ctx.config, 'audio_language_priority', ['ja-jp', 'en-us', 'zh-cn']))
             tag_langs = ", ".join(getattr(ctx.config, 'tag_language_priority', ['ja-jp', 'en-us', 'zh-cn']))
             throttle_status = f"Enabled ({getattr(ctx.config, 'throttle_active_hours', '09:00-18:00')} @ {getattr(ctx.config, 'throttle_limit_mbps', 2.0)} MB/s)" if getattr(ctx.config, 'throttle_enabled', False) else "Disabled"
+            aria2_enabled = getattr(ctx.config, 'use_aria2', True)
+            if aria2_enabled:
+                aria2_status = "Enabled" if Aria2Engine.is_available() else "Enabled (aria2c not installed - using native)"
+            else:
+                aria2_status = "Disabled (native engine forced)"
             settings_info = f"""
 Directory: {ctx.config.output_dir}
 Concurrent Downloads: {ctx.config.max_concurrent}
+Aria2 Acceleration: {aria2_status}
 Bandwidth Limit: {ctx.config.bandwidth_limit_mbps if ctx.config.bandwidth_limit_mbps > 0 else 'Unlimited'} MB/s
 Auto Throttling Schedule: {throttle_status}
 Segmented Downloads (>50MB): {getattr(ctx.config, 'segmented_download_chunks', 4)} chunks for >{getattr(ctx.config, 'segmented_download_threshold_mb', 50)} MB
@@ -345,6 +352,9 @@ Timeout: {ctx.config.timeout}s
 
                 if Confirm.ask(f"Toggle .M3U Playlist generation (currently: {getattr(ctx.config, 'create_playlist', True)})?"):
                     ctx.config.create_playlist = not getattr(ctx.config, 'create_playlist', True)
+
+                if Confirm.ask(f"Toggle Aria2 download acceleration (currently: {'Enabled' if getattr(ctx.config, 'use_aria2', True) else 'Disabled'})?"):
+                    ctx.config.use_aria2 = not getattr(ctx.config, 'use_aria2', True)
 
                 if Confirm.ask("Edit Audio Language Priority?"):
                     console.print(f"Current Priority: {audio_langs}")

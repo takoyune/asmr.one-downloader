@@ -1,0 +1,388 @@
+import { useMemo } from "react";
+import {
+  Buildings,
+  Check,
+  CircleNotch,
+  MagnifyingGlass,
+  MicrophoneStage,
+  Minus,
+  Translate,
+  X,
+} from "@phosphor-icons/react";
+import type { CatalogCircleItem, CatalogTagItem, CatalogVaItem } from "@/lib/api";
+import type { ActiveFacetChip, FacetKind, FacetPolarity } from "@/lib/asmrQuery";
+
+export type TagBoxCategory = "all" | "ear" | "healing" | "roleplay" | "local" | "va" | "circle";
+
+export const TAG_BOX_CATEGORIES: ReadonlyArray<{ id: TagBoxCategory; label: string }> = [
+  { id: "all", label: "All Tags" },
+  { id: "ear", label: "Ear & ASMR" },
+  { id: "healing", label: "Sleep & Healing" },
+  { id: "roleplay", label: "Roleplay" },
+  { id: "local", label: "Library Tags" },
+  { id: "va", label: "Voice Actors" },
+  { id: "circle", label: "Circles" },
+];
+
+function formatCompactCount(n: number): string {
+  if (n >= 1000) {
+    const k = n / 1000;
+    return `${k >= 10 ? k.toFixed(0) : k.toFixed(1)}k`;
+  }
+  return String(n);
+}
+
+interface DiscoverFacetBoxProps {
+  category: TagBoxCategory;
+  onCategoryChange: (cat: TagBoxCategory) => void;
+  filterText: string;
+  onFilterTextChange: (value: string) => void;
+  catalogTags: CatalogTagItem[];
+  catalogVas: CatalogVaItem[];
+  catalogCircles: CatalogCircleItem[];
+  cachedTagTranslations: Record<string, string>;
+  activeChipMap: Map<string, ActiveFacetChip>;
+  isLoading: boolean;
+  shouldReduceMotion: boolean;
+  untranslatedCjkCount: number;
+  isTranslatingCjk: boolean;
+  extensionReady: boolean;
+  onTranslateCjkTags: () => void;
+  onToggleFacet: (
+    kind: FacetKind,
+    name: string,
+    polarity?: FacetPolarity,
+    label?: string,
+  ) => void;
+  onClose: () => void;
+}
+
+export function DiscoverFacetBox({
+  category,
+  onCategoryChange,
+  filterText,
+  onFilterTextChange,
+  catalogTags,
+  catalogVas,
+  catalogCircles,
+  cachedTagTranslations,
+  activeChipMap,
+  isLoading,
+  shouldReduceMotion,
+  untranslatedCjkCount,
+  isTranslatingCjk,
+  extensionReady,
+  onTranslateCjkTags,
+  onToggleFacet,
+  onClose,
+}: DiscoverFacetBoxProps) {
+  const filteredBoxTags = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    return catalogTags.filter((item) => {
+      if (category !== "all" && category !== "va" && category !== "circle") {
+        if ((item.category || "all") !== category) return false;
+      }
+      if (!q) return true;
+      const cachedEn = cachedTagTranslations[item.name] || "";
+      return (
+        item.name.toLowerCase().includes(q) ||
+        (item.en && item.en.toLowerCase().includes(q)) ||
+        cachedEn.toLowerCase().includes(q)
+      );
+    });
+  }, [catalogTags, cachedTagTranslations, category, filterText]);
+
+  const filteredBoxVas = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    if (!q) return catalogVas.slice(0, 200);
+    return catalogVas.filter((v) => v.name.toLowerCase().includes(q)).slice(0, 200);
+  }, [catalogVas, filterText]);
+
+  const filteredBoxCircles = useMemo(() => {
+    const q = filterText.trim().toLowerCase();
+    if (!q) return catalogCircles.slice(0, 200);
+    return catalogCircles.filter((c) => c.name.toLowerCase().includes(q)).slice(0, 200);
+  }, [catalogCircles, filterText]);
+
+  const footerCountLabel =
+    category === "va"
+      ? `${filteredBoxVas.length} CVs shown`
+      : category === "circle"
+        ? `${filteredBoxCircles.length} circles shown`
+        : `${filteredBoxTags.length} tags shown`;
+
+  return (
+    <div className="rounded-lg border border-[var(--border)] bg-[var(--surface)] overflow-hidden">
+      {/* Top Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-b border-[var(--border)] bg-[var(--bg)]/50">
+        <div className="flex items-center gap-1 flex-wrap">
+          {TAG_BOX_CATEGORIES.map((cat) => {
+            const active = category === cat.id;
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => onCategoryChange(cat.id)}
+                className={`px-2.5 py-1 rounded text-xs font-medium transition-colors cursor-pointer ${
+                  active
+                    ? "bg-[var(--accent)] text-[var(--bg)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]"
+                }`}
+              >
+                {cat.label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="flex items-center gap-2">
+          {untranslatedCjkCount > 0 && category !== "va" && category !== "circle" && (
+            <button
+              type="button"
+              onClick={onTranslateCjkTags}
+              disabled={isTranslatingCjk}
+              title={
+                extensionReady
+                  ? "Translate remaining Japanese & Chinese tags using Translate Web"
+                  : "Connect Translate Web extension in Settings to translate remaining CJK tags"
+              }
+              className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)]/60 transition-colors cursor-pointer disabled:opacity-60"
+            >
+              {isTranslatingCjk ? (
+                <CircleNotch
+                  size={12}
+                  className={shouldReduceMotion ? "" : "animate-spin"}
+                />
+              ) : (
+                <Translate size={12} />
+              )}
+              <span className="tabular-nums">Translate CJK ({untranslatedCjkCount})</span>
+            </button>
+          )}
+
+          <div className="relative w-48 sm:w-56">
+            <MagnifyingGlass
+              size={13}
+              className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+            />
+            <input
+              type="text"
+              value={filterText}
+              onChange={(e) => onFilterTextChange(e.target.value)}
+              placeholder={
+                category === "va"
+                  ? "Filter voice actors"
+                  : category === "circle"
+                    ? "Filter circles"
+                    : "Filter tags"
+              }
+              aria-label="Filter items inside catalog box"
+              className="w-full h-7 pl-7 pr-6 rounded border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text)] outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            />
+            {filterText && (
+              <button
+                type="button"
+                onClick={() => onFilterTextChange("")}
+                aria-label="Clear filter"
+                className="absolute right-1.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X size={12} />
+              </button>
+            )}
+          </div>
+
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close catalog box"
+            className="p-1 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+          >
+            <X size={13} />
+          </button>
+        </div>
+      </div>
+
+      {/* Scrollable Grid */}
+      <div className="max-h-64 overflow-y-auto p-3">
+        {isLoading ? (
+          <div className="py-8 text-center text-xs text-[var(--text-muted)] font-mono">
+            Loading catalog facets...
+          </div>
+        ) : category === "va" || category === "circle" ? (
+          (() => {
+            const kind: FacetKind = category === "va" ? "va" : "circle";
+            const rows = category === "va" ? filteredBoxVas : filteredBoxCircles;
+            if (rows.length === 0) {
+              return (
+                <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+                  No {category === "va" ? "voice actors" : "circles"} match &ldquo;{filterText}&rdquo;.
+                </div>
+              );
+            }
+            return (
+              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+                {rows.map((entry) => {
+                  const chip = activeChipMap.get(`${kind}:${entry.name}`);
+                  const isInc = chip?.polarity === "include";
+                  const isExc = chip?.polarity === "exclude";
+                  const Icon = kind === "va" ? MicrophoneStage : Buildings;
+                  return (
+                    <div
+                      key={`${kind}-${entry.id}-${entry.name}`}
+                      className={`group flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                        isInc
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                          : isExc
+                            ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)]"
+                            : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--text)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg)]"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => onToggleFacet(kind, entry.name, "include")}
+                        title={`Include ${entry.name}`}
+                        className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        <Icon
+                          size={13}
+                          className={`shrink-0 ${
+                            isInc ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
+                          }`}
+                        />
+                        <span className="font-medium truncate">{entry.name}</span>
+                      </button>
+
+                      <div className="flex items-center gap-1 shrink-0 ml-1.5">
+                        {entry.count > 1 && (
+                          <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                            {formatCompactCount(entry.count)}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={() => onToggleFacet(kind, entry.name, "exclude")}
+                          title={
+                            isExc
+                              ? `Remove exclusion for ${entry.name}`
+                              : `Exclude ${entry.name} (-$${kind}:${entry.name}$)`
+                          }
+                          aria-label={`Exclude ${entry.name}`}
+                          className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
+                            isExc
+                              ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
+                              : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error)]/15 hover:text-[var(--error)]"
+                          }`}
+                        >
+                          <Minus size={11} weight="bold" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            );
+          })()
+        ) : filteredBoxTags.length === 0 ? (
+          <div className="py-6 text-center text-xs text-[var(--text-muted)]">
+            No tags match &ldquo;{filterText}&rdquo;.
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-2">
+            {filteredBoxTags.map((tag) => {
+              const chip = activeChipMap.get(`tag:${tag.name}`);
+              const isInc = chip?.polarity === "include";
+              const isExc = chip?.polarity === "exclude";
+              const resolvedEn = (tag.en || cachedTagTranslations[tag.name] || "").trim();
+              const primaryLabel = resolvedEn || tag.name;
+              const subLabel =
+                resolvedEn && resolvedEn.toLowerCase() !== tag.name.toLowerCase()
+                  ? tag.name
+                  : null;
+              const subLang = subLabel && /[\u3040-\u30FF]/.test(subLabel) ? "ja" : "zh-Hans";
+              return (
+                <div
+                  key={`tag-${tag.id}-${tag.name}`}
+                  className={`group flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                    isInc
+                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                      : isExc
+                        ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)]"
+                        : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--text)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg)]"
+                  }`}
+                >
+                  <button
+                    type="button"
+                    onClick={() =>
+                      onToggleFacet("tag", tag.name, "include", resolvedEn || undefined)
+                    }
+                    title={
+                      isInc
+                        ? `Remove ${primaryLabel}`
+                        : `Include ${primaryLabel} ($tagw:${tag.name}$)`
+                    }
+                    className="flex flex-col min-w-0 flex-1 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      {isInc ? (
+                        <Check size={12} weight="bold" className="text-[var(--accent)] shrink-0" />
+                      ) : isExc ? (
+                        <Minus size={12} weight="bold" className="text-[var(--error)] shrink-0" />
+                      ) : null}
+                      <span
+                        className={`font-medium truncate ${isExc ? "line-through opacity-80" : ""}`}
+                      >
+                        {primaryLabel}
+                      </span>
+                    </div>
+                    {subLabel ? (
+                      <span
+                        lang={subLang}
+                        style={{ lineBreak: "strict" }}
+                        className="text-[11px] text-[var(--text-muted)] truncate leading-tight mt-0.5"
+                      >
+                        {subLabel}
+                      </span>
+                    ) : null}
+                  </button>
+
+                  <div className="flex items-center gap-1 shrink-0 ml-1.5">
+                    {tag.count > 1 && (
+                      <span className="font-mono text-[11px] tabular-nums text-[var(--text-muted)]">
+                        {formatCompactCount(tag.count)}
+                      </span>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onToggleFacet("tag", tag.name, "exclude", resolvedEn || undefined)
+                      }
+                      title={
+                        isExc
+                          ? `Remove exclusion for ${primaryLabel}`
+                          : `Exclude ${primaryLabel} (-$tagw:${tag.name}$)`
+                      }
+                      aria-label={`Exclude ${primaryLabel}`}
+                      className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
+                        isExc
+                          ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
+                          : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error)]/15 hover:text-[var(--error)]"
+                      }`}
+                    >
+                      <Minus size={11} weight="bold" />
+                    </button>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        )}
+      </div>
+
+      {/* Box Footer */}
+      <div className="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--bg)]/40 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
+        <span>Click to include · − to exclude</span>
+        <span className="tabular-nums">{footerCountLabel}</span>
+      </div>
+    </div>
+  );
+}

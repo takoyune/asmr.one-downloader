@@ -52,3 +52,45 @@ def test_config_migration_new_keys():
             with open(tmp_config_file, "r", encoding="utf-8") as f:
                 saved_data = json.load(f)
             assert "segmented_download_chunks" in saved_data
+
+def test_aria2_config_defaults():
+    cfg = ConfigManager()
+    assert cfg.use_aria2 is True
+    assert cfg.aria2_connections == 16
+    assert cfg.aria2_split == 16
+    assert cfg.aria2_min_split_size == "1M"
+
+def test_aria2_config_custom_values():
+    schema = ConfigSchema(
+        use_aria2=False,
+        aria2_connections=8,
+        aria2_split=8,
+        aria2_min_split_size="5M"
+    )
+    cfg = ConfigManager(schema)
+    assert cfg.use_aria2 is False
+    assert cfg.aria2_connections == 8
+    assert cfg.aria2_split == 8
+    assert cfg.aria2_min_split_size == "5M"
+
+
+def test_translation_config_defaults_and_custom_values():
+    default_cfg = ConfigManager()
+    assert default_cfg.translate_target_lang == "en"
+    assert default_cfg.translate_cjk_only is True
+    assert default_cfg.translate_fields == ["title", "circle", "tracks"]
+    assert default_cfg.translate_auto_page is False
+
+    schema = ConfigSchema(
+        translate_target_lang="zh-TW",
+        translate_cjk_only=False,
+        translate_fields=["title", "tags", "cv"],
+        translate_auto_page=True,
+    )
+    custom_cfg = ConfigManager(schema)
+    assert custom_cfg.translate_target_lang == "zh-TW"
+    assert custom_cfg.translate_cjk_only is False
+    assert custom_cfg.translate_fields == ["title", "tags", "cv"]
+    assert custom_cfg.translate_auto_page is True
+
+

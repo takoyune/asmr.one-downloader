@@ -83,34 +83,45 @@ def get_mainframe(
     app_instance.auto_all = all_auto
     app_instance.dry_run = dry_run
     
+    config_dirty = False
     if output:
         app_instance.config.output_dir = output
+        config_dirty = True
         
     if proxy:
         app_instance.config.proxy = proxy
+        config_dirty = True
 
     if no_playlist:
         app_instance.config.create_playlist = False
+        config_dirty = True
         
     if segmented_threshold is not None:
         app_instance.config.segmented_download_threshold_mb = segmented_threshold
+        config_dirty = True
 
     if segmented_chunks is not None:
         app_instance.config.segmented_download_chunks = segmented_chunks
+        config_dirty = True
 
     if auto_extract:
         app_instance.config.auto_extract_archives = True
+        config_dirty = True
     elif no_auto_extract:
         app_instance.config.auto_extract_archives = False
+        config_dirty = True
 
     if throttle_schedule:
         app_instance.config.throttle_enabled = True
         app_instance.config.throttle_active_hours = throttle_schedule
+        config_dirty = True
 
     if throttle_limit is not None:
         app_instance.config.throttle_limit_mbps = throttle_limit
+        config_dirty = True
 
-    app_instance.config.save()
+    if config_dirty:
+        app_instance.config.save()
     
     if getattr(app_instance.config, 'dns', None) == "auto":
         fastest_dns = asyncio.run(NetworkDiagnostics.scan_best_dns(app_instance.config.proxy))
@@ -152,7 +163,12 @@ def main_callback(
 
     if check_code:
         import verify
-        verify.main()
+        saved_argv = sys.argv[:]
+        try:
+            sys.argv = [sys.argv[0]]
+            verify.main()
+        finally:
+            sys.argv = saved_argv
         raise typer.Exit()
 
     if ctx.invoked_subcommand is None:
@@ -197,9 +213,12 @@ def download_cmd(
     batch: Optional[Path] = typer.Option(None, "-b", "--batch", help="Path to a text file containing work codes"),
     all_auto: bool = typer.Option(False, "-a", "--all", help="Download all files automatically"),
     dry_run: bool = typer.Option(False, "--dry-run", help="Show what would be downloaded without actually downloading"),
+    aria2: Optional[bool] = typer.Option(None, "--aria2/--no-aria2", help="Force enable or disable aria2 download acceleration"),
 ):
     """Download specific ASMR works or a batch from a file."""
     app_instance = get_mainframe(all_auto=all_auto, dry_run=dry_run)
+    if aria2 is not None:
+        app_instance.config.use_aria2 = aria2
     codes = []
     if rj_codes:
         codes.extend(rj_codes)
@@ -249,15 +268,18 @@ def search_cmd(
 ):
     """Search ASMR.ONE online for works."""
     app_instance = get_mainframe()
+    tokens: List[str] = []
+    if tag:
+        tokens.extend(t if t.startswith("$") else f"$tagw:{t}$" for t in tag.split())
+    if va:
+        tokens.append(va if va.startswith("$") else f"$va:{va}$")
+    if circle:
+        tokens.append(circle if circle.startswith("$") else f"$circle:{circle}$")
     if keyword:
-        app_instance.search_online_works(keyword)
-    elif tag:
-        formatted_tokens = [t if t.startswith("$") else f"$tagw:{t}$" for t in tag.split()]
-        app_instance.search_online_works(" ".join(formatted_tokens))
-    elif va:
-        app_instance.search_online_works(f"$va:{va}")
-    elif circle:
-        app_instance.search_online_works(f"$circle:{circle}")
+        tokens.append(keyword.strip())
+    combined = " ".join(t for t in tokens if t).strip()
+    if combined:
+        app_instance.search_online_works(combined)
     else:
         console.print("[red]Please provide a search term.[/red]")
 
@@ -345,10 +367,13 @@ def list_cmd(rj_codes: List[str] = typer.Argument(..., help="RJ codes to list tr
         kernel = NetworkKernel(app_instance.config)
         try:
             meta_raw = await kernel.fetch(f"/api/workInfo/{work_code}")
-            track_lookup_id = get_track_lookup_id(meta_raw, work_code) if meta_raw else work_code
+            if not meta_raw:
+                console.print(f"[red]Work {work_code} not found on server.[/red]")
+                return
+            track_lookup_id = get_track_lookup_id(meta_raw, work_code)
             tracks_raw = await kernel.fetch(f"/api/tracks/{track_lookup_id}?v=2")
-            if not meta_raw or not tracks_raw:
-                console.print(f"[red]Failed to fetch info for {work_code}[/red]")
+            if not tracks_raw:
+                console.print(f"[red]Failed to fetch tracks for {work_code}[/red]")
                 return
             
             orc = Orchestrator(kernel, app_instance.config, app_instance.db)
@@ -369,6 +394,12 @@ def list_cmd(rj_codes: List[str] = typer.Argument(..., help="RJ codes to list tr
             )
             root = orc.get_save_path(meta)
             hierarchy = orc.parse_hierarchy(tracks_raw, root, root)
+            from main.ui.art import render_cover_art
+            local_cover = root / "cover.jpg"
+            if local_cover.is_file():
+                art = render_cover_art(local_cover, max_width=32, max_height=16)
+                if art:
+                    console.print(art)
             app_instance.print_hierarchy(meta, hierarchy)
         finally:
             await kernel.shutdown()
@@ -377,6 +408,86 @@ def list_cmd(rj_codes: List[str] = typer.Argument(..., help="RJ codes to list tr
         work_code = normalize_work_code(code)
         if work_code:
             asyncio.run(list_rj(work_code))
+
+@app.command("web")
+def web_cmd(
+    port_arg: Optional[int] = typer.Argument(None, help="Optional port to bind the web server (e.g. 8750)"),
+    host: str = typer.Option("127.0.0.1", "--host", help="Host interface to bind the web server"),
+    port: Optional[int] = typer.Option(None, "-p", "--port", help="Port to bind the web server (default: 8000)"),
+    no_open: bool = typer.Option(False, "--no-open", help="Do not open the web UI in a browser automatically"),
+):
+    """Launch the local web dashboard and API server."""
+    resolved_port = port if port is not None else (port_arg if port_arg is not None else 8000)
+    if not (1 <= resolved_port <= 65535):
+        console.print(f"[red]Invalid port {resolved_port}. Must be between 1 and 65535.[/red]")
+        raise typer.Exit(code=2)
+
+    try:
+        import fastapi  # noqa: F401
+        import uvicorn
+    except ImportError:
+        console.print("[red]Web server dependencies (fastapi, uvicorn) are not installed.[/red]")
+        console.print("[yellow]Install them with: pip install -r requirements-optional.txt[/yellow]")
+        raise typer.Exit(code=1)
+
+    import threading
+    import webbrowser
+
+    open_host = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
+    url = f"http://{open_host}:{resolved_port}"
+    timer = None
+    if not no_open:
+        timer = threading.Timer(1.0, lambda: webbrowser.open(url))
+        timer.daemon = True
+        timer.start()
+
+    console.print(f"[green]Starting ASMR.ONE web server at {url}[/green]")
+    try:
+        uvicorn.run("server.main_server:app", host=host, port=resolved_port, log_level="info")
+    finally:
+        if timer is not None:
+            timer.cancel()
+
+
+@app.command("update")
+def update_cmd(
+    check: bool = typer.Option(False, "--check", help="Check GitHub for a newer release without applying changes"),
+    yes: bool = typer.Option(False, "-y", "--yes", help="Install available release without a confirmation prompt"),
+    force: bool = typer.Option(False, "--force", help="Re-apply the latest published release even when versions match"),
+):
+    """Check for or install the latest published GitHub release."""
+    from main.updater import GitHubUpdater
+
+    updater = GitHubUpdater()
+    console.print(f"[cyan]Checking GitHub releases for {GITHUB_REPO} (current: {APP_VERSION})...[/cyan]")
+    has_update, latest_tag, release_notes, zip_url = updater.check_for_updates()
+
+    if not zip_url:
+        console.print(
+            f"[yellow]No published GitHub release could be fetched for {GITHUB_REPO}. "
+            f"Check your internet connection or use `git pull` on cloned installs.[/yellow]"
+        )
+        raise typer.Exit(code=1)
+
+    if not has_update and not force:
+        console.print(f"[green]Already running the latest published release ({latest_tag}).[/green]")
+        return
+
+    status_label = f"New release available: {latest_tag}" if has_update else f"Re-applying release: {latest_tag}"
+    console.print(Panel(release_notes.strip()[:1200] or "No release notes provided.", title=status_label, border_style="cyan"))
+
+    if check:
+        console.print("[dim]Check-only mode enabled; no files were modified.[/dim]")
+        return
+
+    if not yes and not Confirm.ask(f"Download and apply {latest_tag} now?", default=True):
+        console.print("[yellow]Update cancelled.[/yellow]")
+        return
+
+    ok = updater.perform_self_update(zip_url)
+    if not ok:
+        raise typer.Exit(code=1)
+
 
 def main():
     try:

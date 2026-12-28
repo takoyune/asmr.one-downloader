@@ -7,7 +7,7 @@ from rich.prompt import Prompt, Confirm
 
 from main.constants import console, normalize_work_code, get_circle_name, get_localized_tag_name
 from main.context import AppContext
-from main.network import NetworkKernel
+from main.network import NetworkKernel, build_asmr_search_request
 from main.menus.player import media_player_loop
 from main.menus.queue import process_queue
 
@@ -44,25 +44,35 @@ def search_online_works(
 
     async def do_search():
         kernel = NetworkKernel(ctx.config)
-        params: dict = {
-            "keyword": keyword,
-            "page": str(page),
-            "subtitle": "0",
-            "order": f"{sort}:{order}",
-        }
-        if subtitled_only:
-            params["hasSubtitle"] = "1"
-        if work_type:
-            params["type"] = work_type
-        if max_price > 0:
-            params["LowPrice"] = str(min_price)
-            params["HighPrice"] = str(max_price)
-            
+        endpoint, params = build_asmr_search_request(
+            keyword=keyword,
+            page=page,
+            sort=sort,
+            order=order,
+            subtitled=subtitled_only,
+            min_price=min_price,
+        )
+
         try:
-            res = await kernel.fetch("/api/works", params=params)
+            res = await kernel.fetch(endpoint, params=params)
             if not res or 'works' not in res or not res['works']:
                 return [], 0
-            return res['works'], res.get('totalCount', len(res['works']))
+            raw_works = list(res['works'])
+            if max_price > 0:
+                raw_works = [w for w in raw_works if (w.get('price') or 0) <= max_price]
+            if work_type in ("0", "2"):
+                want_video = work_type == "2"
+                filtered_works = []
+                for w in raw_works:
+                    attrs = str(w.get('work_attributes') or '').lower()
+                    title_str = str(w.get('title') or '').lower()
+                    is_video = any(tok in attrs or tok in title_str for tok in ('動画', 'アニメ', 'mp4', 'video'))
+                    if is_video == want_video:
+                        filtered_works.append(w)
+                raw_works = filtered_works
+            pagination = res.get('pagination') if isinstance(res.get('pagination'), dict) else {}
+            total_count = int(pagination.get('totalCount') or res.get('totalCount') or len(raw_works))
+            return raw_works, total_count
         finally:
             await kernel.shutdown()
         
@@ -89,7 +99,7 @@ def search_online_works(
     table.add_column("Rating", justify="right")
 
     work_map = {}
-    for idx, item in enumerate(works[:15], 1):
+    for idx, item in enumerate(works[:20], 1):
         code = str(item.get('source_id') or item.get('id') or '').upper()
         if not code.startswith(('RJ', 'VJ', 'BJ')):
             code = f"RJ{code}"
@@ -150,6 +160,12 @@ def search_online_works(
         console.print("  " + "   ".join(nav_opts) + "   [B] Back")
         nav = Prompt.ask("Navigate", default="b").strip().lower()
         if nav == "n" and page < total_pages:
-            search_online_works(ctx, run_job_callback, keyword, page + 1, sort, order)
+            search_online_works(
+                ctx, run_job_callback, keyword, page + 1, sort, order,
+                min_price, max_price, subtitled_only, work_type
+            )
         elif nav == "p" and page > 1:
-            search_online_works(ctx, run_job_callback, keyword, page - 1, sort, order)
+            search_online_works(
+                ctx, run_job_callback, keyword, page - 1, sort, order,
+                min_price, max_price, subtitled_only, work_type
+            )

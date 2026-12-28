@@ -34,39 +34,28 @@ class ConfigSchema(BaseModel):
     normalize_loudness: bool = Field(default=True)
     target_lufs: float = Field(default=-16.0)
     delete_original_after_transcode: bool = Field(default=False)
+    use_aria2: bool = Field(default=True)
+    aria2_connections: int = Field(default=16, ge=1, le=64)
+    aria2_split: int = Field(default=16, ge=1, le=64)
+    aria2_min_split_size: str = Field(default="1M")
+    translate_target_lang: str = Field(default="en")
+    translate_cjk_only: bool = Field(default=True)
+    translate_fields: List[str] = Field(default_factory=lambda: ["title", "circle", "tracks"])
+    translate_auto_page: bool = Field(default=False)
 
 class ConfigManager:
     """Manages application configuration."""
-    def __init__(self, data: ConfigSchema = None):
+    def __init__(self, data: Optional[ConfigSchema] = None):
         if data is None:
             data = ConfigSchema()
-        self.output_dir = Path(data.output_dir)
-        self.max_concurrent = data.max_concurrent
-        self.proxy = data.proxy
-        self.mirror = data.mirror
-        self.tag_audio = data.tag_audio
-        self.sort_files = data.sort_files
-        self.dir_template = data.dir_template
-        self.timeout = data.timeout
-        self.dns = data.dns
-        self.bandwidth_limit_mbps = data.bandwidth_limit_mbps
-        self.create_playlist = getattr(data, 'create_playlist', True)
-        self.audio_language_priority = getattr(data, 'audio_language_priority', ["ja-jp", "en-us", "zh-cn"])
-        self.tag_language_priority = getattr(data, 'tag_language_priority', ["ja-jp", "en-us", "zh-cn"])
-        self.format_priority = data.format_priority
-        self.last_update_check = data.last_update_check
-        self.segmented_download_threshold_mb = getattr(data, 'segmented_download_threshold_mb', 50)
-        self.segmented_download_chunks = getattr(data, 'segmented_download_chunks', 4)
-        self.auto_extract_archives = getattr(data, 'auto_extract_archives', True)
-        self.throttle_enabled = getattr(data, 'throttle_enabled', False)
-        self.throttle_active_hours = getattr(data, 'throttle_active_hours', "09:00-18:00")
-        self.throttle_limit_mbps = getattr(data, 'throttle_limit_mbps', 2.0)
-        self.auto_transcode_enabled = getattr(data, 'auto_transcode_enabled', False)
-        self.transcode_format = getattr(data, 'transcode_format', "mp3")
-        self.transcode_bitrate = getattr(data, 'transcode_bitrate', "320k")
-        self.normalize_loudness = getattr(data, 'normalize_loudness', True)
-        self.target_lufs = getattr(data, 'target_lufs', -16.0)
-        self.delete_original_after_transcode = getattr(data, 'delete_original_after_transcode', False)
+        for key in ConfigSchema.model_fields:
+            val = getattr(data, key)
+            if key == "output_dir":
+                setattr(self, key, Path(val))
+            elif isinstance(val, list):
+                setattr(self, key, list(val))
+            else:
+                setattr(self, key, val)
 
     @classmethod
     def load(cls) -> 'ConfigManager':
@@ -75,7 +64,7 @@ class ConfigManager:
             try:
                 with open(CONFIG_FILE, 'r', encoding='utf-8') as f:
                     raw_data = json.load(f)
-                
+
                 schema = ConfigSchema(**raw_data)
                 instance = cls(schema)
                 # Only re-save if the file is missing new schema keys (migration)
@@ -84,20 +73,22 @@ class ConfigManager:
                 if not current_keys.issubset(loaded_keys):
                     instance.save()
                 return instance
-                    
+
             except ValidationError as e:
                 logging.error("Configuration validation failed!")
                 for err in e.errors():
                     logging.error(f"  Field '{err['loc'][0]}': {err['msg']}")
-                logging.warning("Falling back to default configuration due to invalid config.json.")
+                logging.warning("Falling back to default configuration without overwriting invalid config.json.")
+                return cls()
             except (json.JSONDecodeError, KeyError, ValueError, IOError) as e:
-                logging.warning(f"Config load error: {e}, using defaults")
-        
+                logging.warning(f"Config load error: {e}, using defaults without overwriting config.json")
+                return cls()
+
         instance = cls()
         instance.save()
         return instance
 
-    def save(self) -> None:
+    def save(self, raise_on_error: bool = False) -> None:
         """Save configuration to file."""
         # Bug 1 Fix: derive keys from schema so we don't accidentally drop new fields
         data = {}
@@ -107,7 +98,11 @@ class ConfigManager:
                 val = str(val)
             data[key] = val
         try:
-            with open(CONFIG_FILE, 'w', encoding='utf-8') as f:
+            tmp_file = CONFIG_FILE.with_suffix(".json.tmp")
+            with open(tmp_file, 'w', encoding='utf-8') as f:
                 json.dump(data, f, indent=4, ensure_ascii=False)
+            tmp_file.replace(CONFIG_FILE)
         except IOError as e:
             logging.error(f"Failed to save config: {e}")
+            if raise_on_error:
+                raise

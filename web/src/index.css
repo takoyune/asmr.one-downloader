@@ -1,0 +1,112 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --font-sans: "Manrope", "Geist Variable", sans-serif;
+    --font-display: "Geist Variable", "Manrope", sans-serif;
+    --font-mono: "JetBrains Mono", monospace;
+
+    --bg: #F6F5F1;
+    --surface: #FFFFFF;
+    --border: #E4E1D8;
+    --text: #1C1A17;
+    --text-muted: #5C5954;
+    --accent: #9A5710;
+    --accent-cool: #1F6E68;
+    --success: #286E34;
+    --error: #A83825;
+
+    /* Shadcn compatibility mappings (Light mode) */
+    --background: 48 20% 95%; /* F6F5F1 */
+    --foreground: 36 10% 10%; /* 1C1A17 */
+    --card: 0 0% 100%; /* FFFFFF */
+    --card-foreground: 36 10% 10%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 36 10% 10%;
+    --primary: 31 81% 33%; /* 9A5710 */
+    --primary-foreground: 0 0% 100%;
+    --secondary: 175 56% 28%; /* 1F6E68 */
+    --secondary-foreground: 0 0% 100%;
+    --muted: 40 10% 90%;
+    --muted-foreground: 36 5% 35%; /* 5C5954 */
+    --accent-bg: 40 10% 90%;
+    --accent-foreground: 36 10% 10%;
+    --destructive: 9 64% 40%; /* A83825 */
+    --destructive-foreground: 0 0% 100%;
+    --border-color: 45 15% 87%; /* E4E1D8 */
+    --input: 45 15% 87%;
+    --ring: 31 81% 33%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    --bg: #14171C;
+    --surface: #1C2028;
+    --border: #2A2F38;
+    --text: #E8E6E1;
+    --text-muted: #9499A3;
+    --accent: #E8A33D;
+    --accent-cool: #4FB8B0;
+    --success: #5FAE6B;
+    --error: #E06C54;
+
+    /* Shadcn compatibility mappings (Dark mode) */
+    --background: 217 17% 9%; /* 14171C */
+    --foreground: 43 14% 90%; /* E8E6E1 */
+    --card: 220 18% 13%; /* 1C2028 */
+    --card-foreground: 43 14% 90%;
+    --popover: 220 18% 13%;
+    --popover-foreground: 43 14% 90%;
+    --primary: 36 80% 57%; /* E8A33D */
+    --primary-foreground: 217 17% 9%;
+    --secondary: 175 44% 52%; /* 4FB8B0 */
+    --secondary-foreground: 217 17% 9%;
+    --muted: 220 18% 13%;
+    --muted-foreground: 222 6% 57%; /* 8B8F98 */
+    --accent-bg: 220 18% 13%;
+    --accent-foreground: 43 14% 90%;
+    --destructive: 9 53% 51%; /* C4573F */
+    --destructive-foreground: 43 14% 90%;
+    --border-color: 219 14% 19%; /* 2A2F38 */
+    --input: 219 14% 19%;
+    --ring: 36 80% 57%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+  body {
+    font-family: var(--font-sans);
+    @apply bg-[var(--bg)] text-[var(--text)] font-sans antialiased selection:bg-[var(--accent)] selection:text-[var(--bg)];
+  }
+  code, pre, .font-mono {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@layer utilities {
+  .text-data {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+  .font-display {
+    font-family: var(--font-display);
+  }
+  .bg-surface {
+    @apply bg-[var(--surface)];
+  }
+  .border-hairline {
+    @apply border border-[var(--border)];
+  }
+  .text-muted {
+    @apply text-[var(--text-muted)];
+  }
+  .interactive-hover {
+    @apply transition-colors duration-150 hover:bg-[var(--surface)] cursor-pointer;
+  }
+}

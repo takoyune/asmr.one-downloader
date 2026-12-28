@@ -1,4 +1,5 @@
 from __future__ import annotations
+import re
 import time
 import asyncio
 import logging
@@ -32,7 +33,8 @@ def get_source_code(meta_raw: dict, fallback: str) -> str:
 
 def get_track_lookup_id(meta_raw: dict, fallback: str) -> str:
     """Tracks are keyed by ASMR.ONE's internal numeric work id."""
-    return str(meta_raw.get('id') or fallback)
+    numeric_fallback = re.sub(r'^(RJ|VJ|BJ)', '', str(fallback).strip().upper())
+    return str(meta_raw.get('id') or numeric_fallback)
 
 
 class Mainframe:
@@ -196,7 +198,7 @@ class Mainframe:
                 saved_targets = [t for t in all_tracks if str(t.save_path.relative_to(root_path).as_posix()) in saved_paths]
                 
                 if saved_targets:
-                    if len(self.db.queue_get_pending()) > 1 or getattr(self, 'auto_all', False):
+                    if (len(self.db.queue_get_pending()) + len(self.db.queue_get_active())) > 1 or getattr(self, 'auto_all', False):
                         targets = saved_targets
                     else:
                         self.clear()
@@ -209,7 +211,7 @@ class Mainframe:
                 pass
 
         if not targets:
-            if len(self.db.queue_get_pending()) > 1 or self.auto_all:
+            if (len(self.db.queue_get_pending()) + len(self.db.queue_get_active())) > 1 or self.auto_all:
                 targets = flatten(hierarchy)
             else:
                 self.clear()
@@ -346,7 +348,8 @@ class Mainframe:
                 return 0
                 
         final_size = sum(get_final_size(t) for t in targets)
-        self.db.register(meta, final_size, root_path)
+        if self.orc.stats.success > 0 or self.orc.stats.skipped > 0 or self.orc.stats.failed == 0:
+            self.db.register(meta, final_size, root_path)
         playlist_path = self.orc.generate_m3u_playlist(root_path, meta)
         try:
             if selection_file.exists():
@@ -389,7 +392,8 @@ class Mainframe:
                 fail_tab.add_row(str(i), filename[:60], reason[:80])
             console.print(fail_tab)
         
-        Prompt.ask("[dim]Press Enter to continue...[/dim]", default="")
+        if not getattr(self, "auto_all", False) and not self.db.queue_get_pending():
+            Prompt.ask("[dim]Press Enter to continue...[/dim]", default="")
 
     def search_online_works(
         self,

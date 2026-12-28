@@ -1,15 +1,30 @@
+import asyncio
 from pathlib import Path
 from rich.prompt import Prompt, Confirm
 from rich.panel import Panel
 
 from main.constants import console
 from main.context import AppContext
+from main.network import NetworkKernel
 from main.ui.common import clear, draw_header
 
 def library_tools_loop(ctx: AppContext) -> None:
     """Interactive UI for Category 3 Library Management Tools."""
     from main.library import LibraryManager
-    lib_mgr = LibraryManager(ctx.db, ctx.kernel)
+    created_kernel = ctx.kernel is None
+    kernel = ctx.kernel or NetworkKernel(ctx.config)
+    lib_mgr = LibraryManager(ctx.db, kernel)
+    try:
+        _library_tools_menu(ctx, lib_mgr)
+    finally:
+        if created_kernel and kernel.session and not kernel.session.closed:
+            try:
+                asyncio.run(kernel.shutdown())
+            except Exception:
+                pass
+
+
+def _library_tools_menu(ctx: AppContext, lib_mgr) -> None:
     
     while True:
         clear()
@@ -19,9 +34,10 @@ def library_tools_loop(ctx: AppContext) -> None:
         console.print("  [bold cyan]\\[2][/bold cyan] Library Health Auditor (Check missing files, duplicates, empty folders)")
         console.print("  [bold cyan]\\[3][/bold cyan] Generate Dynamic Smart Playlist (.m3u)")
         console.print("  [bold cyan]\\[4][/bold cyan] Local Storage Auto-Import (Scan directory for RJ folders)")
+        console.print("  [bold cyan]\\[5][/bold cyan] Check for Lossless / Quality Upgrades (Find FLAC/WAV for existing MP3)")
         console.print("  [bold red]\\[X][/bold red] Return to Main Menu\n")
         
-        sub = Prompt.ask("Select", choices=["1", "2", "3", "4", "x", "X"], show_choices=False).lower()
+        sub = Prompt.ask("Select", choices=["1", "2", "3", "4", "5", "x", "X"], show_choices=False).lower()
         
         if sub == "x":
             break
@@ -83,4 +99,38 @@ def library_tools_loop(ctx: AppContext) -> None:
                 console.print(f"\n[green]Import Finished![/green] Imported: {stats['imported']} | Skipped: {stats['skipped']} | Failed: {stats['failed']}")
             else:
                 console.print("[red]Invalid directory path.[/red]")
+            Prompt.ask("\n[dim]Press Enter to return...[/dim]", default="")
+            
+        elif sub == "5":
+            console.print("\n[yellow]Scanning local library for lossless/higher-quality upgrades on ASMR.ONE...[/yellow]")
+            from rich.table import Table
+            
+            def upgrade_cb(curr, tot, code):
+                console.print(f"Checking [{curr}/{tot}]: {code}...", end="\r")
+                
+            upgrades = lib_mgr.check_quality_upgrades(progress_callback=upgrade_cb)
+            console.print(" " * 60, end="\r")  # clear progress line
+            
+            if not upgrades:
+                console.print("\n[green]All works in your library are already in highest quality or have no lossless versions available![/green]")
+            else:
+                table = Table(show_header=True, header_style="bold cyan", title=f"Available Upgrades ({len(upgrades)} works)")
+                table.add_column("RJ Code", style="bold yellow", width=12)
+                table.add_column("Title", style="white")
+                table.add_column("Current", style="dim", justify="center")
+                table.add_column("Available Lossless", style="bold green", justify="center")
+                
+                for u in upgrades:
+                    table.add_row(
+                        u["rj_id"],
+                        u["title"][:50],
+                        ", ".join(u["current_formats"]),
+                        ", ".join(u["available_lossless"]).upper()
+                    )
+                console.print(table)
+                
+                if Confirm.ask("\nAdd these works to download queue to upgrade?"):
+                    for u in upgrades:
+                        ctx.db.queue_add(u["rj_id"])
+                    console.print(f"[green]Added {len(upgrades)} works to the download queue![/green]")
             Prompt.ask("\n[dim]Press Enter to return...[/dim]", default="")

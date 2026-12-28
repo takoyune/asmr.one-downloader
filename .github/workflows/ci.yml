@@ -8,7 +8,7 @@ on:
 
 jobs:
   test-and-lint:
-    name: Build & Syntax Verification
+    name: Backend Verification (${{ matrix.os }} · Python ${{ matrix.python-version }})
     runs-on: ${{ matrix.os }}
     strategy:
       matrix:
@@ -37,12 +37,49 @@ jobs:
 
       - name: Verify Python compilation
         run: |
-          python -m compileall main.py main/
+          python -m compileall main.py main/ server/
 
       - name: Automated Integrity Test Suite
+        env:
+          CI: "true"
         run: |
           python verify.py
+
+      - name: Pytest Unit Tests
+        run: |
+          python -m pytest tests/ -v --tb=short
 
       - name: Version check
         run: |
           python main.py --version
+
+  frontend-verify:
+    name: Frontend Lint, Test & Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: 'npm'
+          cache-dependency-path: web/package-lock.json
+
+      - name: Install frontend dependencies
+        working-directory: web
+        run: npm ci
+
+      - name: Run oxlint
+        working-directory: web
+        run: npm run lint
+
+      - name: Run Vitest suite
+        working-directory: web
+        run: npm test
+
+      - name: TypeScript & Vite production build
+        working-directory: web
+        run: npm run build

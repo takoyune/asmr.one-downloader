@@ -63,7 +63,19 @@ class TestRunner:
 
     def _get_all_project_py_files(self) -> list[Path]:
         """Dynamically find all Python files in the project, ignoring virtual environments and build directories."""
-        ignored_dirs = {"venv", ".venv", "env", ".git", "node_modules", "build", "dist", ".pytest_cache", "__pycache__"}
+        ignored_dirs = {
+            "venv",
+            ".venv",
+            "env",
+            ".git",
+            "node_modules",
+            "build",
+            "dist",
+            ".pytest_cache",
+            "__pycache__",
+            ".worktrees",
+            ".superpowers",
+        }
         py_files = []
         for root, dirs, files in os.walk(PROJECT_ROOT):
             dirs[:] = [d for d in dirs if d not in ignored_dirs]
@@ -140,14 +152,9 @@ class TestRunner:
         category = "Database Vault (SQLite)"
         try:
             from main.db import LibraryVault
-            import sqlite3
             
             # Create isolated test DB connection in memory
-            conn = sqlite3.connect(":memory:")
-            conn.row_factory = sqlite3.Row
-            vault = LibraryVault()
-            vault.conn = conn
-            vault._init_schema()
+            vault = LibraryVault(":memory:")
 
             # Test search history CRUD
             vault.search_history_add("test query")
@@ -238,15 +245,10 @@ class TestRunner:
         """Test 6: Verify LibraryManager health audit, playlist generation, and auto-import."""
         category = "Library Management Tools"
         try:
-            import sqlite3
             from main.db import LibraryVault
             from main.library import LibraryManager
             
-            conn = sqlite3.connect(":memory:")
-            conn.row_factory = sqlite3.Row
-            vault = LibraryVault()
-            vault.conn = conn
-            vault._init_schema()
+            vault = LibraryVault(":memory:")
             
             lib_mgr = LibraryManager(vault, None)
             
@@ -371,10 +373,11 @@ class TestRunner:
         # 1. Network & API Mirrors
         try:
             console.print("[bold cyan][1/5] Testing Network & API Mirror Connectivity...[/bold cyan]")
+            from main.config import ConfigManager
             from main.network import NetworkDiagnostics
             import asyncio
-            diag = NetworkDiagnostics()
-            best_mirror = asyncio.run(diag.find_fastest_mirror())
+            cfg = ConfigManager.load()
+            best_mirror = asyncio.run(NetworkDiagnostics.test_mirrors(cfg.proxy, getattr(cfg, "dns", None)))
             console.print(f"  -> Best Mirror Selected: [bold green]{best_mirror}[/bold green]")
             ok = Confirm.ask("Does the API mirror selection look reachable and correct?", default=True)
             self.add_result(category, "Interactive Network & Mirror Check", ok, f"Mirror: {best_mirror}")
@@ -414,13 +417,8 @@ class TestRunner:
         try:
             console.print("\n[bold cyan][3/5] Testing Interactive SQLite Database Operations...[/bold cyan]")
             from main.db import LibraryVault
-            import sqlite3
 
-            conn = sqlite3.connect(":memory:")
-            conn.row_factory = sqlite3.Row
-            vault = LibraryVault()
-            vault.conn = conn
-            vault._init_schema()
+            vault = LibraryVault(":memory:")
 
             vault.work_add_or_update("RJ123456", "Human Test Work", "Test Circle", "/path/to/work", 1024)
             work = vault.get_work("RJ123456")
@@ -478,7 +476,7 @@ class TestRunner:
         from main.constants import normalize_work_code
 
         code = normalize_work_code(rj_code)
-        config = ConfigManager()
+        config = ConfigManager.load()
         kernel = NetworkKernel(config)
 
         async def _test_real_work():
@@ -503,13 +501,8 @@ class TestRunner:
                     self.add_result(category, f"Stream URL Format ({code})", True, f"Track: {first_stream.get('title', '')[:30]}")
 
                 # 3. Test Database Vault Storage with Real Work Data
-                import sqlite3
                 from main.db import LibraryVault
-                conn = sqlite3.connect(":memory:")
-                conn.row_factory = sqlite3.Row
-                vault = LibraryVault()
-                vault.conn = conn
-                vault._init_schema()
+                vault = LibraryVault(":memory:")
 
                 from pathlib import Path
                 vault.register(
@@ -559,8 +552,15 @@ class TestRunner:
         """Test 10: Verify Rapidfuzz fuzzy search integration in database."""
         category = "Database Vault (SQLite)"
         try:
+            import sqlite3
             from main.db import LibraryVault
-            vault = LibraryVault()
+            conn = sqlite3.connect(":memory:")
+            conn.row_factory = sqlite3.Row
+            vault = LibraryVault.__new__(LibraryVault)
+            vault.conn = conn
+            vault._summary_cache_time = 0.0
+            vault._summary_cache = (0, 0)
+            vault._init_schema()
             
             # Add some dummy data to test fuzzy search
             vault.work_add_or_update("RJTEST1", "Asmr Magic Sounds", "Magic Circle", "/fake/path", 100)

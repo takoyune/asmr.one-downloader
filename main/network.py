@@ -3,10 +3,11 @@ import re
 import time
 import json
 import urllib.request
+from urllib.parse import quote
 import random
 import asyncio
 import logging
-from typing import Optional, Tuple, List
+from typing import Optional, Tuple, List, Dict
 import aiohttp
 from aiohttp import ClientTimeout
 import yarl
@@ -14,6 +15,36 @@ import yarl
 from main.constants import USER_AGENTS, HOSTNAME_MIRRORS, console
 from main.config import ConfigManager
 from main.models import WorkMetadata
+
+_ASMR_ORDER_ALIASES = {
+    "release_date": "release",
+}
+
+
+def build_asmr_search_request(
+    keyword: str = "",
+    page: int = 1,
+    sort: str = "dl_count",
+    order: str = "desc",
+    subtitled: bool = False,
+    min_price: int = 0,
+) -> Tuple[str, Dict[str, str]]:
+    """Build valid ASMR.ONE `/api/works` or `/api/search/{query}` endpoint and query params."""
+    query = keyword.strip()
+    if min_price > 0 and "$price:" not in query.lower():
+        price_token = f"$price:{int(min_price)}$"
+        query = f"{query} {price_token}".strip()
+
+    endpoint = f"/api/search/{quote(query, safe='')}" if query else "/api/works"
+    mapped_order = _ASMR_ORDER_ALIASES.get(sort, sort or "dl_count")
+    sort_dir = "asc" if str(order).lower() == "asc" else "desc"
+    params: Dict[str, str] = {
+        "page": str(max(1, int(page))),
+        "subtitle": "1" if subtitled else "0",
+        "order": mapped_order,
+        "sort": sort_dir,
+    }
+    return endpoint, params
 
 def _create_connector(proxy: Optional[str] = None, dns: Optional[str] = None) -> Optional[aiohttp.TCPConnector]:
     """Builds an aiohttp TCPConnector configuring SOCKS proxies and custom DNS servers, with safe fallbacks."""
@@ -81,41 +112,59 @@ class NetworkKernel:
             await self.session.close()
 
     async def fetch(self, endpoint: str, params: dict = None) -> Optional[dict]:
-        """Fetch JSON data from API endpoint."""
+        """Fetch JSON data from API endpoint with dynamic mirror failover."""
         await self.boot()
         
-        url = f"{self.config.mirror}{endpoint}"
+        # Candidate mirrors for dynamic failover
+        candidate_mirrors = [self.config.mirror] + [m for m in HOSTNAME_MIRRORS if m != self.config.mirror]
         proxy = self.config.proxy if self.config.proxy and not self.config.proxy.startswith("socks") else None
-
-        for attempt in range(3):
-            try:
-                async with self.session.get(url, params=params, proxy=proxy) as resp:
-                    if resp.status == 429:  # Rate limit
-                        await asyncio.sleep(2 ** (attempt + 2))
-                        continue
-                    if resp.status == 404:
-                        return None
-                    resp.raise_for_status()
-                    data = await resp.json()
+        
+        last_error = None
+        for mirror_idx, current_mirror in enumerate(candidate_mirrors):
+            url = f"{current_mirror}{endpoint}"
+            for attempt in range(2 if mirror_idx > 0 else 3):
+                try:
+                    async with self.session.get(url, params=params, proxy=proxy) as resp:
+                        if resp.status == 429:  # Rate limit
+                            await asyncio.sleep(2 ** (attempt + 2))
+                            continue
+                        if resp.status == 404:
+                            return None
+                        if 400 <= resp.status < 500:
+                            logging.warning(f"API returned HTTP {resp.status} for {url}; skipping mirror retries.")
+                            return None
+                        if resp.status >= 500:
+                            logging.warning(f"Mirror {current_mirror} returned HTTP {resp.status}. Trying next mirror.")
+                            break
+                        resp.raise_for_status()
+                        data = await resp.json()
+                        
+                        if current_mirror != self.config.mirror:
+                            logging.info(f"Dynamically switched active mirror to {current_mirror}")
+                            self.config.mirror = current_mirror
+                            
+                        # Throttle AFTER success — does not block concurrent in-flight requests
+                        async with self._rate_limit_lock:
+                            elapsed = time.time() - self._last_req
+                            if elapsed < 0.3:
+                                await asyncio.sleep(0.3 - elapsed)
+                            self._last_req = time.time()
+                        return data
+                except (aiohttp.ClientError, asyncio.TimeoutError) as e:
+                    last_error = e
+                    logging.warning(f"API request failed on attempt {attempt + 1} for {url}: {e}")
+                    await asyncio.sleep(1)
+                except Exception as e:
+                    logging.exception(f"Unexpected error during fetch for {url}")
+                    return None
                     
-                    # Throttle AFTER success — does not block concurrent in-flight requests
-                    async with self._rate_limit_lock:
-                        elapsed = time.time() - self._last_req
-                        if elapsed < 0.3:
-                            await asyncio.sleep(0.3 - elapsed)
-                        self._last_req = time.time()
-                    return data
-            except (aiohttp.ClientError, asyncio.TimeoutError) as e:
-                logging.warning(f"API request failed on attempt {attempt + 1}/3 for {url}: {e}")
-                if attempt == 2:
-                    logging.exception(f"API request finally failed for {url}")
-                await asyncio.sleep(1)
-            except Exception as e:
-                logging.exception(f"Unexpected error during fetch for {url}")
-                return None
+        if last_error:
+            logging.error(f"All candidate mirrors failed for {endpoint}: {last_error}")
+        return None
+
     async def fetch_work_info_async(self, work_code: str) -> Optional[WorkMetadata]:
         """Fetch WorkMetadata for a work code from ASMR.ONE."""
-        lookup_id = re.sub(r'^(?:RJ|VJ)0*', '', work_code, flags=re.IGNORECASE)
+        lookup_id = re.sub(r'^(?:RJ|VJ|BJ)0*', '', work_code, flags=re.IGNORECASE)
         meta_raw = await self.fetch(f"/api/workInfo/{lookup_id}")
         if not meta_raw:
             return None
@@ -133,24 +182,49 @@ class NetworkKernel:
             cover_url=meta_raw.get('mainCoverUrl', '')
         )
 
+    def _run_sync(self, coro_factory):
+        """Run an async network coroutine synchronously, cleaning up ephemeral sessions."""
+        async def _runner():
+            try:
+                return await coro_factory()
+            finally:
+                await self.shutdown()
+
+        try:
+            asyncio.get_running_loop()
+            import concurrent.futures
+            with concurrent.futures.ThreadPoolExecutor() as pool:
+                return pool.submit(lambda: asyncio.run(_runner())).result()
+        except RuntimeError:
+            return asyncio.run(_runner())
+
     def fetch_work_info(self, work_code: str) -> Optional[WorkMetadata]:
         """Sync wrapper for fetch_work_info_async."""
         try:
-            loop = asyncio.get_event_loop()
-            if loop.is_running():
-                # If running inside active loop, schedule or create task
-                import concurrent.futures
-                with concurrent.futures.ThreadPoolExecutor() as pool:
-                    return pool.submit(lambda: asyncio.run(self.fetch_work_info_async(work_code))).result()
-            else:
-                return asyncio.run(self.fetch_work_info_async(work_code))
+            return self._run_sync(lambda: self.fetch_work_info_async(work_code))
         except Exception as e:
             logging.error(f"fetch_work_info failed for {work_code}: {e}")
             return None
 
+    async def fetch_tracks_raw_async(self, work_code: str) -> Optional[List[dict]]:
+        """Fetch raw track hierarchy list for a work code."""
+        lookup_id = re.sub(r'^(?:RJ|VJ|BJ)0*', '', work_code, flags=re.IGNORECASE)
+        meta_raw = await self.fetch(f"/api/workInfo/{lookup_id}")
+        track_id = str((meta_raw or {}).get('id') or lookup_id)
+        data = await self.fetch(f"/api/tracks/{track_id}?v=2")
+        return data if isinstance(data, list) else None
+
+    def fetch_tracks_raw(self, work_code: str) -> Optional[List[dict]]:
+        """Sync wrapper for fetch_tracks_raw_async."""
+        try:
+            return self._run_sync(lambda: self.fetch_tracks_raw_async(work_code))
+        except Exception as e:
+            logging.error(f"fetch_tracks_raw failed for {work_code}: {e}")
+            return None
+
     async def fetch_online_audio_preview(self, work_code: str) -> List[dict]:
         """Fetch online work track hierarchy and extract audio stream dicts."""
-        lookup_id = re.sub(r'^(?:RJ|VJ)0*', '', work_code, flags=re.IGNORECASE)
+        lookup_id = re.sub(r'^(?:RJ|VJ|BJ)0*', '', work_code, flags=re.IGNORECASE)
         meta_raw = await self.fetch(f"/api/workInfo/{lookup_id}")
         if not meta_raw:
             return []
@@ -179,7 +253,7 @@ class NetworkKernel:
             extract_nodes(tracks_raw)
         return audio_streams
 
-    async def stream(self, url, headers: dict = None) -> aiohttp.ClientResponse:
+    async def stream(self, url, headers: dict = None, allow_redirects: bool = True) -> aiohttp.ClientResponse:
         """Stream a file download."""
         await self.boot()
         proxy = self.config.proxy if self.config.proxy and not self.config.proxy.startswith("socks") else None
@@ -196,7 +270,12 @@ class NetworkKernel:
         api_hosts = {yarl.URL(m).host for m in HOSTNAME_MIRRORS}
         if cdn_url.host not in api_hosts:
             try:
-                resp = await self.session.get(cdn_url, headers=headers, proxy=proxy)
+                resp = await self.session.get(
+                    cdn_url,
+                    headers=headers,
+                    proxy=proxy,
+                    allow_redirects=allow_redirects,
+                )
                 return resp
             except Exception as e:
                 logging.error(f"CDN stream failed for {url_str}: {e}")
@@ -212,7 +291,12 @@ class NetworkKernel:
                 current_url = current_url.with_port(mirror_url.port)
                 
             try:
-                resp = await self.session.get(current_url, headers=headers, proxy=proxy)
+                resp = await self.session.get(
+                    current_url,
+                    headers=headers,
+                    proxy=proxy,
+                    allow_redirects=allow_redirects,
+                )
                 if resp.status in (500, 502, 503, 504):
                     resp.close()
                     continue

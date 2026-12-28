@@ -56,23 +56,31 @@ class FFmpegEngine:
         fmt = target_format.lower().lstrip(".")
         if fmt == "mp3":
             cmd.extend(["-c:a", "libmp3lame", "-b:a", bitrate])
-        elif fmt == "aac":
+        elif fmt in ("aac", "m4a"):
             cmd.extend(["-c:a", "aac", "-b:a", bitrate])
+        elif fmt == "ogg":
+            cmd.extend(["-c:a", "libvorbis", "-b:a", bitrate])
+        elif fmt == "opus":
+            cmd.extend(["-c:a", "libopus", "-b:a", bitrate])
         elif fmt == "flac":
             cmd.extend(["-c:a", "flac"])
         elif fmt == "wav":
             cmd.extend(["-c:a", "pcm_s16le"])
+        elif normalize:
+            # Cannot combine -af loudnorm with -c:a copy; re-encode using libmp3lame or aac fallback
+            cmd.extend(["-c:a", "aac", "-b:a", bitrate])
         else:
             cmd.extend(["-c:a", "copy"])
 
-        cmd.append(str(output_file.resolve()))
+        cmd.extend(["-map_metadata", "0", str(output_file.resolve())])
 
         try:
             res = subprocess.run(
                 cmd,
                 stdout=subprocess.PIPE,
                 stderr=subprocess.PIPE,
-                check=False
+                check=False,
+                timeout=600,
             )
             return res.returncode == 0 and output_file.exists() and output_file.stat().st_size > 0
         except Exception as e:

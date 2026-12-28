@@ -4,3 +4,11 @@ mutagen
 pillow
 aiodns
 aiohttp_socks
+fastapi
+uvicorn[standard]
+
+# External CLI Tools:
+# aria2 (aria2c): High-speed multi-connection download engine
+#   Windows: winget install aria2.aria2  OR  choco install aria2  OR  scoop install aria2
+#   macOS:   brew install aria2
+#   Linux:   sudo apt install aria2  OR  sudo pacman -S aria2

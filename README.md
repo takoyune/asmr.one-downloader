@@ -1,8 +1,8 @@
 <div align="center">
   <h1>🎙️ ASMR.ONE Downloader</h1>
-  <p><strong>An asynchronous, terminal-based downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bandwidth-throttled, and fully scriptable.</strong></p>
+  <p><strong>A full-stack Web Workstation &amp; asynchronous Terminal Downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bilingual-tagged, and auto-updatable.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-1.5.06082026-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.0-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-requirements)
@@ -34,7 +34,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview](#-preview) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New](#-whats-new-in-v1401082036-media-ecosystem--audio-processing-upgrade) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Updates](#-previous-major-updates) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview](#-preview) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New](#-whats-new-in-v200) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Updates](#-previous-major-updates) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> Features](#-features) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> Requirements](#-requirements) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> Installation](#-installation) |
 | [<img src="docs/assets/icons/play.svg" width="20" align="top"> Running the App](#️-running-the-app) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> Interactive Menu](#️-usage--interactive-menu) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI Flags](#-usage--cli-flags) |
 | [<img src="docs/assets/icons/settings.svg" width="20" align="top"> Configuration](#️-configuration) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> Data & Files](#️-data--files) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> Project Structure](#-project-structure) |
@@ -45,7 +45,32 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New in v1.5.06082026 (The TUI & System Overhaul)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> What's New in v2.0.0
+
+**v2.0.0** elevates the Web Workstation, structured ASMR.ONE search ecosystem, translation workflow, and GitHub auto-updating into a cohesive release. See **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the full deep-dive and ASMR.ONE query cheat sheet.
+
+### <img src="docs/assets/icons/search.svg" width="20" align="top"> Structured Search & Bilingual Tagging
+- **ASMR.ONE Query Composer** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `-$...$` exclusion filters visually or paste raw ASMR.ONE queries cleanly.
+- **Search Recipes & English Tag Normalization** — Curated starter recipes, custom saved recipes, 110+ curated JA/ZH-to-EN tag normalizations, and a browsable **Circles (`$circle:`)** index powered by `GET /api/circles`.
+- **SQLite Library Filters & Heard Tracking** — Server-side `status` (`unheard`, `in_progress`, `heard`) and `favorites_only` filtering, exact per-work resume memory, cover lightbox previews, and clickable tag jump-links.
+
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Companion Extension Bridge & Auto-Updater
+- **Translate Web Bridge** — One-click JA/ZH page translation and batch **Translate CJK** tag fallback via the companion Chrome extension ([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).
+- **One-Click Windows Auto-Updater** — Run **`update.bat`** (or `python main.py update`) to pull the latest GitHub release or git tag safely while snapshotting `config.json` and `history.db` into `.update_backup\`.
+- **Windows Proactor & API Hardening** — Silences benign `WinError 10054` disconnect tracebacks, validates mirror hosts against SSRF, and runs full-stack Python + React CI on GitHub.
+
+---
+
+## <img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Major Updates
+
+<details>
+<summary><strong>v1.6.x (Web Workstation UI Foundation)</strong></summary>
+
+Introduced the FastAPI + React/Tailwind Web Workstation (`python main.py web`), visual Discover & Library views, browser audio player with LRC lyrics drawer, live download queue WebSocket updates, and batch tools (`WHATS_NEW_V1.6.md`).
+</details>
+
+<details>
+<summary><strong>v1.5.06082026 (The TUI & System Overhaul)</strong></summary>
 
 This major release replaces legacy command-line menus with beautiful, responsive, full-screen Terminal User Interfaces (TUIs) powered by `Textual`, and upgrades the core system architecture.
 
@@ -59,10 +84,7 @@ This major release replaces legacy command-line menus with beautiful, responsive
 - **Fuzzy Search Integration** — Added `rapidfuzz` for typo-tolerant local database queries.
 - **Enterprise Logging** — Migrated background logging to `Loguru` for robust stack traces in `singularity.log`.
 - **Fair Bandwidth Shaping** — Concurrent active streams now mathematically divide the global bandwidth limit evenly among themselves, preventing uneven download speeds.
-
----
-
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> Previous Major Updates
+</details>
 
 <details>
 <summary><strong>v1.4.01082036 (Media Ecosystem & Audio Processing Upgrade)</strong></summary>
@@ -213,6 +235,7 @@ For optional features (like extraction, player, or documentation), run `pip inst
 | `rarfile` | `.rar` Archive Auto-Extraction | *Optional* |
 | `rapidfuzz` | Typo-tolerant local database queries | *Optional* |
 | `ffmpeg` | **System Tool**: Audio loudness normalization & transcoding | *Optional* |
+| `aria2c` | **System Tool**: High-speed multi-connection segmented download acceleration | *Optional* |
 
 </details>
 
@@ -260,17 +283,68 @@ pip install -r requirements.txt
 pip install -r requirements-optional.txt
 ```
 
-### Step 3 — Verify the install
+### (Optional) Install Aria2 Acceleration Engine
+
+The downloader features automatic integration with **Aria2** (`aria2c`) for high-speed multi-connection segmented downloads. If installed and present in your system `PATH`, the downloader automatically detects and uses it without any extra flags.
+
+- **Windows**:
+  ```powershell
+  winget install aria2.aria2
+  # Or via Chocolatey:
+  choco install aria2
+  # Or via Scoop:
+  scoop install aria2
+  ```
+- **macOS** (Homebrew):
+  ```bash
+  brew install aria2
+  ```
+- **Linux (Debian / Ubuntu / Mint)**:
+  ```bash
+  sudo apt install aria2
+  ```
+- **Linux (Arch Linux / Manjaro)**:
+  ```bash
+  sudo pacman -S aria2
+  ```
+- **Linux (Fedora / RHEL)**:
+  ```bash
+  sudo dnf install aria2
+  ```
+
+> **Note**: If `aria2c` is not installed, the downloader smoothly and automatically falls back to its built-in native async stream engine (`aiohttp`). You can also toggle Aria2 on/off anytime via the interactive **Settings** menu (`[6] Settings`), in `config.json` (`"use_aria2": true/false`), or per-run using the `--aria2` / `--no-aria2` CLI flags.
+
+### Step 3 — Verify & Upgrade
 
 ```bash
 python main.py --version
 ```
 
+> **Configuration:** Copy `config.example.json` to `config.json` if you want to customize settings before the first launch — otherwise the app auto-creates `config.json` cleanly on startup (`config.json` and `history.db` are gitignored so your personal setup stays private).
+
+#### Updating to the Latest Published Version
+
+- **Windows (one-click updater):** Double-click **`update.bat`** (or run `update.bat --yes` in PowerShell/CMD). It backs up `config.json` and `history.db` to `.update_backup\`, automatically fetches the latest published GitHub tag/branch (for `git clone` installs) or downloads the latest release ZIP (for archive installs), refreshes Python dependencies, and checks `main.py --version`.
+- **Cross-platform CLI:**
+  ```bash
+  python main.py update --check   # Check GitHub Releases without applying changes
+  python main.py update --yes     # Download and apply the newest published release
+  ```
+
 ---
 
 ## <img src="docs/assets/icons/play.svg" width="20" align="top"> Running the App
 
-### Windows
+### Web Workstation (Recommended)
+
+- **Windows:** Double-click **`launch-web.bat`**
+- **CLI (All platforms):**
+  ```bash
+  python main.py web
+  ```
+  > If you cloned via `git` instead of downloading a GitHub Release ZIP, run `cd web && npm ci && npm run build` once so FastAPI serves the compiled frontend (`web/dist/`).
+
+### Windows (CLI / TUI)
 
 ```powershell
 ./asmr              # Open interactive menu
@@ -539,16 +613,23 @@ The application maintains several stateful files in its root directory. Before a
 ```
 asmr.one-downloader/
 │
-├── main.py                    # Main CLI entry point
+├── main.py                    # Main CLI & Web entry point
+├── server/                    # FastAPI Web Workstation backend & routes
+├── web/                       # React + TypeScript + Tailwind frontend
+├── docs/                      # Architecture notes & extension bridge docs
 ├── asmr                       # Linux/macOS script launcher
 ├── asmr.bat                   # Windows CMD launcher
 ├── asmr.ps1                   # Windows PowerShell launcher
+├── launch-web.bat             # Windows Web Workstation launcher
 ├── setup.bat                  # Dependency installer script
+├── update.bat                 # Windows automatic GitHub updater script
 ├── verify.py                  # System integrity test suite
+├── config.example.json        # Clean default config template
 ├── requirements.txt           # Python package requirements
-├── config.json                # User settings configuration
-├── history.db                 # SQLite database & queue
-├── singularity.log            # Application runtime log
+├── WHATS_NEW_V2.0.md          # v2.0.0 release notes & syntax guide
+├── config.json                # Local user settings (gitignored)
+├── history.db                 # Local SQLite database & queue (gitignored)
+├── singularity.log            # Application runtime log (gitignored)
 │
 └── main/
     ├── app.py                 # UI & interactive menus
@@ -593,6 +674,11 @@ If the startup mirror test fails, your connection is being blocked. Use **Cloudf
 3. Turn on the connection and restart the downloader.
 
 Or set the `proxy` field in `config.json` (e.g. `"http://user:pass@ip:port"`).
+
+### Aria2 Download Acceleration (`aria2c`)
+- **System aria2c detected automatically**: The downloader checks if `aria2c` is available in your system `PATH`. If detected and enabled, it is automatically used for multi-connection downloads.
+- **Graceful Fallback**: If `aria2c` is not found or fails on any network error, the downloader automatically falls back to native `aiohttp` streams without interrupting your download queue.
+- **To enable/disable**: Toggle it in `[6] Settings`, set `"use_aria2": false` in `config.json`, or use CLI flags `--aria2` / `--no-aria2`.
 
 ### FFmpeg Engine & Loudness Normalization Issues
 - **System FFmpeg required**: EBU R128 loudness normalization and audio transcoding require `ffmpeg` to be installed and available in your system `PATH`.

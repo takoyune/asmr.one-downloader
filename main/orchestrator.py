@@ -19,6 +19,22 @@ from main.config import ConfigManager
 from main.db import LibraryVault
 from main.network import NetworkKernel
 from main.audio import AudioProcessor
+from main.aria2_engine import Aria2Engine
+
+
+class _PermanentHttpError(Exception):
+    """Non-retryable upstream HTTP status error (e.g., 403/404/410)."""
+    def __init__(self, status: int) -> None:
+        self.status = status
+        super().__init__(f"HTTP {status}")
+
+
+def _cleanup_incomplete_part(part_path: Path, expected_size: int) -> None:
+    try:
+        if part_path.exists() and part_path.stat().st_size != expected_size:
+            part_path.unlink()
+    except OSError:
+        pass
 
 
 class Orchestrator:
@@ -32,6 +48,7 @@ class Orchestrator:
         self.logs: List[str] = []  # UI logs
 
         self.active_streams = 0
+        self.aria2 = Aria2Engine(config)
 
     @contextlib.asynccontextmanager
     async def stream_context(self):
@@ -101,7 +118,7 @@ class Orchestrator:
         return name.strip()[:200]
 
     def get_save_path(self, meta: WorkMetadata) -> Path:
-        """Generate save path for a work based on template."""
+        """Generate save path for a work based on template, constrained inside output_dir."""
         ctx = {
             "rj_id": meta.rj_id,
             "title": self.sanitize(meta.title),
@@ -111,29 +128,68 @@ class Orchestrator:
         
         try:
             folder = self.config.dir_template.format(**ctx)
-        except KeyError:
+        except (KeyError, ValueError, IndexError):
             folder = f"{meta.rj_id} {self.sanitize(meta.title)}"
-        
-        return self.config.output_dir / folder
 
-    def categorize_path(self, root: Path, filename: str, ftype: str) -> Path:
-        """Categorize file into appropriate subdirectory."""
+        folder_clean = self.sanitize(folder.replace("..", "_")) or f"{meta.rj_id} {self.sanitize(meta.title)}"
+        out_root = Path(self.config.output_dir)
+        candidate = out_root / folder_clean
+        try:
+            root_resolved = out_root.resolve()
+            cand_resolved = candidate.resolve()
+            if cand_resolved == root_resolved or root_resolved not in cand_resolved.parents:
+                return out_root / f"{meta.rj_id} {self.sanitize(meta.title)}"
+        except OSError:
+            pass
+        return candidate
+
+    def categorize_path(self, root: Path, filename: str, ftype: str, rel_parent: Optional[Path] = None) -> Path:
+        """Categorize file into appropriate subdirectory while preserving relative subfolders."""
+        sub = (rel_parent / filename) if (rel_parent and str(rel_parent) != ".") else Path(filename)
         if not self.config.sort_files:
-            return root / filename
+            return root / sub
             
         ext = Path(filename).suffix.lower()
         
-        if ftype == 'audio' or ext in ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.srt', '.vtt', '.lrc']:
-            return root / "Audio" / filename
+        if ftype == 'audio' or ext in ['.mp3', '.wav', '.flac', '.m4a', '.ogg', '.opus', '.aac', '.srt', '.vtt', '.lrc']:
+            return root / "Audio" / sub
         elif ftype == 'image' or ext in ['.jpg', '.jpeg', '.png', '.webp', '.gif']:
-            return root / "Images" / filename
+            return root / "Images" / sub
         elif ftype == 'text' or ext in ['.txt', '.pdf', '.doc', '.docx']:
-            return root / "Text" / filename
+            return root / "Text" / sub
         else:
-            return root / "Other" / filename
+            return root / "Other" / sub
+
+    _DEDUP_AUDIO_EXTS = {"wav", "flac", "mp3", "m4a", "ogg", "opus", "aac"}
+    _LANG_FOLDER_TOKENS = {
+        "ja-jp": ("ja", "jp", "jpn", "japanese", "日本語", "日文", "原版"),
+        "en-us": ("en", "eng", "english", "英語", "英文"),
+        "zh-cn": ("zh-cn", "chs", "sc", "simplified", "简体", "简中", "中文", "汉化"),
+        "zh-tw": ("zh-tw", "cht", "tc", "traditional", "繁體", "繁中"),
+        "ko-kr": ("ko", "kor", "korean", "한국어", "韓語", "韩语"),
+    }
+
+    @staticmethod
+    def _matches_lang_token(tok: str, lowered: str) -> bool:
+        if tok.isascii():
+            return bool(re.search(rf"(?<![a-z0-9]){re.escape(tok)}(?![a-z0-9])", lowered))
+        return tok in lowered
+
+    def _language_folder_rank(self, title: str) -> int:
+        prio_list = getattr(self.config, "audio_language_priority", None) or []
+        if not prio_list:
+            return 0
+        lowered = title.lower()
+        for idx, lang_code in enumerate(prio_list):
+            code = str(lang_code).lower().strip()
+            tokens = self._LANG_FOLDER_TOKENS.get(code, (code,))
+            if any(self._matches_lang_token(tok, lowered) for tok in tokens):
+                return idx - len(prio_list)
+        return 0
 
     def parse_hierarchy(self, data: List[dict], root_path: Path, 
-                       base_path: Path, level: int = 0) -> List[TrackItem]:
+                       base_path: Path, level: int = 0,
+                       deduplicate: bool = True) -> List[TrackItem]:
         """Parse hierarchical track data into TrackItem objects."""
         items = []
         
@@ -141,34 +197,44 @@ class Orchestrator:
             title = self.sanitize(node.get("title", "Unknown"))
             
             if node.get("type") == "folder":
+                folder_save_path = root_path / title
+                try:
+                    rel_id = folder_save_path.relative_to(base_path).as_posix()
+                except ValueError:
+                    rel_id = f"{level}:{title}"
                 folder_item = TrackItem(
-                    id="dir",
+                    id=f"dir:{rel_id}",
                     title=title,
                     type="folder",
                     url="",
                     size=0,
-                    save_path=root_path / title,
+                    save_path=folder_save_path,
                     level=level
                 )
                 children = node.get("children", [])
                 folder_item.children = self.parse_hierarchy(
                     children, 
-                    root_path / title, 
+                    folder_save_path, 
                     base_path, 
-                    level + 1
+                    level + 1,
+                    deduplicate=deduplicate,
                 )
                 items.append(folder_item)
                 
             elif "mediaDownloadUrl" in node:
                 if self.config.sort_files:
-                    save_path = self.categorize_path(base_path, title, node.get("type", "file"))
+                    try:
+                        rel_parent = root_path.relative_to(base_path)
+                    except ValueError:
+                        rel_parent = None
+                    save_path = self.categorize_path(base_path, title, node.get("type", "file"), rel_parent)
                 else:
                     save_path = root_path / title
                 
                 raw_url = node["mediaDownloadUrl"]
                 
                 track = TrackItem(
-                    id=node.get("id", ""),
+                    id=node.get("id") or node.get("hash") or f"file:{level}:{title}",
                     title=title,
                     type=node.get("type", "file"),
                     url=yarl.URL(raw_url, encoded=True),
@@ -177,19 +243,26 @@ class Orchestrator:
                     level=level
                 )
                 items.append(track)
+
+        if getattr(self.config, "audio_language_priority", None):
+            items.sort(key=lambda it: self._language_folder_rank(it.title) if it.type == "folder" else 0)
                 
-        # Deduplicate identical files (by stem) using format_priority
-        if self.config.format_priority:
+        # Deduplicate competing audio formats (by stem) using format_priority, preserving companion files (.lrc, .vtt, .txt, .jpg, video, etc.)
+        if deduplicate and self.config.format_priority:
             deduped = []
-            file_groups = {}
+            audio_groups = {}
             for item in items:
                 if item.type == "folder":
                     deduped.append(item)
                 else:
-                    stem = Path(item.title).stem
-                    file_groups.setdefault(stem, []).append(item)
+                    ext = Path(item.title).suffix.lstrip('.').lower()
+                    if item.type == "audio" or ext in self._DEDUP_AUDIO_EXTS:
+                        stem = Path(item.title).stem
+                        audio_groups.setdefault(stem, []).append(item)
+                    else:
+                        deduped.append(item)
             
-            for stem, group in file_groups.items():
+            for stem, group in audio_groups.items():
                 if len(group) == 1:
                     deduped.append(group[0])
                 else:
@@ -206,6 +279,35 @@ class Orchestrator:
             items = deduped
 
         return items
+
+    def _is_already_downloaded(self, rj_id: str, path: Path, expected_size: int) -> bool:
+        db_state = self.db.file_state_get(rj_id, str(path))
+        if db_state and db_state['status'] == 'completed' and path.exists():
+            return True
+        if expected_size > 0 and path.exists() and path.stat().st_size == expected_size:
+            return True
+        return False
+
+    def _record_permanent_failure(self, track: TrackItem, reason: str, prog: ProgressReporter, file_task: Any) -> None:
+        self.stats.failed += 1
+        self.stats.failures.append((track.title, reason))
+        msg = f"Failed: {track.title} ({reason}) - URL: {track.url}"
+        self.log_ui(f"[red]{msg}[/red]")
+        logging.error(msg)
+        prog.remove_task(file_task)
+
+    async def _finalize_download(self, track: TrackItem, path: Path, meta: WorkMetadata, cover: Path) -> bool:
+        if self.config.tag_audio and track.type == 'audio':
+            await asyncio.to_thread(AudioProcessor.apply_tags, path, meta, cover)
+        extracted_ok = await asyncio.to_thread(self._extract_and_flatten_archive, path)
+        if not extracted_ok:
+            self.db.file_state_update(meta.rj_id, str(path), track.size, track.size, 'failed')
+            self.stats.failed += 1
+            self.stats.failures.append((track.title, "Archive extraction failed"))
+            return False
+        self.db.file_state_update(meta.rj_id, str(path), track.size, track.size, 'completed')
+        self.stats.success += 1
+        return True
 
     async def download_file(self, track: TrackItem, meta: WorkMetadata, 
                            prog: ProgressReporter, main_task: Any, cover: Path) -> None:
@@ -224,26 +326,64 @@ class Orchestrator:
             logging.exception(f"Failed to create directory {path.parent} for {track.title}")
             self.stats.failed += 1
             self.stats.failures.append((track.title, f"Directory error: {e}"))
+            prog.remove_task(file_task)
             return
 
         # Use prefix \\?\ on Windows for paths > 250 chars
         if sys.platform == "win32" and len(str(path.absolute())) > 250:
             path = Path("\\\\?\\" + str(path.resolve()))
             
+        # Check if already completed
+        if self._is_already_downloaded(meta.rj_id, path, track.size):
+            self.stats.skipped += 1
+            logging.debug(f"[{meta.rj_id}] File {track.title} already completed/exists. Skipping.")
+            prog.remove_task(file_task)
+            return
+
+        # Attempt high-speed aria2 download if enabled and available
+        if getattr(self.config, 'use_aria2', True) and self.aria2.is_available():
+            aria2_bytes = 0
+            try:
+                logging.debug(f"[{meta.rj_id}] Downloading {track.title} via aria2 engine")
+                self.log_ui(f"[cyan][aria2c][/cyan] {track.title}")
+                def on_advance(chunk_len: int):
+                    nonlocal aria2_bytes
+                    aria2_bytes += chunk_len
+                    prog.update_task(main_task, advance=chunk_len)
+                    prog.update_task(file_task, advance=chunk_len)
+                    self.stats.bytes_downloaded += chunk_len
+
+                effective_mbps = self._get_active_bandwidth_limit()
+                dl_kwargs = {
+                    "url": track.url,
+                    "dest_path": path,
+                    "progress_callback": on_advance,
+                }
+                if effective_mbps > 0:
+                    dl_kwargs["max_download_limit_mbps"] = effective_mbps / max(1, self.config.max_concurrent)
+
+                async with self.sem:
+                    await self.aria2.download(**dl_kwargs)
+
+                if track.size > 0 and path.exists():
+                    actual_size = path.stat().st_size
+                    if actual_size != track.size:
+                        raise RuntimeError(f"Aria2 file size mismatch: expected {track.size}, got {actual_size}")
+                
+                await self._finalize_download(track, path, meta, cover)
+                prog.remove_task(file_task)
+                return
+            except Exception as e:
+                if aria2_bytes > 0:
+                    self.stats.bytes_downloaded = max(0, self.stats.bytes_downloaded - aria2_bytes)
+                prog.update_task(file_task, completed=0)
+                logging.warning(f"Aria2 download failed for {track.title}: {e}. Falling back to native downloader.")
+
         tmp_path = Path(str(path) + ".tmp")
 
         for attempt in range(20):
             try:
-                db_state = self.db.file_state_get(meta.rj_id, str(path))
-                if db_state and db_state['status'] == 'completed' and path.exists():
-                    if attempt == 0:
-                        self.stats.skipped += 1
-                        logging.debug(f"[{meta.rj_id}] File {track.title} already completed in DB and exists on disk. Skipping.")
-                    prog.remove_task(file_task)
-                    return
-
-                # If the final file exists and is the correct size, we're done
-                if path.exists() and path.stat().st_size == track.size:
+                if self._is_already_downloaded(meta.rj_id, path, track.size):
                     if attempt == 0:
                         self.stats.skipped += 1
                     prog.remove_task(file_task)
@@ -251,7 +391,7 @@ class Orchestrator:
 
                 existing_size = tmp_path.stat().st_size if tmp_path.exists() else 0
                 
-                if existing_size > track.size:
+                if track.size > 0 and existing_size > track.size:
                     existing_size = 0
                     tmp_path.unlink()
 
@@ -275,21 +415,21 @@ class Orchestrator:
                                 headers = {}
                                 if tmp_path.exists():
                                     tmp_path.unlink()
-                                # It will retry on the next attempt loop iteration
+                                prog.update_task(file_task, completed=0)
                                 raise Exception("HTTP 416 Range Not Satisfiable")
-                                
+                            if resp.status in (403, 404, 410):
+                                self._record_permanent_failure(track, f"HTTP {resp.status}", prog, file_task)
+                                return
                             if resp.status not in [200, 206]:
                                 if attempt == 19:
-                                    self.stats.failed += 1
-                                    reason = f"HTTP {resp.status}"
-                                    self.stats.failures.append((track.title, reason))
-                                    msg = f"Failed: {track.title} ({reason}) - URL: {track.url}"
-                                    self.log_ui(f"[red]{msg}[/red]")
-                                    logging.error(msg)
+                                    self._record_permanent_failure(track, f"HTTP {resp.status}", prog, file_task)
+                                    return
                                 # Bug 3 Fix: Backoff delay for non-2xx/206 status codes
                                 await asyncio.sleep(min(2 ** attempt, 10))
                                 continue
                             
+                            if resp.status == 200 and existing_size > 0:
+                                prog.update_task(file_task, completed=0)
                             mode = "ab" if resp.status == 206 else "wb"
                             async with aiofiles.open(tmp_path, mode) as f:
                                 async with self.stream_context():
@@ -319,28 +459,17 @@ class Orchestrator:
                 else:
                     raise Exception(f"Temp file missing after download for {track.title}")
                 
-                if self.config.tag_audio and track.type == 'audio':
-                    await asyncio.to_thread(AudioProcessor.apply_tags, path, meta, cover)
-                
-                # Automatically extract archive if configured
-                self._extract_and_flatten_archive(path)
-                
-                # Bug 2 Fix: Auto-transcoding block has been moved out of the per-track loop
-                
-                self.db.file_state_update(meta.rj_id, str(path), track.size, track.size, 'completed')
-                self.stats.success += 1
+                await self._finalize_download(track, path, meta, cover)
                 prog.remove_task(file_task)
                 return
                 
+            except _PermanentHttpError as e:
+                self._record_permanent_failure(track, f"HTTP {e.status}", prog, file_task)
+                return
             except Exception as e:
                 logging.warning(f"Attempt {attempt+1}/20 failed for {track.title}: {e}")
                 if attempt == 19:
-                    self.stats.failed += 1
-                    reason = f"{type(e).__name__}: {e}"
-                    self.stats.failures.append((track.title, reason))
-                    msg = f"Failed: {track.title} ({type(e).__name__})"
-                    self.log_ui(f"[red]{msg}[/red]")
-                    prog.remove_task(file_task)
+                    self._record_permanent_failure(track, f"{type(e).__name__}: {e}", prog, file_task)
                     return
                 await asyncio.sleep(1)
 
@@ -380,38 +509,54 @@ class Orchestrator:
                 prog.update_task(file_task, advance=existing_part_size)
                 prog.update_task(main_task, advance=existing_part_size)
                 
-            async with self.sem:
-                async with await self.kernel.stream(track.url, headers) as resp:
-                    if resp.status not in (200, 206):
-                        raise Exception(f"Segment {part_index} HTTP error {resp.status}")
-                        
-                    mode = "ab" if existing_part_size > 0 else "wb"
-                    async with aiofiles.open(part_path, mode) as f:
-                        async with self.stream_context():
-                            async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
-                                await self._consume_bandwidth(len(chunk))
-                                await f.write(chunk)
-                                prog.update_task(main_task, advance=len(chunk))
-                                prog.update_task(file_task, advance=len(chunk))
-                                self.stats.bytes_downloaded += len(chunk)
+            written_this_attempt = 0
+            try:
+                async with self.sem:
+                    async with await self.kernel.stream(track.url, headers) as resp:
+                        if resp.status in (403, 404, 410):
+                            raise _PermanentHttpError(resp.status)
+                        if resp.status != 206:
+                            raise Exception(f"Segment {part_index} expected HTTP 206 Partial Content, got {resp.status}")
+                            
+                        mode = "ab" if existing_part_size > 0 else "wb"
+                        async with aiofiles.open(part_path, mode) as f:
+                            async with self.stream_context():
+                                async for chunk in resp.content.iter_chunked(CHUNK_SIZE):
+                                    await self._consume_bandwidth(len(chunk))
+                                    await f.write(chunk)
+                                    written_this_attempt += len(chunk)
+                                    prog.update_task(main_task, advance=len(chunk))
+                                    prog.update_task(file_task, advance=len(chunk))
+                                    self.stats.bytes_downloaded += len(chunk)
+            except BaseException:
+                if written_this_attempt > 0:
+                    self.stats.bytes_downloaded = max(0, self.stats.bytes_downloaded - written_this_attempt)
+                _cleanup_incomplete_part(part_path, part_target_size)
+                raise
 
-        # Bug 4 Fix: Collect results to handle exceptions without abandoning tasks
+        # Collect results to handle exceptions without abandoning tasks or wiping valid completed parts
         tasks = [asyncio.create_task(download_part(i, s, e)) for i, s, e in ranges]
-        results = await asyncio.gather(*tasks, return_exceptions=True)
-        errors = [r for r in results if isinstance(r, Exception)]
+        try:
+            results = await asyncio.gather(*tasks, return_exceptions=True)
+        except BaseException:
+            for t in tasks:
+                if not t.done():
+                    t.cancel()
+            await asyncio.gather(*tasks, return_exceptions=True)
+            for idx, (_, s_byte, e_byte) in enumerate(ranges):
+                _cleanup_incomplete_part(part_paths[idx], e_byte - s_byte + 1)
+            raise
+
+        errors = [r for r in results if isinstance(r, BaseException)]
         if errors:
             for t in tasks:
                 if not t.done():
                     t.cancel()
             await asyncio.gather(*tasks, return_exceptions=True)
             
-            # Rollback: Clean up any partial files so they don't leak disk space
-            for part_path in part_paths:
-                try:
-                    if part_path.exists():
-                        part_path.unlink()
-                except Exception:
-                    pass
+            # Clean up only incomplete part files; preserve completed parts for retry resume
+            for idx, (_, s_byte, e_byte) in enumerate(ranges):
+                _cleanup_incomplete_part(part_paths[idx], e_byte - s_byte + 1)
                     
             raise errors[0]
         
@@ -430,63 +575,113 @@ class Orchestrator:
                     except Exception:
                         pass
 
-    def _extract_and_flatten_archive(self, file_path: Path) -> None:
+    def _extract_and_flatten_archive(self, file_path: Path) -> bool:
         """Extract ZIP, RAR, or 7Z archive and flatten nested root directory if applicable."""
         if not getattr(self.config, 'auto_extract_archives', True):
-            return
+            return True
             
         ext = file_path.suffix.lower()
         if ext not in ('.zip', '.rar', '.7z'):
-            return
+            return True
 
         out_dir = file_path.parent / file_path.stem
+        staging_dir = file_path.parent / f".{file_path.stem}_extract_tmp"
+        backup_dir = file_path.parent / f".{file_path.stem}_extract_bak"
         try:
-            out_dir.mkdir(parents=True, exist_ok=True)
+            if staging_dir.exists():
+                shutil.rmtree(staging_dir)
+            staging_dir.mkdir(parents=True, exist_ok=True)
             self.log_ui(f"[cyan]Extracting {file_path.name}...[/cyan]")
             
+            target_root = staging_dir.resolve()
+
+            def _ensure_safe_members(member_names: List[str]) -> None:
+                for name in member_names:
+                    norm_name = name.replace("\\", "/")
+                    parts = Path(norm_name).parts
+                    if ".." in parts or norm_name.startswith("/") or ":" in norm_name:
+                        raise ValueError(f"Unsafe path traversal entry in archive: {name}")
+                    dest_path = (staging_dir / norm_name).resolve()
+                    if dest_path != target_root and target_root not in dest_path.parents:
+                        raise ValueError(f"Unsafe path traversal entry in archive: {name}")
+
             if ext == '.zip':
                 import zipfile
                 with zipfile.ZipFile(file_path, 'r') as zf:
-                    zf.extractall(out_dir)
+                    for info in zf.infolist():
+                        # Reject Unix symlink mode (0o120000) in external_attr
+                        if (info.external_attr >> 16) & 0o170000 == 0o120000:
+                            raise ValueError(f"Unsafe symlink entry in archive: {info.filename}")
+                    _ensure_safe_members(zf.namelist())
+                    zf.extractall(staging_dir)
             elif ext == '.rar':
                 try:
                     import rarfile
                     with rarfile.RarFile(file_path, 'r') as rf:
-                        rf.extractall(out_dir)
+                        for info in rf.infolist():
+                            is_symlink = getattr(info, "is_symlink", None)
+                            mode = getattr(info, "mode", 0) or 0
+                            if (callable(is_symlink) and is_symlink()) or ((mode & 0o170000) == 0o120000):
+                                raise ValueError(f"Unsafe symlink entry in archive: {info.filename}")
+                        _ensure_safe_members(rf.namelist())
+                        rf.extractall(staging_dir)
                 except ImportError:
+                    shutil.rmtree(staging_dir, ignore_errors=True)
                     self.log_ui("[yellow]rarfile library not installed. Skipping .rar extraction.[/yellow]")
-                    return
+                    return True
             elif ext == '.7z':
                 try:
                     import py7zr
                     with py7zr.SevenZipFile(file_path, mode='r') as sz:
-                        sz.extractall(path=out_dir)
+                        for info in sz.list():
+                            if getattr(info, "is_symlink", False):
+                                raise ValueError(f"Unsafe symlink entry in archive: {info.filename}")
+                        _ensure_safe_members(sz.getnames())
+                        sz.extractall(path=staging_dir)
                 except ImportError:
+                    shutil.rmtree(staging_dir, ignore_errors=True)
                     self.log_ui("[yellow]py7zr library not installed. Skipping .7z extraction.[/yellow]")
-                    return
+                    return True
                     
-            self.log_ui(f"[green]Extracted {file_path.name} successfully![/green]")
-            
-            # Subfolder flattening logic: if out_dir contains only 1 folder and no files, move contents up
-            sub_items = list(out_dir.iterdir())
+            # Subfolder flattening logic inside staging_dir: safely handles nested foo/foo/ via temp rename
+            sub_items = list(staging_dir.iterdir())
             if len(sub_items) == 1 and sub_items[0].is_dir():
-                single_subfolder = sub_items[0]
+                single_subfolder = staging_dir / "__flatten_root_tmp__"
+                sub_items[0].rename(single_subfolder)
                 for item in single_subfolder.iterdir():
-                    shutil.move(str(item), str(out_dir / item.name))
+                    shutil.move(str(item), str(staging_dir / item.name))
                 single_subfolder.rmdir()
-                logging.debug(f"Flattened nested folder {single_subfolder} into {out_dir}")
+                logging.debug(f"Flattened nested folder into {out_dir}")
+
+            if backup_dir.exists():
+                shutil.rmtree(backup_dir)
+            moved_existing = False
+            if out_dir.exists():
+                shutil.move(str(out_dir), str(backup_dir))
+                moved_existing = True
+            try:
+                shutil.move(str(staging_dir), str(out_dir))
+            except Exception:
+                if moved_existing and backup_dir.exists() and not out_dir.exists():
+                    shutil.move(str(backup_dir), str(out_dir))
+                raise
+            if backup_dir.exists():
+                shutil.rmtree(backup_dir, ignore_errors=True)
+            self.log_ui(f"[green]Extracted {file_path.name} successfully![/green]")
+            return True
                 
         except Exception as e:
             logging.error(f"Archive extraction failed for {file_path}: {e}")
             self.log_ui(f"[yellow]Archive extraction failed: {e}[/yellow]")
             
-            # Rollback: Remove the partially extracted directory
+            # Rollback: Remove only the isolated staging directory so pre-existing out_dir is untouched
             try:
-                if out_dir.exists():
-                    shutil.rmtree(out_dir)
-                    self.log_ui(f"[dim]Rolled back: Deleted incomplete extraction folder {out_dir.name}[/dim]")
+                if staging_dir.exists():
+                    shutil.rmtree(staging_dir)
+                    self.log_ui(f"[dim]Rolled back: Deleted incomplete staging folder {staging_dir.name}[/dim]")
             except Exception as cleanup_err:
-                logging.error(f"Failed to cleanup directory after extraction error: {cleanup_err}")
+                logging.error(f"Failed to cleanup staging directory after extraction error: {cleanup_err}")
+            return False
 
     @staticmethod
     def _natural_sort_key(path: Path) -> Tuple:

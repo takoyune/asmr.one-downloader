@@ -16,7 +16,9 @@
         "zh-cn"
     ],
     "tag_language_priority": [
-        "en-us"
+        "en-us",
+        "ja-jp",
+        "zh-cn"
     ],
     "format_priority": [
         "wav",
@@ -37,5 +39,17 @@
     "transcode_bitrate": "320k",
     "normalize_loudness": true,
     "target_lufs": -16.0,
-    "delete_original_after_transcode": false
+    "delete_original_after_transcode": false,
+    "use_aria2": true,
+    "aria2_connections": 16,
+    "aria2_split": 16,
+    "aria2_min_split_size": "1M",
+    "translate_target_lang": "en",
+    "translate_cjk_only": true,
+    "translate_fields": [
+        "title",
+        "circle",
+        "tracks"
+    ],
+    "translate_auto_page": false
 }

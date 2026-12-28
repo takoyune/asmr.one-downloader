@@ -59,3 +59,85 @@ def test_corrupt_zip_integrity_check():
             # Should fail due to corrupt zip integrity check
             success = updater.perform_self_update("http://example.com/update.zip", target_dir=target_path)
             assert success is False
+
+
+def test_orchestrator_archive_extraction_blocks_zip_slip(tmp_path):
+    from main.config import ConfigManager, ConfigSchema
+    from main.orchestrator import Orchestrator
+
+    cfg = ConfigManager(ConfigSchema(output_dir=str(tmp_path), auto_extract_archives=True))
+    orc = Orchestrator(MagicMock(), cfg, MagicMock())
+
+    work_dir = tmp_path / "RJ012345"
+    work_dir.mkdir()
+    archive_path = work_dir / "malicious.zip"
+    with zipfile.ZipFile(archive_path, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("../../escaped.txt", "pwned")
+        zf.writestr("safe.txt", "ok")
+
+    orc._extract_and_flatten_archive(archive_path)
+
+    assert not (tmp_path / "escaped.txt").exists()
+    assert not (work_dir / "escaped.txt").exists()
+    assert not (work_dir / "malicious" / "safe.txt").exists()
+
+
+def test_select_release_zip_url_prefers_release_zip_asset():
+    data = {
+        "tag_name": "v2.0.0",
+        "zipball_url": "https://api.github.com/repos/takoyune/asmr.one-downloader/zipball/v2.0.0",
+        "assets": [
+            {"name": "checksums.txt", "browser_download_url": "https://example.com/checksums.txt"},
+            {
+                "name": "asmr-one-downloader-v2.0.0.zip",
+                "browser_download_url": "https://github.com/takoyune/asmr.one-downloader/releases/download/v2.0.0/asmr-one-downloader-v2.0.0.zip",
+            },
+        ],
+    }
+    url = GitHubUpdater.select_release_zip_url(data, "takoyune/asmr.one-downloader", "v2.0.0")
+    assert url.endswith("asmr-one-downloader-v2.0.0.zip")
+
+
+def test_perform_self_update_backups_and_protects_user_data(tmp_path):
+    (tmp_path / "config.json").write_text('{"output_dir": "Custom"}', encoding="utf-8")
+    (tmp_path / "history.db").write_bytes(b"sqlite-original")
+
+    zip_buffer = io.BytesIO()
+    with zipfile.ZipFile(zip_buffer, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.writestr("pkg/config.json", '{"output_dir": "Overwritten"}')
+        zf.writestr("pkg/history.db", b"corrupt")
+        zf.writestr("pkg/web/dist/index.html", "<html>v2</html>")
+
+    with patch("urllib.request.urlopen") as mock_urlopen:
+        mock_resp = MagicMock()
+        mock_resp.read.side_effect = [zip_buffer.getvalue(), b""]
+        mock_urlopen.return_value.__enter__.return_value = mock_resp
+
+        updater = GitHubUpdater()
+        assert updater.perform_self_update("https://example.com/release.zip", target_dir=tmp_path) is True
+
+    assert '"Custom"' in (tmp_path / "config.json").read_text(encoding="utf-8")
+    assert (tmp_path / "history.db").read_bytes() == b"sqlite-original"
+    assert (tmp_path / "web" / "dist" / "index.html").read_text(encoding="utf-8") == "<html>v2</html>"
+    backups = list((tmp_path / ".update_backup").glob("*/config.json"))
+    assert len(backups) == 1
+    assert '"Custom"' in backups[0].read_text(encoding="utf-8")
+
+
+def test_cli_update_check_exits_cleanly_when_up_to_date():
+    import importlib.util
+    from typer.testing import CliRunner
+    from main.constants import APP_VERSION
+
+    main_path = Path(__file__).resolve().parent.parent / "main.py"
+    spec = importlib.util.spec_from_file_location("asmr_cli_main_updater_test", main_path)
+    assert spec is not None and spec.loader is not None
+    cli_mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(cli_mod)
+
+    runner = CliRunner()
+    with patch("main.updater.GitHubUpdater.check_for_updates", return_value=(False, APP_VERSION, "Notes", "https://example.com/r.zip")):
+        result = runner.invoke(cli_mod.app, ["update", "--check"])
+
+    assert result.exit_code == 0
+    assert APP_VERSION in result.output

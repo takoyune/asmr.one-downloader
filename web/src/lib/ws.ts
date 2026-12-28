@@ -1,0 +1,152 @@
+import { useEffect, useState } from "react";
+
+export type ProgressEventType =
+  | "work_progress"
+  | "file_progress"
+  | "file_completed"
+  | "job_log"
+  | "job_started"
+  | "job_completed"
+  | "job_failed"
+  | "queue_empty"
+  | "tool_progress"
+  | "tool_completed"
+  | "transcode_progress"
+  | "transcode_completed"
+  | "queue_updated"
+  | "settings_updated";
+
+export interface ProgressEvent {
+  type: ProgressEventType;
+  rj_id?: string;
+  file_id?: string;
+  file?: string;
+  tool?: string;
+  job_name?: string;
+  bytes?: number;
+  current?: number;
+  total?: number;
+  message?: string;
+  error?: string;
+  level?: string;
+  mirror?: string;
+  result?: unknown;
+}
+
+function getWebSocketUrl(): string {
+  if (typeof window === "undefined") {
+    return "ws://127.0.0.1:8000/ws/progress";
+  }
+  const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
+  return `${protocol}//${window.location.host}/ws/progress`;
+}
+
+class WebSocketClient {
+  private ws: WebSocket | null = null;
+  private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
+  private listeners: ((event: ProgressEvent) => void)[] = [];
+  private connectionListeners: ((isConnected: boolean) => void)[] = [];
+  private reconnectDelay = 1000;
+  private maxReconnectDelay = 30000;
+
+  constructor() {
+    if (typeof window !== "undefined") {
+      this.connect();
+    }
+  }
+
+  private connect() {
+    if (
+      this.ws &&
+      (this.ws.readyState === WebSocket.CONNECTING || this.ws.readyState === WebSocket.OPEN)
+    ) {
+      return;
+    }
+
+    this.ws = new WebSocket(getWebSocketUrl());
+
+    this.ws.onopen = () => {
+      this.reconnectDelay = 1000;
+      this.notifyConnectionState(true);
+    };
+
+    this.ws.onmessage = (event) => {
+      try {
+        const data = JSON.parse(event.data) as ProgressEvent;
+        this.notifyListeners(data);
+      } catch {
+        // Ignore malformed WebSocket payloads
+      }
+    };
+
+    this.ws.onclose = () => {
+      this.notifyConnectionState(false);
+      this.ws = null;
+      this.scheduleReconnect();
+    };
+
+    this.ws.onerror = () => {
+      this.ws?.close();
+    };
+  }
+
+  private scheduleReconnect() {
+    if (this.reconnectTimer) return;
+    this.reconnectTimer = setTimeout(() => {
+      this.reconnectTimer = null;
+      this.reconnectDelay = Math.min(this.reconnectDelay * 1.5, this.maxReconnectDelay);
+      this.connect();
+    }, this.reconnectDelay);
+  }
+
+  public subscribe(callback: (event: ProgressEvent) => void) {
+    this.listeners.push(callback);
+    return () => {
+      this.listeners = this.listeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  public subscribeConnection(callback: (isConnected: boolean) => void) {
+    this.connectionListeners.push(callback);
+    callback(this.ws?.readyState === WebSocket.OPEN);
+    return () => {
+      this.connectionListeners = this.connectionListeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  private notifyListeners(event: ProgressEvent) {
+    this.listeners.forEach((cb) => cb(event));
+  }
+
+  private notifyConnectionState(isConnected: boolean) {
+    this.connectionListeners.forEach((cb) => cb(isConnected));
+  }
+}
+
+export const wsClient = new WebSocketClient();
+
+export function useProgressEvents() {
+  const [events, setEvents] = useState<ProgressEvent[]>([]);
+
+  useEffect(() => {
+    const unsubscribe = wsClient.subscribe((event) => {
+      setEvents((prev) => {
+        const next = [...prev, event];
+        return next.length > 500 ? next.slice(next.length - 500) : next;
+      });
+    });
+    return unsubscribe;
+  }, []);
+
+  return events;
+}
+
+export function useWsConnection() {
+  const [isConnected, setIsConnected] = useState(false);
+
+  useEffect(() => {
+    return wsClient.subscribeConnection(setIsConnected);
+  }, []);
+
+  return isConnected;
+}

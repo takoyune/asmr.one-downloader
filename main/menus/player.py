@@ -31,6 +31,12 @@ def media_player_loop(ctx: AppContext, initial_tracks: Optional[List[Path]] = No
             track_title = ctx.player.get_track_name(curr)
             parent_info = curr.parent.name if isinstance(curr, Path) else "ASMR.ONE Stream"
             track_info = f"Track: [bold cyan]{track_title}[/bold cyan]\nLocation: [dim]{parent_info}[/dim]\nStatus: [green]{status}[/green] | Time: {playback_time} | Loop: {loop_status} | Volume: {vol_pct}% ({ctx.player.current_index + 1}/{len(ctx.player.playlist)})"
+            
+            curr_line, next_line = ctx.player.get_current_lyrics()
+            if curr_line:
+                track_info += f"\n\n💬 [bold green]\"{curr_line}\"[/bold green]"
+                if next_line:
+                    track_info += f"\n   [dim]↳ \"{next_line}\"[/dim]"
         else:
             track_info = f"Status: [yellow]{status}[/yellow] | No track loaded\nPlaylist size: {len(ctx.player.playlist)}"
             
@@ -91,9 +97,11 @@ def media_player_loop(ctx: AppContext, initial_tracks: Optional[List[Path]] = No
             query = Prompt.ask("Search online ASMR.ONE for preview stream").strip()
             if query:
                 async def get_online_preview():
+                    from main.network import build_asmr_search_request
                     kernel = NetworkKernel(ctx.config)
                     try:
-                        meta_res = await kernel.fetch(f"/api/works?keyword={query}&page=1")
+                        endpoint, params = build_asmr_search_request(keyword=query, page=1)
+                        meta_res = await kernel.fetch(endpoint, params=params)
                         works = meta_res.get("works", []) if meta_res else []
                         if works:
                             code = str(works[0].get('source_id') or works[0].get('id')).upper()

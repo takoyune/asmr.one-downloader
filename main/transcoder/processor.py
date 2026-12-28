@@ -55,18 +55,6 @@ class AudioTranscoderManager:
         )
 
         if success and temp_dest.exists() and temp_dest.stat().st_size > 0:
-            if normalize:
-                try:
-                    marker_file.touch()
-                except Exception as e:
-                    logger.warning(f"Could not write marker file {marker_file}: {e}")
-
-            if delete_original and source_audio != dest_audio and source_audio.exists():
-                try:
-                    source_audio.unlink()
-                except Exception as e:
-                    logger.warning(f"Could not remove original file {source_audio}: {e}")
-                    
             if temp_dest != dest_audio:
                 try:
                     if dest_audio.exists():
@@ -75,6 +63,18 @@ class AudioTranscoderManager:
                 except OSError:
                     import shutil
                     shutil.move(str(temp_dest), str(dest_audio))
+
+            if delete_original and source_audio != dest_audio and source_audio.exists():
+                try:
+                    source_audio.unlink()
+                except Exception as e:
+                    logger.warning(f"Could not remove original file {source_audio}: {e}")
+
+            if normalize:
+                try:
+                    marker_file.touch()
+                except Exception as e:
+                    logger.warning(f"Could not write marker file {marker_file}: {e}")
             return dest_audio
         else:
             if temp_dest.exists():
@@ -96,11 +96,12 @@ class AudioTranscoderManager:
         if not folder_path.exists() or not folder_path.is_dir():
             return stats
 
+        supported_exts = {".wav", ".flac", ".mp3", ".m4a", ".ogg", ".opus", ".aac"}
         audio_files = sorted(
-            list(folder_path.rglob("*.wav")) +
-            list(folder_path.rglob("*.flac")) +
-            list(folder_path.rglob("*.mp3")) +
-            list(folder_path.rglob("*.m4a"))
+            f for f in folder_path.rglob("*")
+            if f.is_file()
+            and f.suffix.lower() in supported_exts
+            and not f.stem.endswith("_temp")
         )
 
         total = len(audio_files)
