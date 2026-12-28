@@ -70,4 +70,3 @@ jobs:
         with:
           files: asmr-one-downloader-${{ github.ref_name }}.zip
           generate_release_notes: true
-          body_path: WHATS_NEW_V2.0.md

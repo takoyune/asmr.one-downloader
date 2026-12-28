@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v2.0.1] - 2026-12-28
+
+### Fixed
+- **Issue #6 — Tag Exclusion Syntax & Live Catalog Endpoints**:
+  - Fixed ASMR.ONE tag/facet exclusion serialization in [`serializeFacetChips`](web/src/lib/asmrQuery.ts) and [`DiscoverFacetBox.tsx`](web/src/components/discover/DiscoverFacetBox.tsx) to emit official **`$-tagw:NAME$` / `$-...$`** syntax (minus inside `$` instead of `-$tagw:NAME$`), preventing ASMR.ONE from returning `0` results on spaced tag names such as `"Decadent / Immoral"` and silently ignoring non-spaced exclusions.
+  - Updated [`parseAsmrTokens`](web/src/lib/asmrQuery.ts) and [`build_asmr_search_request`](main/network.py) to accept and auto-normalize legacy `-$...$` tokens into `$-...$` for saved recipes and CLI/TUI queries, and updated the *Wholesome (No NTR)* starter recipe to `$tagw:純愛$ $-tagw:被寝取/NTR$`.
+  - Fixed upstream catalog fetches in [`server/routes/works.py`](server/routes/works.py) to request trailing-slash endpoints (`/api/tags/`, `/api/vas/`, `/api/circles/`), merged live upstream tags onto curated presets without duplicating rows, and added `"颓废/背德"` (`"Decadent / Immoral"`) to [`CURATED_BILINGUAL_TAGS`](main/constants.py).
+
 ## [v2.0.0] - 2026-12-28
 
 ### Added
