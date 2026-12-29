@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+  ArrowUp,
   ArrowsClockwise,
+  CaretDown,
   CaretLeft,
   CaretRight,
+  CaretUp,
   Compass,
   DownloadSimple,
+  Funnel,
 } from "@phosphor-icons/react";
 import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
@@ -120,6 +124,7 @@ export function DiscoverPage() {
     initialSaved ? restoreSavedChips(initialSaved.selectedFacets) : [],
   );
   const [isTagBoxOpen, setIsTagBoxOpen] = useState(() => initialSaved?.tagBoxOpen ?? false);
+  const [isFilterBarVisible, setIsFilterBarVisible] = useState(true);
   const [isAdvancedFiltersOpen, setIsAdvancedFiltersOpen] = useState(false);
   const [tagBoxCategory, setTagBoxCategory] = useState<TagBoxCategory>("all");
   const [tagBoxFilter, setTagBoxFilter] = useState("");
@@ -180,6 +185,27 @@ export function DiscoverPage() {
   const modalReqIdRef = useRef(0);
   const didMountSaveRef = useRef(false);
   const skipNextSaveRef = useRef(false);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
+  const handleScrollToTop = useCallback(() => {
+    const behavior: ScrollBehavior = shouldReduceMotion ? "auto" : "smooth";
+    if (scrollContainerRef.current && scrollContainerRef.current.scrollTop > 0) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior });
+    }
+    if (typeof window !== "undefined" && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior });
+    }
+  }, [shouldReduceMotion]);
+
+  useEffect(() => {
+    const onWinScroll = () => {
+      const containerTop = scrollContainerRef.current?.scrollTop ?? 0;
+      setShowBackToTop(containerTop > 280 || window.scrollY > 280);
+    };
+    window.addEventListener("scroll", onWinScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onWinScroll);
+  }, []);
 
   const loadHistory = useCallback(async () => {
     try {
@@ -650,19 +676,32 @@ export function DiscoverPage() {
   };
 
   const handleModeChange = (nextMode: SearchMode) => {
-    setMode(nextMode);
-    if (nextMode === "tag") {
-      setIsTagBoxOpen(true);
-      if (tagBoxCategory === "va" || tagBoxCategory === "circle") {
-        setTagBoxCategory("all");
+    const syncFacetCategory = (target: "tag" | "va" | "circle") => {
+      if (target === "tag") {
+        if (tagBoxCategory === "va" || tagBoxCategory === "circle") {
+          setTagBoxCategory("all");
+        }
+      } else {
+        setTagBoxCategory(target);
       }
-    } else if (nextMode === "va") {
+    };
+
+    if (nextMode === "tag" || nextMode === "va" || nextMode === "circle") {
+      if (mode === nextMode) {
+        const willOpen = !isTagBoxOpen;
+        setIsTagBoxOpen(willOpen);
+        if (willOpen) {
+          syncFacetCategory(nextMode);
+        }
+        return;
+      }
+      setMode(nextMode);
       setIsTagBoxOpen(true);
-      setTagBoxCategory("va");
-    } else if (nextMode === "circle") {
-      setIsTagBoxOpen(true);
-      setTagBoxCategory("circle");
+      syncFacetCategory(nextMode);
+      return;
     }
+
+    setMode(nextMode);
   };
 
   const handleResetFilters = () => {
@@ -727,6 +766,14 @@ export function DiscoverPage() {
     ).length;
     return scalarChips + (minPrice.trim() ? 1 : 0) + (maxPrice.trim() ? 1 : 0);
   }, [activeChips, minPrice, maxPrice]);
+
+  const hiddenFilterCount =
+    activeChips.length +
+    (minPrice.trim() ? 1 : 0) +
+    (maxPrice.trim() ? 1 : 0) +
+    (subtitledOnly ? 1 : 0) +
+    (hidePlayed ? 1 : 0) +
+    (workType !== "" ? 1 : 0);
 
   const handleQueueAll = async (work: SearchWorkItem) => {
     setQueueingIds((prev) => new Set(prev).add(work.rj_id));
@@ -895,7 +942,7 @@ export function DiscoverPage() {
   }, [translatableWorks, ensureListTranslated]);
 
   return (
-    <div className="min-h-full md:h-full md:overflow-hidden flex flex-col">
+    <div className="relative min-h-full md:h-full md:overflow-hidden flex flex-col">
       {/* Header */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-8 py-4 md:py-5 border-b border-[var(--border)] bg-[var(--surface)]">
         <div>
@@ -911,119 +958,158 @@ export function DiscoverPage() {
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          onClick={() => void executeSearch(page)}
-          disabled={isLoading}
-          className="cursor-pointer border-[var(--border)]"
-        >
-          <ArrowsClockwise
-            size={14}
-            className={`${isLoading && !shouldReduceMotion ? "animate-spin " : ""}mr-1.5`}
-          />
-          Refresh
-        </Button>
+        <div className="flex items-center gap-2">
+          <Button
+            type="button"
+            variant={isFilterBarVisible ? "outline" : "default"}
+            size="sm"
+            aria-expanded={isFilterBarVisible}
+            onClick={() => setIsFilterBarVisible((prev) => !prev)}
+            title={
+              isFilterBarVisible
+                ? "Hide search and filter bar"
+                : "Show search and filter bar"
+            }
+            className={`cursor-pointer ${
+              isFilterBarVisible
+                ? "border-[var(--border)] text-[var(--text)]"
+                : "bg-[var(--accent)] text-[var(--bg)] hover:bg-[var(--accent)]/90"
+            }`}
+          >
+            <Funnel
+              size={14}
+              weight={!isFilterBarVisible || hiddenFilterCount > 0 ? "fill" : "regular"}
+              className="mr-1.5"
+            />
+            <span>
+              {isFilterBarVisible
+                ? "Hide Filters"
+                : `Show Filters${hiddenFilterCount > 0 ? ` (${hiddenFilterCount})` : ""}`}
+            </span>
+            {isFilterBarVisible ? (
+              <CaretUp size={12} className="ml-1.5" />
+            ) : (
+              <CaretDown size={12} className="ml-1.5" />
+            )}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => void executeSearch(page)}
+            disabled={isLoading}
+            className="cursor-pointer border-[var(--border)]"
+          >
+            <ArrowsClockwise
+              size={14}
+              className={`${isLoading && !shouldReduceMotion ? "animate-spin " : ""}mr-1.5`}
+            />
+            Refresh
+          </Button>
+        </div>
       </div>
 
-      {/* Filters & Search Composer */}
-      <DiscoverFilterBar
-        mode={mode}
-        onModeChange={handleModeChange}
-        rawQuery={rawQuery}
-        onRawQueryChange={setRawQuery}
-        onSubmitSearch={handleSubmit}
-        isLoading={isLoading}
-        shouldReduceMotion={shouldReduceMotion}
-        isTagBoxOpen={isTagBoxOpen}
-        onToggleTagBox={() => setIsTagBoxOpen((prev) => !prev)}
-        catalogTagCount={catalogTags.length}
-        activeChips={activeChips}
-        tagLookup={tagLookup}
-        cachedTagTranslations={cachedTagTranslations}
-        onSetFacetPolarity={handleSetFacetPolarity}
-        onToggleTagStrict={handleToggleTagStrict}
-        onClearAllChips={handleClearAllChips}
-        savedRecipes={savedRecipes}
-        isSavingRecipe={isSavingRecipe}
-        onSetIsSavingRecipe={setIsSavingRecipe}
-        recipeNameInput={recipeNameInput}
-        onRecipeNameInputChange={setRecipeNameInput}
-        onSaveRecipe={handleSaveRecipe}
-        onApplyRecipe={(r: SearchRecipe) => handleApplyQueryString(r.query)}
-        onDeleteRecipe={handleDeleteRecipe}
-        sortOption={sortOption}
-        onSortChange={(next) => {
-          setSortOption(next);
-          void executeSearch(1, { sort: next });
-        }}
-        subtitledOnly={subtitledOnly}
-        onToggleSubtitledOnly={() => {
-          const next = !subtitledOnly;
-          setSubtitledOnly(next);
-          void executeSearch(1, { subtitled: next });
-        }}
-        hidePlayed={hidePlayed}
-        onToggleHidePlayed={() => setHidePlayed((prev) => !prev)}
-        translateAllActive={translateAllActive}
-        isTranslatingAll={isTranslatingAll}
-        extensionInstalled={extensionStatus.installed}
-        extensionConfigured={extensionStatus.configured}
-        extensionChecked={extensionStatus.checked}
-        onToggleTranslateAll={() => void toggleTranslateAll(translatableWorks)}
-        workType={workType}
-        onWorkTypeChange={(wt) => {
-          setWorkType(wt);
-          void executeSearch(1, { workType: wt });
-        }}
-        isAdvancedFiltersOpen={isAdvancedFiltersOpen}
-        onToggleAdvancedFilters={() => setIsAdvancedFiltersOpen((prev) => !prev)}
-        activeScalarFilterCount={activeScalarFilterCount}
-        scalarValues={{
-          rate: getScalarModifier("rate"),
-          sell: getScalarModifier("sell"),
-          duration: getScalarModifier("duration"),
-          age: getScalarModifier("age"),
-          lang: getScalarModifier("lang"),
-          price: getScalarModifier("price"),
-        }}
-        onSetScalarModifier={handleSetScalarModifier}
-        minPrice={minPrice}
-        maxPrice={maxPrice}
-        onMinPriceChange={handleMinPriceChange}
-        onMaxPriceChange={handleMaxPriceChange}
-        onTriggerPriceSearch={() => void executeSearch(1)}
-        hasActiveFilters={hasActiveFilters}
-        onResetFilters={handleResetFilters}
-        history={history}
-        onHistoryClick={handleApplyQueryString}
+      {/* Unified Scrollable Search + Filter Composer + Results Grid */}
+      <div
+        ref={scrollContainerRef}
+        onScroll={(e) => setShowBackToTop(e.currentTarget.scrollTop > 280)}
+        className="md:flex-1 md:overflow-y-auto px-4 sm:px-6 md:px-8 py-4 md:py-6"
       >
-        {isTagBoxOpen && (
-          <DiscoverFacetBox
-            category={tagBoxCategory}
-            onCategoryChange={setTagBoxCategory}
-            filterText={tagBoxFilter}
-            onFilterTextChange={setTagBoxFilter}
-            catalogTags={catalogTags}
-            catalogVas={catalogVas}
-            catalogCircles={catalogCircles}
-            cachedTagTranslations={cachedTagTranslations}
-            activeChipMap={activeChipMap}
-            isLoading={isLoadingCatalogFacets}
-            shouldReduceMotion={shouldReduceMotion}
-            untranslatedCjkCount={untranslatedCjkTags.length}
-            isTranslatingCjk={isTranslatingCatalogTags}
-            extensionReady={extensionStatus.installed && extensionStatus.configured}
-            onTranslateCjkTags={() => void handleTranslateCatalogTags()}
-            onToggleFacet={handleToggleFacet}
-            onClose={() => setIsTagBoxOpen(false)}
-          />
+        {isFilterBarVisible && (
+        <DiscoverFilterBar
+          mode={mode}
+          onModeChange={handleModeChange}
+          rawQuery={rawQuery}
+          onRawQueryChange={setRawQuery}
+          onSubmitSearch={handleSubmit}
+          isLoading={isLoading}
+          shouldReduceMotion={shouldReduceMotion}
+          isTagBoxOpen={isTagBoxOpen}
+          onToggleTagBox={() => setIsTagBoxOpen((prev) => !prev)}
+          catalogTagCount={catalogTags.length}
+          activeChips={activeChips}
+          tagLookup={tagLookup}
+          cachedTagTranslations={cachedTagTranslations}
+          onSetFacetPolarity={handleSetFacetPolarity}
+          onToggleTagStrict={handleToggleTagStrict}
+          onClearAllChips={handleClearAllChips}
+          savedRecipes={savedRecipes}
+          isSavingRecipe={isSavingRecipe}
+          onSetIsSavingRecipe={setIsSavingRecipe}
+          recipeNameInput={recipeNameInput}
+          onRecipeNameInputChange={setRecipeNameInput}
+          onSaveRecipe={handleSaveRecipe}
+          onApplyRecipe={(r: SearchRecipe) => handleApplyQueryString(r.query)}
+          onDeleteRecipe={handleDeleteRecipe}
+          sortOption={sortOption}
+          onSortChange={(next) => {
+            setSortOption(next);
+            void executeSearch(1, { sort: next });
+          }}
+          subtitledOnly={subtitledOnly}
+          onToggleSubtitledOnly={() => {
+            const next = !subtitledOnly;
+            setSubtitledOnly(next);
+            void executeSearch(1, { subtitled: next });
+          }}
+          hidePlayed={hidePlayed}
+          onToggleHidePlayed={() => setHidePlayed((prev) => !prev)}
+          translateAllActive={translateAllActive}
+          isTranslatingAll={isTranslatingAll}
+          extensionInstalled={extensionStatus.installed}
+          extensionConfigured={extensionStatus.configured}
+          extensionChecked={extensionStatus.checked}
+          onToggleTranslateAll={() => void toggleTranslateAll(translatableWorks)}
+          workType={workType}
+          onWorkTypeChange={(wt) => {
+            setWorkType(wt);
+            void executeSearch(1, { workType: wt });
+          }}
+          isAdvancedFiltersOpen={isAdvancedFiltersOpen}
+          onToggleAdvancedFilters={() => setIsAdvancedFiltersOpen((prev) => !prev)}
+          activeScalarFilterCount={activeScalarFilterCount}
+          scalarValues={{
+            rate: getScalarModifier("rate"),
+            sell: getScalarModifier("sell"),
+            duration: getScalarModifier("duration"),
+            age: getScalarModifier("age"),
+            lang: getScalarModifier("lang"),
+            price: getScalarModifier("price"),
+          }}
+          onSetScalarModifier={handleSetScalarModifier}
+          minPrice={minPrice}
+          maxPrice={maxPrice}
+          onMinPriceChange={handleMinPriceChange}
+          onMaxPriceChange={handleMaxPriceChange}
+          onTriggerPriceSearch={() => void executeSearch(1)}
+          hasActiveFilters={hasActiveFilters}
+          onResetFilters={handleResetFilters}
+          history={history}
+          onHistoryClick={handleApplyQueryString}
+        >
+          {isTagBoxOpen && (
+            <DiscoverFacetBox
+              category={tagBoxCategory}
+              onCategoryChange={setTagBoxCategory}
+              filterText={tagBoxFilter}
+              onFilterTextChange={setTagBoxFilter}
+              catalogTags={catalogTags}
+              catalogVas={catalogVas}
+              catalogCircles={catalogCircles}
+              cachedTagTranslations={cachedTagTranslations}
+              activeChipMap={activeChipMap}
+              isLoading={isLoadingCatalogFacets}
+              shouldReduceMotion={shouldReduceMotion}
+              untranslatedCjkCount={untranslatedCjkTags.length}
+              isTranslatingCjk={isTranslatingCatalogTags}
+              extensionReady={extensionStatus.installed && extensionStatus.configured}
+              onTranslateCjkTags={() => void handleTranslateCatalogTags()}
+              onToggleFacet={handleToggleFacet}
+              onClose={() => setIsTagBoxOpen(false)}
+            />
+          )}
+        </DiscoverFilterBar>
         )}
-      </DiscoverFilterBar>
-
-      {/* Main Content Grid */}
-      <div className="md:flex-1 md:overflow-y-auto px-4 sm:px-6 md:px-8 py-4 md:py-6">
         {errorMsg ? (
           <div className="max-w-lg mx-auto my-12 rounded-lg border border-[var(--error)]/40 bg-[var(--surface)] p-6 text-center space-y-3">
             <p className="text-sm font-medium text-[var(--text)]">Catalog request failed</p>
@@ -1097,6 +1183,20 @@ export function DiscoverPage() {
           </div>
         )}
       </div>
+
+      {/* Floating Back to Top Shortcut */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={handleScrollToTop}
+          aria-label="Back to top"
+          title="Back to top of filters & results"
+          className="fixed bottom-20 right-6 md:absolute md:bottom-16 md:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--accent)]/60 bg-[var(--surface)]/95 backdrop-blur text-xs font-medium text-[var(--accent)] shadow-lg hover:bg-[var(--accent)] hover:text-[var(--bg)] transition-colors cursor-pointer"
+        >
+          <ArrowUp size={13} weight="bold" />
+          <span>Back to top</span>
+        </button>
+      )}
 
       {/* Pagination Footer */}
       <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 md:px-8 py-3 border-t border-[var(--border)] bg-[var(--surface)]">

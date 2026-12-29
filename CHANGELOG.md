@@ -2,6 +2,24 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v2.0.2] - 2026-12-29
+
+### Added
+- **Issue #8 — Enhanced Local Library Search & Facet Filtering**:
+  - Extended [`LibraryVault.search`](main/db.py) and `GET /api/works/local` to match against voice actors (`cv`), bilingual resolved tags (canonical JA/ZH/EN aliases), and structured local facet filters (`tag`, `exclude_tag`, `cv`, `circle`, plus inline `$tag:` / `$-tag:` / `$va:` / `$circle:` tokens).
+  - Added `GET /api/works/local/facets` ([`server/routes/works.py`](server/routes/works.py) & `list_local_facets` in [`main/db.py`](main/db.py)) and built a collapsible **Filters** drawer (searchable bilingual tag pills with `+`/`−` exclude, CV & Circle dropdowns, persisted preferences in [`sessionMemory.ts`](web/src/lib/sessionMemory.ts), clearable active chips, and Back-to-Top shortcut) inside [`LibraryPage.tsx`](web/src/pages/LibraryPage.tsx).
+- **Bug-Report Log Copy & Export Tooling**:
+  - Added `GET /api/system/logs/report` ([`server/routes/system.py`](server/routes/system.py)) generating a redacted diagnostic report (masking user home paths and proxy credentials).
+  - Added **Copy Logs**, **Copy for GitHub Issue**, and **Download Report (`.txt`)** actions in [`SystemPage.tsx`](web/src/pages/SystemPage.tsx) and updated [`.github/ISSUE_TEMPLATE/bug_report.yml`](.github/ISSUE_TEMPLATE/bug_report.yml) to guide drag-and-drop log attachment.
+
+### Fixed
+- **Issue #9 — Download Progress Bar Order Flicker**:
+  - Added deterministic transfer tracking (`useActiveTransfers` + `sortActiveTransfers` in [`web/src/lib/ws.ts`](web/src/lib/ws.ts) and [`LiveProgressPanel.tsx`](web/src/components/download/LiveProgressPanel.tsx)) so aggregate `work_progress` bars always remain above `file_progress` bars regardless of native chunk event order or ring-buffer wrap.
+- **Issue #7 — Discover Page Readability with Many Active Filters**:
+  - Moved [`DiscoverFilterBar.tsx`](web/src/components/discover/DiscoverFilterBar.tsx) inside [`DiscoverPage.tsx`](web/src/pages/DiscoverPage.tsx)'s unified scroll container, added a header **`Hide Filters` / `Show Filters`** toggle to collapse the entire search & filter bar, added a collapsible overflow toggle beyond 8 active filter chips, capped `Recent` chips to the latest 5 in a single horizontal strip, and added a floating **Back to top** shortcut.
+  - Clicking an active `Tag ($tagw:)`, `Voice Actor ($va:)`, or `Circle ($circle:)` tab again now toggles the facet panel below open/closed with clearer state labels (`Close Tags` / `Close Filters`, explicit `Close` buttons, and `Esc` support).
+- Refined [`LibraryVault.search`](main/db.py) to require `len(query) >= 4` before applying `rapidfuzz.partial_ratio` fuzzy matching so short 2–3 character CV/tag searches stay exact.
+
 ## [v2.0.1] - 2026-12-28
 
 ### Fixed

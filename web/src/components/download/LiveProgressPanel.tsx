@@ -1,6 +1,5 @@
-import { useMemo } from "react";
 import { formatBytes } from "@/lib/format";
-import { useProgressEvents, type ProgressEvent } from "@/lib/ws";
+import { useActiveTransfers } from "@/lib/ws";
 
 interface LiveProgressPanelProps {
   currentRjId?: string;
@@ -9,36 +8,11 @@ interface LiveProgressPanelProps {
 
 export function LiveProgressPanel({ currentRjId, rjId }: LiveProgressPanelProps) {
   const targetId = currentRjId ?? rjId;
-  const events = useProgressEvents();
+  const allTransfers = useActiveTransfers();
 
-  const progressMap = useMemo(() => {
-    const map = new Map<string, ProgressEvent>();
-    events.forEach((e) => {
-      if ((e.type === "file_progress" || e.type === "work_progress") && e.file_id) {
-        const key = `${e.type}::${e.rj_id ?? ""}::${e.file_id}`;
-        map.set(key, e);
-      } else if (e.type === "file_completed" && e.file_id) {
-        const key = `file_progress::${e.rj_id ?? ""}::${e.file_id}`;
-        map.delete(key);
-      } else if (e.type === "job_completed" || e.type === "job_failed") {
-        if (e.rj_id) {
-          for (const [key, val] of map.entries()) {
-            if (val.rj_id === e.rj_id) {
-              map.delete(key);
-            }
-          }
-        }
-      } else if (e.type === "queue_empty") {
-        map.clear();
-      }
-    });
-    return map;
-  }, [events]);
-
-  const activeTransfers = Array.from(progressMap.values()).filter((p) => {
-    if (targetId && p.rj_id !== targetId) return false;
-    return p.bytes !== undefined && p.total !== undefined && p.bytes < p.total;
-  });
+  const activeTransfers = targetId
+    ? allTransfers.filter((p) => p.rj_id === targetId)
+    : allTransfers;
 
   if (activeTransfers.length === 0) {
     return (

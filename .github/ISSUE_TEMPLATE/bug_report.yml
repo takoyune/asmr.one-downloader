@@ -7,7 +7,7 @@ body:
       value: |
         Thank you for reporting an issue! Please fill out all sections below.
 
-        **Before submitting:** Check `singularity.log` in the project folder and try running with `--verbose` for extra detail. Also search [existing issues](https://github.com/takoyune/asmr.one-downloader/issues) first.
+        **Tip for Web UI users:** Open **System → Live `singularity.log` Viewer** and click **Copy for GitHub Issue** or **Download Debug Report (.txt)** — you can drag &amp; drop the `.txt` or `singularity.log` file directly into the log box below! Also search [existing issues](https://github.com/takoyune/asmr.one-downloader/issues) first.
 
   - type: input
     id: work_code
@@ -46,8 +46,8 @@ body:
     attributes:
       label: Terminal Output / Error Stack Trace
       description: |
-        Paste any error messages from the terminal or relevant lines from `singularity.log`.
-        Run with `--verbose` for more detail: `python main.py --verbose`
+        In the Web UI: go to **System**, click **Copy for GitHub Issue** (or **Download Debug Report** and drag-and-drop the `.txt` / `singularity.log` file right here).
+        For CLI crashes, paste terminal output or the end of `singularity.log` (`python main.py --verbose`).
       render: text
     validations:
       required: false
@@ -83,7 +83,7 @@ body:
     attributes:
       label: App Version
       description: Run `python main.py --version` and paste the result.
-      placeholder: v1.5.06082026
+      placeholder: v2.0.2
     validations:
       required: false
 

@@ -1,3 +1,4 @@
+import { useState } from "react";
 import {
   BookmarkSimple,
   CaretDown,
@@ -211,10 +212,17 @@ export function DiscoverFilterBar({
   onHistoryClick,
   children,
 }: DiscoverFilterBarProps) {
+  const [isChipsExpanded, setIsChipsExpanded] = useState(false);
   const activeModeDef = SEARCH_MODES.find((item) => item.id === mode) ?? SEARCH_MODES[0];
+  const COLLAPSED_CHIP_LIMIT = 8;
+  const hasOverflowChips = activeChips.length > COLLAPSED_CHIP_LIMIT;
+  const visibleChips =
+    hasOverflowChips && !isChipsExpanded
+      ? activeChips.slice(0, COLLAPSED_CHIP_LIMIT)
+      : activeChips;
 
   return (
-    <div className="shrink-0 px-4 sm:px-6 md:px-8 py-4 border-b border-[var(--border)] bg-[var(--bg)]/60 space-y-3">
+    <div className="-mx-4 sm:-mx-6 md:-mx-8 -mt-4 md:-mt-6 mb-4 md:mb-6 px-4 sm:px-6 md:px-8 py-4 border-b border-[var(--border)] bg-[var(--bg)]/60 space-y-3">
       {/* Search Mode Tabs & Catalog Box Trigger */}
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <div
@@ -224,20 +232,36 @@ export function DiscoverFilterBar({
         >
           {SEARCH_MODES.map((tab) => {
             const active = mode === tab.id;
+            const isFacetMode =
+              tab.id === "tag" || tab.id === "va" || tab.id === "circle";
             return (
               <button
                 key={tab.id}
                 type="button"
                 role="tab"
                 aria-selected={active}
+                title={
+                  isFacetMode
+                    ? active && isTagBoxOpen
+                      ? `${tab.label} — click again to close panel`
+                      : `${tab.label} — click to open panel`
+                    : undefined
+                }
                 onClick={() => onModeChange(tab.id)}
-                className={`px-3 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+                className={`inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
                   active
                     ? "bg-[var(--accent)] text-[var(--bg)] border-[var(--accent)]"
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]"
                 }`}
               >
-                {tab.label}
+                <span>{tab.label}</span>
+                {active &&
+                  isFacetMode &&
+                  (isTagBoxOpen ? (
+                    <CaretUp size={11} weight="bold" />
+                  ) : (
+                    <CaretDown size={11} weight="bold" />
+                  ))}
               </button>
             );
           })}
@@ -247,26 +271,34 @@ export function DiscoverFilterBar({
           type="button"
           aria-expanded={isTagBoxOpen}
           onClick={onToggleTagBox}
-          className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
-            isTagBoxOpen || activeChips.length > 0
-              ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
-              : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--accent)]"
+          title={isTagBoxOpen ? "Close tag, voice actor, and circle browser" : "Browse all tags, voice actors, and circles"}
+          className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-md text-xs font-medium border transition-colors cursor-pointer ${
+            isTagBoxOpen
+              ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--bg)]"
+              : activeChips.length > 0
+                ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--accent)]"
           }`}
         >
-          <Tag size={13} />
+          {isTagBoxOpen ? <X size={13} weight="bold" /> : <Tag size={13} />}
           <span>
-            Browse All Tags, CVs &amp; Circles ({catalogTagCount})
-            {activeChips.length > 0 ? ` · ${activeChips.length} selected` : ""}
+            {isTagBoxOpen
+              ? `Close Tags${activeChips.length > 0 ? ` (${activeChips.length} selected)` : ""}`
+              : `Browse All Tags, CVs & Circles (${catalogTagCount})${activeChips.length > 0 ? ` · ${activeChips.length} selected` : ""}`}
           </span>
-          {isTagBoxOpen ? <CaretUp size={12} /> : <CaretDown size={12} />}
+          {!isTagBoxOpen && <CaretDown size={12} />}
         </button>
       </div>
 
       {/* Active Include / Exclude Filter Chips */}
       {activeChips.length > 0 && (
-        <div className="flex items-center gap-1.5 flex-wrap p-2 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+        <div
+          className={`flex items-center gap-1.5 flex-wrap p-2 rounded-lg border border-[var(--border)] bg-[var(--surface)] ${
+            isChipsExpanded && hasOverflowChips ? "max-h-56 overflow-y-auto" : ""
+          }`}
+        >
           <span className="text-xs font-medium text-[var(--text-muted)] px-1.5">Filters</span>
-          {activeChips.map((chip) => {
+          {visibleChips.map((chip) => {
             const isInclude = chip.polarity === "include";
             const kindPrefix =
               chip.kind === "va" ? "CV: " : chip.kind === "circle" ? "Circle: " : "";
@@ -340,6 +372,26 @@ export function DiscoverFilterBar({
           })}
 
           <div className="ml-auto flex items-center gap-2">
+            {hasOverflowChips && (
+              <button
+                type="button"
+                aria-expanded={isChipsExpanded}
+                onClick={() => setIsChipsExpanded((prev) => !prev)}
+                className="inline-flex items-center gap-1 text-xs font-mono text-[var(--accent)] hover:underline underline-offset-2 px-1.5 cursor-pointer"
+              >
+                {isChipsExpanded ? (
+                  <>
+                    <CaretUp size={12} />
+                    <span>Show fewer</span>
+                  </>
+                ) : (
+                  <>
+                    <CaretDown size={12} />
+                    <span>+{activeChips.length - COLLAPSED_CHIP_LIMIT} more ({activeChips.length})</span>
+                  </>
+                )}
+              </button>
+            )}
             {isSavingRecipe ? (
               <form onSubmit={onSaveRecipe} className="inline-flex items-center gap-1">
                 <input
@@ -751,22 +803,24 @@ export function DiscoverFilterBar({
 
       {/* Recent Search History Chips */}
       {history.length > 0 && (
-        <div className="flex items-center gap-2 flex-wrap pt-1">
+        <div className="flex items-center gap-2 pt-1 min-w-0">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] shrink-0">
             <ClockCounterClockwise size={13} />
             Recent
           </span>
-          {history.map((item) => (
-            <button
-              key={`${item.query}-${item.searched_at}`}
-              type="button"
-              onClick={() => onHistoryClick(item.query)}
-              className="px-2.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer max-w-[220px] truncate"
-              title={item.query}
-            >
-              {item.query}
-            </button>
-          ))}
+          <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0 pb-0.5">
+            {history.slice(0, 5).map((item) => (
+              <button
+                key={`${item.query}-${item.searched_at}`}
+                type="button"
+                onClick={() => onHistoryClick(item.query)}
+                className="shrink-0 px-2.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer max-w-[220px] truncate"
+                title={item.query}
+              >
+                {item.query}
+              </button>
+            ))}
+          </div>
         </div>
       )}
     </div>

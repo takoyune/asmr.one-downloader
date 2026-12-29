@@ -1,4 +1,4 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 import {
   Buildings,
   Check,
@@ -76,6 +76,16 @@ export function DiscoverFacetBox({
   onToggleFacet,
   onClose,
 }: DiscoverFacetBoxProps) {
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [onClose]);
+
   const filteredBoxTags = useMemo(() => {
     const q = filterText.trim().toLowerCase();
     return catalogTags.filter((item) => {
@@ -195,9 +205,11 @@ export function DiscoverFacetBox({
             type="button"
             onClick={onClose}
             aria-label="Close catalog box"
-            className="p-1 rounded border border-[var(--border)] text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+            title="Close (Esc)"
+            className="inline-flex items-center gap-1 h-7 px-2.5 rounded border border-[var(--border)] bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:border-[var(--error)]/60 hover:text-[var(--error)] transition-colors cursor-pointer"
           >
-            <X size={13} />
+            <X size={13} weight="bold" />
+            <span>Close</span>
           </button>
         </div>
       </div>
@@ -379,9 +391,19 @@ export function DiscoverFacetBox({
       </div>
 
       {/* Box Footer */}
-      <div className="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--bg)]/40 flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono">
+      <div className="px-3 py-1.5 border-t border-[var(--border)] bg-[var(--bg)]/40 flex items-center justify-between gap-2 text-[11px] text-[var(--text-muted)] font-mono">
         <span>Click to include · − to exclude</span>
-        <span className="tabular-nums">{footerCountLabel}</span>
+        <div className="flex items-center gap-3">
+          <span className="tabular-nums">{footerCountLabel}</span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="inline-flex items-center gap-1 px-2 py-0.5 rounded border border-[var(--border)] bg-[var(--surface)] text-[var(--text)] hover:border-[var(--accent)] hover:text-[var(--accent)] transition-colors cursor-pointer"
+          >
+            <X size={11} weight="bold" />
+            <span>Close</span>
+          </button>
+        </div>
       </div>
     </div>
   );

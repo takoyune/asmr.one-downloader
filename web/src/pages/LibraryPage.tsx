@@ -2,7 +2,14 @@ import { useState, useEffect, useCallback, useMemo, useRef } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { useLocation } from "wouter";
-import { api, ApiError, type LibraryItem, type PlayHistoryItem, type WorkFileNode } from "@/lib/api";
+import {
+  api,
+  ApiError,
+  type LibraryItem,
+  type LocalFacetsResponse,
+  type PlayHistoryItem,
+  type WorkFileNode,
+} from "@/lib/api";
 import { formatWorkCode, parseCommaList } from "@/lib/format";
 import {
   formatResumeClock,
@@ -33,13 +40,17 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
+  ArrowUp,
   MagnifyingGlass,
   ArrowsClockwise,
+  Check,
   CircleNotch,
   SquaresFour,
   Rows,
   DownloadSimple,
   FileJs,
+  Funnel,
+  Minus,
   Table,
   Books,
   CaretLeft,
@@ -50,6 +61,7 @@ import {
   SortAscending,
   SortDescending,
   Translate,
+  X,
 } from "@phosphor-icons/react";
 
 const PAGE_SIZE = 100;
@@ -173,6 +185,19 @@ export function LibraryPage() {
   const [filterStatus, setFilterStatus] = useState<LibraryFilterStatus>(initialPrefs.filterStatus);
   const [sortField, setSortField] = useState<LibrarySortField>(initialPrefs.sortField);
   const [sortOrder, setSortOrder] = useState<LibrarySortOrder>(initialPrefs.sortOrder);
+  const [selectedTags, setSelectedTags] = useState<string[]>(initialPrefs.selectedTags ?? []);
+  const [excludedTags, setExcludedTags] = useState<string[]>(initialPrefs.excludedTags ?? []);
+  const [selectedCv, setSelectedCv] = useState<string>(initialPrefs.selectedCv ?? "");
+  const [selectedCircle, setSelectedCircle] = useState<string>(initialPrefs.selectedCircle ?? "");
+  const [filtersOpen, setFiltersOpen] = useState<boolean>(Boolean(initialPrefs.filtersOpen));
+  const [localTagFilterText, setLocalTagFilterText] = useState("");
+  const [localFacets, setLocalFacets] = useState<LocalFacetsResponse>({
+    tags: [],
+    vas: [],
+    circles: [],
+  });
+  const [showBackToTop, setShowBackToTop] = useState(false);
+
   const [isLoading, setIsLoading] = useState(true);
   const [isScanning, setIsScanning] = useState(false);
   const [view, setView] = useState<LibraryViewMode>(initialPrefs.view);
@@ -183,6 +208,7 @@ export function LibraryPage() {
   const fetchReqIdRef = useRef(0);
   const resumingCodeRef = useRef<string | null>(null);
   const isFirstQuerySyncRef = useRef(true);
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 
   const fetchHistory = useCallback(async () => {
     try {
@@ -193,6 +219,38 @@ export function LibraryPage() {
     }
   }, []);
 
+  const fetchLocalFacets = useCallback(async () => {
+    try {
+      const data = await api.getLocalWorkFacets();
+      setLocalFacets({
+        tags: data.tags ?? [],
+        vas: data.vas ?? [],
+        circles: data.circles ?? [],
+      });
+    } catch {
+      // Non-fatal if facets endpoint fails
+    }
+  }, []);
+
+  const handleScrollToTop = useCallback(() => {
+    const behavior: ScrollBehavior = shouldReduceMotion ? "auto" : "smooth";
+    if (scrollContainerRef.current && scrollContainerRef.current.scrollTop > 0) {
+      scrollContainerRef.current.scrollTo({ top: 0, behavior });
+    }
+    if (typeof window !== "undefined" && window.scrollY > 0) {
+      window.scrollTo({ top: 0, behavior });
+    }
+  }, [shouldReduceMotion]);
+
+  useEffect(() => {
+    const onWinScroll = () => {
+      const top = scrollContainerRef.current?.scrollTop ?? 0;
+      setShowBackToTop(top > 280 || window.scrollY > 280);
+    };
+    window.addEventListener("scroll", onWinScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onWinScroll);
+  }, []);
+
   const fetchLibrary = useCallback(
     async (opts?: {
       q?: string;
@@ -200,17 +258,29 @@ export function LibraryPage() {
       status?: LibraryFilterStatus;
       sort?: LibrarySortField;
       order?: LibrarySortOrder;
+      tagsInc?: string[];
+      tagsExc?: string[];
+      cvFilter?: string;
+      circleFilter?: string;
       targetPage?: number;
     }) => {
       const reqId = ++fetchReqIdRef.current;
       const activeStatus = opts?.status ?? filterStatus;
       const activePage = Math.max(1, opts?.targetPage ?? page);
+      const activeTags = opts?.tagsInc ?? selectedTags;
+      const activeExcludedTags = opts?.tagsExc ?? excludedTags;
+      const activeCv = (opts?.cvFilter ?? selectedCv).trim();
+      const activeCircle = (opts?.circleFilter ?? selectedCircle).trim();
       try {
         setIsLoading(true);
         const data = await api.getLocalWorks({
           query: opts?.q ?? debouncedQuery,
           favorites_only: opts?.favOnly ?? favoritesOnly,
           status: activeStatus !== "all" ? activeStatus : undefined,
+          tag: activeTags,
+          exclude_tag: activeExcludedTags,
+          cv: activeCv || undefined,
+          circle: activeCircle || undefined,
           sort: opts?.sort ?? sortField,
           order: opts?.order ?? sortOrder,
           limit: PAGE_SIZE,
@@ -229,7 +299,18 @@ export function LibraryPage() {
         }
       }
     },
-    [debouncedQuery, favoritesOnly, filterStatus, sortField, sortOrder, page],
+    [
+      debouncedQuery,
+      favoritesOnly,
+      filterStatus,
+      selectedTags,
+      excludedTags,
+      selectedCv,
+      selectedCircle,
+      sortField,
+      sortOrder,
+      page,
+    ],
   );
 
   useEffect(() => {
@@ -252,8 +333,25 @@ export function LibraryPage() {
       favoritesOnly,
       filterStatus,
       query: debouncedQuery,
+      selectedTags,
+      excludedTags,
+      selectedCv,
+      selectedCircle,
+      filtersOpen,
     });
-  }, [view, sortField, sortOrder, favoritesOnly, filterStatus, debouncedQuery]);
+  }, [
+    view,
+    sortField,
+    sortOrder,
+    favoritesOnly,
+    filterStatus,
+    debouncedQuery,
+    selectedTags,
+    excludedTags,
+    selectedCv,
+    selectedCircle,
+    filtersOpen,
+  ]);
 
   useEffect(() => {
     void fetchLibrary();
@@ -261,7 +359,8 @@ export function LibraryPage() {
 
   useEffect(() => {
     void fetchHistory();
-  }, [fetchHistory]);
+    void fetchLocalFacets();
+  }, [fetchHistory, fetchLocalFacets]);
 
   const historyMap = useMemo(() => {
     const map = new Map<string, PlayHistoryItem>();
@@ -348,10 +447,11 @@ export function LibraryPage() {
           toast.success("Library folder scan completed.");
           void fetchLibrary();
           void fetchHistory();
+          void fetchLocalFacets();
         }
       }
     });
-  }, [fetchLibrary, fetchHistory]);
+  }, [fetchLibrary, fetchHistory, fetchLocalFacets]);
 
   const handleToggleFavorite = async (item: LibraryItem, e: React.MouseEvent) => {
     e.stopPropagation();
@@ -444,6 +544,7 @@ export function LibraryPage() {
     setItems((prev) => prev.filter((entry) => entry.rj_id !== rjId));
     setTotalCount((c) => Math.max(0, c - 1));
     setSelectedWork((prev) => (prev && prev.rj_id === rjId ? null : prev));
+    void fetchLocalFacets();
   };
 
   const handleOpenFolder = async (item: LibraryItem) => {
@@ -618,18 +719,72 @@ export function LibraryPage() {
     URL.revokeObjectURL(url);
   };
 
+  const handleToggleLocalTag = (tagName: string, mode: "include" | "exclude") => {
+    setPage(1);
+    if (mode === "include") {
+      setExcludedTags((prev) => prev.filter((t) => t !== tagName));
+      setSelectedTags((prev) =>
+        prev.includes(tagName) ? prev.filter((t) => t !== tagName) : [...prev, tagName],
+      );
+    } else {
+      setSelectedTags((prev) => prev.filter((t) => t !== tagName));
+      setExcludedTags((prev) =>
+        prev.includes(tagName) ? prev.filter((t) => t !== tagName) : [...prev, tagName],
+      );
+    }
+  };
+
+  const handleClearFacetFilters = () => {
+    setSelectedTags([]);
+    setExcludedTags([]);
+    setSelectedCv("");
+    setSelectedCircle("");
+    setQuery("");
+    setDebouncedQuery("");
+    setPage(1);
+  };
+
+  const activeFacetFilterCount =
+    selectedTags.length +
+    excludedTags.length +
+    (selectedCv ? 1 : 0) +
+    (selectedCircle ? 1 : 0);
+
+  const filteredLocalTags = useMemo(() => {
+    const q = localTagFilterText.trim().toLowerCase();
+    const list = localFacets.tags ?? [];
+    if (!q) return list.slice(0, 60);
+    return list
+      .filter(
+        (t) =>
+          t.name.toLowerCase().includes(q) ||
+          (t.en && t.en.toLowerCase().includes(q)),
+      )
+      .slice(0, 60);
+  }, [localFacets.tags, localTagFilterText]);
+
+  const localTagLabelMap = useMemo(() => {
+    const map = new Map<string, string>();
+    for (const tag of localFacets.tags ?? []) {
+      if (tag.en && tag.en.toLowerCase() !== tag.name.toLowerCase()) {
+        map.set(tag.name, `${tag.en} (${tag.name})`);
+      }
+    }
+    return map;
+  }, [localFacets.tags]);
+
   const displayCount = totalCount;
 
   const emptyMessage = favoritesOnly
     ? "No favorited works match the current filter."
     : filterStatus !== "all"
       ? "No library works match the selected listening status."
-      : query.trim()
-        ? "No library works match your search query."
+      : query.trim() || activeFacetFilterCount > 0
+        ? "No library works match your current search or tag filters."
         : "Library is empty. Scan your download folder to populate it.";
 
   return (
-    <div className="min-h-full md:h-full md:overflow-hidden flex flex-col">
+    <div className="relative min-h-full md:h-full md:overflow-hidden flex flex-col">
       {/* Header bar */}
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-8 py-4 md:py-5 border-b border-[var(--border)] bg-[var(--surface)]">
         <div>
@@ -719,7 +874,7 @@ export function LibraryPage() {
           </div>
 
           {/* Search Input */}
-          <div className="relative w-full sm:w-52">
+          <div className="relative w-full sm:w-64">
             <MagnifyingGlass
               size={14}
               className="absolute left-3 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
@@ -727,11 +882,57 @@ export function LibraryPage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search title, circle, RJ/VJ..."
+              placeholder="Search title, tags, CV, circle..."
               aria-label="Search local library"
-              className="pl-8 w-full sm:w-52 h-9 text-sm bg-[var(--bg)] border-[var(--border)] text-[var(--text)]"
+              className="pl-8 pr-7 w-full sm:w-64 h-9 text-sm bg-[var(--bg)] border-[var(--border)] text-[var(--text)]"
             />
+            {query && (
+              <button
+                type="button"
+                onClick={() => {
+                  setQuery("");
+                  setDebouncedQuery("");
+                  setPage(1);
+                }}
+                aria-label="Clear search query"
+                className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+              >
+                <X size={13} />
+              </button>
+            )}
           </div>
+
+          {/* Local Facet Filters Toggle */}
+          <button
+            type="button"
+            aria-expanded={filtersOpen}
+            onClick={() => setFiltersOpen((prev) => !prev)}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+              filtersOpen
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--bg)]"
+                : activeFacetFilterCount > 0
+                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                  : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:text-[var(--text)]"
+            }`}
+          >
+            {filtersOpen ? (
+              <X size={14} weight="bold" />
+            ) : (
+              <Funnel size={14} weight={activeFacetFilterCount > 0 ? "fill" : "regular"} />
+            )}
+            <span>{filtersOpen ? "Close Filters" : "Filters"}</span>
+            {activeFacetFilterCount > 0 && (
+              <span
+                className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] tabular-nums ${
+                  filtersOpen
+                    ? "bg-[var(--bg)] text-[var(--accent)]"
+                    : "bg-[var(--accent)] text-[var(--bg)]"
+                }`}
+              >
+                {activeFacetFilterCount}
+              </span>
+            )}
+          </button>
 
           {/* Sort Field & Order */}
           <div className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
@@ -895,7 +1096,258 @@ export function LibraryPage() {
       </div>
 
       {/* Main Content */}
-      <div className="md:flex-1 md:overflow-y-auto px-4 sm:px-6 md:px-8 py-4 md:py-6 space-y-6">
+      <div
+        ref={scrollContainerRef}
+        onScroll={(e) => setShowBackToTop(e.currentTarget.scrollTop > 280)}
+        className="md:flex-1 md:overflow-y-auto px-4 sm:px-6 md:px-8 py-4 md:py-6 space-y-6"
+      >
+        {/* Active Facet Summary Chips */}
+        {activeFacetFilterCount > 0 && (
+          <div className="flex flex-wrap items-center gap-1.5 p-2.5 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
+            <span className="text-xs font-medium text-[var(--text-muted)] px-1">Active Filters:</span>
+            {selectedTags.map((tagName) => (
+              <span
+                key={`inc-tag-${tagName}`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--accent)]/50 bg-[var(--accent)]/12 text-xs text-[var(--accent)]"
+              >
+                <span className="font-mono font-semibold">+</span>
+                <span>{localTagLabelMap.get(tagName) ?? tagName}</span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleLocalTag(tagName, "include")}
+                  aria-label={`Remove ${tagName} filter`}
+                  className="hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
+            {excludedTags.map((tagName) => (
+              <span
+                key={`exc-tag-${tagName}`}
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--error)]/50 bg-[var(--error)]/12 text-xs text-[var(--error)]"
+              >
+                <span className="font-mono font-semibold">-</span>
+                <span>{localTagLabelMap.get(tagName) ?? tagName}</span>
+                <button
+                  type="button"
+                  onClick={() => handleToggleLocalTag(tagName, "exclude")}
+                  aria-label={`Remove excluded ${tagName} filter`}
+                  className="hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            ))}
+            {selectedCv && (
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--accent)]/50 bg-[var(--accent)]/12 text-xs text-[var(--accent)]">
+                <span>CV: {selectedCv}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCv("");
+                    setPage(1);
+                  }}
+                  aria-label="Clear CV filter"
+                  className="hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            )}
+            {selectedCircle && (
+              <span
+                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md border border-[var(--accent)]/50 bg-[var(--accent)]/12 text-xs text-[var(--accent)]"
+              >
+                <span>Circle: {selectedCircle}</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedCircle("");
+                    setPage(1);
+                  }}
+                  aria-label="Clear Circle filter"
+                  className="hover:text-[var(--text)] cursor-pointer"
+                >
+                  <X size={11} />
+                </button>
+              </span>
+            )}
+            <button
+              type="button"
+              onClick={handleClearFacetFilters}
+              className="ml-auto text-xs font-mono text-[var(--text-muted)] hover:text-[var(--error)] underline underline-offset-2 px-1.5 cursor-pointer"
+            >
+              Clear filters
+            </button>
+          </div>
+        )}
+
+        {/* Collapsible Local Library Facets Panel */}
+        {filtersOpen && (
+          <section
+            aria-label="Local library tag, voice actor, and circle filters"
+            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4 space-y-3"
+          >
+            <div className="flex items-center justify-between gap-2 pb-1 border-b border-[var(--border)]">
+              <span className="text-xs font-medium text-[var(--text)]">
+                Filter Local Library by Voice Actor, Circle, or Tag
+              </span>
+              <button
+                type="button"
+                onClick={() => setFiltersOpen(false)}
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded border border-[var(--border)] bg-[var(--bg)] text-xs font-medium text-[var(--text)] hover:border-[var(--error)]/60 hover:text-[var(--error)] transition-colors cursor-pointer"
+              >
+                <X size={12} weight="bold" />
+                <span>Close</span>
+              </button>
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+              <div>
+                <label
+                  htmlFor="local-filter-cv"
+                  className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
+                  Voice Actor (CV)
+                </label>
+                <select
+                  id="local-filter-cv"
+                  value={selectedCv}
+                  onChange={(e) => {
+                    setSelectedCv(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text)] cursor-pointer"
+                >
+                  <option value="">All Voice Actors ({localFacets.vas.length})</option>
+                  {localFacets.vas.map((va) => (
+                    <option key={va.name} value={va.name}>
+                      {va.name} ({va.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="local-filter-circle"
+                  className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
+                  Circle / Maker
+                </label>
+                <select
+                  id="local-filter-circle"
+                  value={selectedCircle}
+                  onChange={(e) => {
+                    setSelectedCircle(e.target.value);
+                    setPage(1);
+                  }}
+                  className="w-full h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text)] cursor-pointer"
+                >
+                  <option value="">All Circles ({localFacets.circles.length})</option>
+                  {localFacets.circles.map((circle) => (
+                    <option key={circle.name} value={circle.name}>
+                      {circle.name} ({circle.count})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="local-filter-tag-search"
+                  className="block text-[11px] font-mono uppercase tracking-wider text-[var(--text-muted)] mb-1"
+                >
+                  Filter Library Tags ({localFacets.tags.length})
+                </label>
+                <div className="relative">
+                  <MagnifyingGlass
+                    size={13}
+                    className="absolute left-2.5 top-1/2 -translate-y-1/2 text-[var(--text-muted)] pointer-events-none"
+                  />
+                  <input
+                    id="local-filter-tag-search"
+                    type="text"
+                    value={localTagFilterText}
+                    onChange={(e) => setLocalTagFilterText(e.target.value)}
+                    placeholder="Find local tag..."
+                    className="w-full h-8 pl-7 pr-7 rounded-md border border-[var(--border)] bg-[var(--bg)] text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
+                  />
+                  {localTagFilterText && (
+                    <button
+                      type="button"
+                      onClick={() => setLocalTagFilterText("")}
+                      aria-label="Clear local tag search"
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                    >
+                      <X size={12} />
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {filteredLocalTags.length > 0 ? (
+              <div className="max-h-44 overflow-y-auto grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5 gap-1.5 pt-1">
+                {filteredLocalTags.map((tag) => {
+                  const isInc = selectedTags.includes(tag.name);
+                  const isExc = excludedTags.includes(tag.name);
+                  const display =
+                    tag.en && tag.en.toLowerCase() !== tag.name.toLowerCase()
+                      ? tag.en
+                      : tag.name;
+                  return (
+                    <div
+                      key={tag.name}
+                      className={`group flex items-center justify-between rounded-md border px-2 py-1 text-xs transition-colors ${
+                        isInc
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                          : isExc
+                            ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)]"
+                            : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--text)] hover:border-[var(--accent)]/60"
+                      }`}
+                    >
+                      <button
+                        type="button"
+                        onClick={() => handleToggleLocalTag(tag.name, "include")}
+                        title={`Include ${display}`}
+                        className="flex items-center gap-1 min-w-0 flex-1 text-left cursor-pointer"
+                      >
+                        {isInc && <Check size={11} weight="bold" className="shrink-0" />}
+                        {isExc && <Minus size={11} weight="bold" className="shrink-0" />}
+                        <span className={`truncate ${isExc ? "line-through opacity-80" : ""}`}>
+                          {display}
+                        </span>
+                      </button>
+                      <div className="flex items-center gap-1 shrink-0 ml-1">
+                        <span className="font-mono text-[10px] tabular-nums text-[var(--text-muted)]">
+                          {tag.count}
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() => handleToggleLocalTag(tag.name, "exclude")}
+                          title={`Exclude ${display}`}
+                          aria-label={`Exclude ${display}`}
+                          className={`w-4 h-4 rounded flex items-center justify-center transition-opacity cursor-pointer ${
+                            isExc
+                              ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
+                              : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 hover:text-[var(--error)]"
+                          }`}
+                        >
+                          <Minus size={10} weight="bold" />
+                        </button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="text-xs text-[var(--text-muted)] py-2">
+                No local tags match &ldquo;{localTagFilterText}&rdquo;.
+              </p>
+            )}
+          </section>
+        )}
         {continueListening.length > 0 && (
           <section aria-label="Continue Listening" className="space-y-2.5">
             <div className="flex items-center justify-between gap-2">
@@ -977,6 +1429,20 @@ export function LibraryPage() {
           )}
         </AnimatePresence>
       </div>
+
+      {/* Floating Back to Top Shortcut */}
+      {showBackToTop && (
+        <button
+          type="button"
+          onClick={handleScrollToTop}
+          aria-label="Back to top"
+          title="Back to top of library"
+          className="fixed bottom-20 right-6 md:absolute md:bottom-16 md:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--accent)]/60 bg-[var(--surface)]/95 backdrop-blur text-xs font-medium text-[var(--accent)] shadow-lg hover:bg-[var(--accent)] hover:text-[var(--bg)] transition-colors cursor-pointer"
+        >
+          <ArrowUp size={13} weight="bold" />
+          <span>Back to top</span>
+        </button>
+      )}
 
       {/* Pagination Footer */}
       {totalCount > PAGE_SIZE && (

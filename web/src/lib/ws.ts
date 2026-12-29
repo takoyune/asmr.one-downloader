@@ -46,6 +46,8 @@ class WebSocketClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private listeners: ((event: ProgressEvent) => void)[] = [];
   private connectionListeners: ((isConnected: boolean) => void)[] = [];
+  private transferListeners: ((transfers: ProgressEvent[]) => void)[] = [];
+  private transferMap = new Map<string, ProgressEvent>();
   private reconnectDelay = 1000;
   private maxReconnectDelay = 30000;
 
@@ -114,7 +116,51 @@ class WebSocketClient {
     };
   }
 
+  public getSortedActiveTransfers(): ProgressEvent[] {
+    return sortActiveTransfers(Array.from(this.transferMap.values()));
+  }
+
+  public subscribeTransfers(callback: (transfers: ProgressEvent[]) => void) {
+    this.transferListeners.push(callback);
+    callback(this.getSortedActiveTransfers());
+    return () => {
+      this.transferListeners = this.transferListeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  private applyTransferEvent(event: ProgressEvent): boolean {
+    if ((event.type === "file_progress" || event.type === "work_progress") && event.file_id) {
+      const key = `${event.type}::${event.rj_id ?? ""}::${event.file_id}`;
+      this.transferMap.set(key, event);
+      return true;
+    }
+    if (event.type === "file_completed" && event.file_id) {
+      return this.transferMap.delete(`file_progress::${event.rj_id ?? ""}::${event.file_id}`);
+    }
+    if (event.type === "job_completed" || event.type === "job_failed") {
+      if (!event.rj_id) return false;
+      let removed = false;
+      for (const [key, val] of this.transferMap.entries()) {
+        if (val.rj_id === event.rj_id) {
+          this.transferMap.delete(key);
+          removed = true;
+        }
+      }
+      return removed;
+    }
+    if (event.type === "queue_empty") {
+      if (this.transferMap.size === 0) return false;
+      this.transferMap.clear();
+      return true;
+    }
+    return false;
+  }
+
   private notifyListeners(event: ProgressEvent) {
+    if (this.applyTransferEvent(event)) {
+      const snapshot = this.getSortedActiveTransfers();
+      this.transferListeners.forEach((cb) => cb(snapshot));
+    }
     this.listeners.forEach((cb) => cb(event));
   }
 
@@ -123,7 +169,33 @@ class WebSocketClient {
   }
 }
 
+export function sortActiveTransfers(items: ReadonlyArray<ProgressEvent>): ProgressEvent[] {
+  return items
+    .filter((p) => p.bytes !== undefined && p.total !== undefined && p.bytes < p.total)
+    .slice()
+    .sort((a, b) => {
+      const rankA = a.type === "work_progress" ? 0 : 1;
+      const rankB = b.type === "work_progress" ? 0 : 1;
+      if (rankA !== rankB) return rankA - rankB;
+      const rjDiff = (a.rj_id ?? "").localeCompare(b.rj_id ?? "");
+      if (rjDiff !== 0) return rjDiff;
+      return (a.file_id ?? "").localeCompare(b.file_id ?? "");
+    });
+}
+
 export const wsClient = new WebSocketClient();
+
+export function useActiveTransfers() {
+  const [transfers, setTransfers] = useState<ProgressEvent[]>(() =>
+    wsClient.getSortedActiveTransfers(),
+  );
+
+  useEffect(() => {
+    return wsClient.subscribeTransfers(setTransfers);
+  }, []);
+
+  return transfers;
+}
 
 export function useProgressEvents() {
   const [events, setEvents] = useState<ProgressEvent[]>([]);

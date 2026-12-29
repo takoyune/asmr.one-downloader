@@ -1,9 +1,12 @@
 import asyncio
 import importlib.util
 import os
+import platform
 import re
 import shutil
+import sys
 from collections import Counter, deque
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Dict, List
 
@@ -229,14 +232,22 @@ def get_system_info():
     }
 
 
-@router.get("/api/system/logs")
-def get_system_logs(
-    lines: int = Query(default=200, ge=1, le=2000),
-    level: str = Query(default="ALL"),
-):
+def _redact_sensitive_text(text: str) -> str:
+    """Mask local user home paths and proxy credentials before exporting diagnostic logs."""
+    home = str(Path.home())
+    cleaned = text
+    if home:
+        cleaned = cleaned.replace(home, "~")
+        cleaned = cleaned.replace(home.replace("\\", "/"), "~")
+    cleaned = re.sub(r"([A-Za-z]:\\Users\\)[^\\\r\n]+", r"\1<user>", cleaned)
+    cleaned = re.sub(r"(https?|socks5h?):\/\/[^\s:@]+:[^\s@]+@", r"\1://<redacted>@", cleaned)
+    return cleaned
+
+
+def _read_log_tail(max_lines: int = 250, level: str = "ALL") -> List[str]:
     log_path = Path(constants_mod.LOG_FILE)
     if not log_path.exists() or not log_path.is_file():
-        return {"lines": []}
+        return []
 
     level_filter = level.strip().upper()
     level_pattern = (
@@ -248,16 +259,15 @@ def get_system_logs(
     try:
         file_size = log_path.stat().st_size
     except OSError:
-        return {"lines": []}
+        return []
 
-    window_bytes = max(65536, lines * 512)
-    tail: deque[str] = deque(maxlen=lines)
+    window_bytes = max(65536, max_lines * 512)
+    tail: deque[str] = deque(maxlen=max_lines)
     include_continuation = False
 
     with open(log_path, "rb") as raw_handle:
         if file_size > window_bytes:
             raw_handle.seek(file_size - window_bytes, os.SEEK_SET)
-            # Discard partial first line when seeking mid-file
             raw_handle.readline()
         text_chunk = raw_handle.read().decode("utf-8", errors="replace")
 
@@ -273,7 +283,63 @@ def get_system_logs(
                 continue
         tail.append(line)
 
-    return {"lines": list(tail)}
+    return list(tail)
+
+
+@router.get("/api/system/logs")
+def get_system_logs(
+    lines: int = Query(default=200, ge=1, le=2000),
+    level: str = Query(default="ALL"),
+):
+    return {"lines": _read_log_tail(max_lines=lines, level=level)}
+
+
+@router.get("/api/system/logs/report")
+def export_bug_report_logs(
+    lines: int = Query(default=250, ge=20, le=2000),
+    config: ConfigManager = Depends(get_config),
+):
+    """Build a redacted diagnostic bundle for quick GitHub bug-report pasting or file upload."""
+    tail = [_redact_sensitive_text(line) for line in _read_log_tail(max_lines=lines, level="ALL")]
+    error_lines = [line for line in tail if "| ERROR" in line or "| CRITICAL" in line]
+    capabilities = {
+        "aria2c": shutil.which("aria2c") is not None,
+        "ffmpeg": shutil.which("ffmpeg") is not None,
+        "mutagen": importlib.util.find_spec("mutagen") is not None,
+        "pillow": importlib.util.find_spec("PIL") is not None,
+        "rapidfuzz": importlib.util.find_spec("rapidfuzz") is not None,
+        "pygame": importlib.util.find_spec("pygame") is not None,
+    }
+    caps_summary = ", ".join(f"{k}={'yes' if v else 'no'}" for k, v in capabilities.items())
+    proxy_status = "configured" if getattr(config, "proxy", None) else "none"
+    stamp = datetime.now(timezone.utc).strftime("%Y%m%d-%H%M%S")
+
+    env_lines = [
+        f"App Version : {constants_mod.APP_VERSION}",
+        f"OS          : {platform.system()} {platform.release()}",
+        f"Python      : {sys.version.split()[0]}",
+        f"Mirror      : {getattr(config, 'mirror', 'unknown')}",
+        f"Proxy       : {proxy_status}",
+        f"Aria2 Pref  : {bool(getattr(config, 'use_aria2', True))}",
+        f"Capabilities: {caps_summary}",
+        f"Generated   : {stamp} UTC",
+    ]
+    env_block = "\n".join(env_lines)
+    log_block = "\n".join(tail) if tail else "(singularity.log is empty)"
+
+    report_text = f"=== ASMR.ONE Downloader Diagnostic Report ===\n{env_block}\n\n=== Recent singularity.log (last {len(tail)} lines, redacted) ===\n{log_block}\n"
+    markdown_snippet = (
+        f"```text\n{env_block}\n```\n\n"
+        f"<details>\n<summary>Recent singularity.log ({len(tail)} lines, {len(error_lines)} error entries)</summary>\n\n"
+        f"```text\n{log_block}\n```\n</details>\n"
+    )
+    return {
+        "filename": f"asmr-bug-report-{stamp}.txt",
+        "report_text": report_text,
+        "markdown_snippet": markdown_snippet,
+        "line_count": len(tail),
+        "error_count": len(error_lines),
+    }
 
 
 @router.get("/api/system/update-check")

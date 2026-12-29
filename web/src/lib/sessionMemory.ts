@@ -68,6 +68,11 @@ export interface LibraryPrefs {
   favoritesOnly: boolean;
   filterStatus: LibraryFilterStatus;
   query: string;
+  selectedTags?: string[];
+  excludedTags?: string[];
+  selectedCv?: string;
+  selectedCircle?: string;
+  filtersOpen?: boolean;
 }
 
 export type DiscoverSavedMode = "keyword" | "tag" | "va" | "circle" | "custom";
@@ -170,6 +175,11 @@ const DEFAULT_LIBRARY_PREFS: LibraryPrefs = {
   favoritesOnly: false,
   filterStatus: "all",
   query: "",
+  selectedTags: [],
+  excludedTags: [],
+  selectedCv: "",
+  selectedCircle: "",
+  filtersOpen: false,
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -488,6 +498,21 @@ export function setWorkVariantFolder(rjId: string, folderPath: string): void {
   writeJsonStorage(WORK_VARIANT_FOLDERS_STORAGE_KEY, trimmed);
 }
 
+function normalizeStringArray(raw: unknown, maxLen = 50): string[] {
+  if (!Array.isArray(raw)) return [];
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const item of raw) {
+    if (typeof item !== "string") continue;
+    const clean = item.trim();
+    if (!clean || seen.has(clean)) continue;
+    seen.add(clean);
+    out.push(clean);
+    if (out.length >= maxLen) break;
+  }
+  return out;
+}
+
 function normalizeLibraryPrefs(raw: unknown): LibraryPrefs {
   if (!isRecord(raw)) {
     return { ...DEFAULT_LIBRARY_PREFS };
@@ -508,6 +533,11 @@ function normalizeLibraryPrefs(raw: unknown): LibraryPrefs {
       ? raw.filterStatus
       : DEFAULT_LIBRARY_PREFS.filterStatus,
     query: typeof raw.query === "string" ? raw.query : DEFAULT_LIBRARY_PREFS.query,
+    selectedTags: normalizeStringArray(raw.selectedTags),
+    excludedTags: normalizeStringArray(raw.excludedTags),
+    selectedCv: typeof raw.selectedCv === "string" ? raw.selectedCv.trim() : "",
+    selectedCircle: typeof raw.selectedCircle === "string" ? raw.selectedCircle.trim() : "",
+    filtersOpen: typeof raw.filtersOpen === "boolean" ? raw.filtersOpen : false,
   };
 }
 

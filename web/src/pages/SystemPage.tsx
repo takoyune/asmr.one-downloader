@@ -2,10 +2,13 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowSquareOut,
   ArrowsClockwise,
+  Bug,
   CheckCircle,
   CloudArrowDown,
+  Copy,
   Cpu,
   Database,
+  DownloadSimple,
   HardDrive,
   Lightning,
   TerminalWindow,
@@ -71,6 +74,7 @@ export function SystemPage() {
   const [isLoadingLogs, setIsLoadingLogs] = useState(false);
   const [autoPollLogs, setAutoPollLogs] = useState(true);
   const [autoScrollLogs, setAutoScrollLogs] = useState(true);
+  const [isExportingLogs, setIsExportingLogs] = useState(false);
   const logContainerRef = useRef<HTMLDivElement | null>(null);
 
   // Confirm Dialog
@@ -239,6 +243,55 @@ export function SystemPage() {
         }
       },
     });
+  };
+
+  const handleCopyVisibleLogs = async () => {
+    if (logLines.length === 0) {
+      toast.info("No log lines to copy.");
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(logLines.join("\n"));
+      toast.success(`Copied ${logLines.length} log line(s) to clipboard.`);
+    } catch {
+      toast.error("Failed to access clipboard.");
+    }
+  };
+
+  const handleCopyGitHubReport = async () => {
+    setIsExportingLogs(true);
+    try {
+      const bundle = await api.getBugReportBundle(250);
+      await navigator.clipboard.writeText(bundle.markdown_snippet);
+      toast.success(
+        `Copied GitHub Issue snippet (${bundle.line_count} log lines, paths redacted).`,
+      );
+    } catch {
+      toast.error("Failed to copy diagnostic report.");
+    } finally {
+      setIsExportingLogs(false);
+    }
+  };
+
+  const handleDownloadDebugReport = async () => {
+    setIsExportingLogs(true);
+    try {
+      const bundle = await api.getBugReportBundle(500);
+      const blob = new Blob([bundle.report_text], { type: "text/plain;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = bundle.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      toast.success(`Downloaded ${bundle.filename} — drag & drop it onto a GitHub issue.`);
+    } catch {
+      toast.error("Failed to export debug report.");
+    } finally {
+      setIsExportingLogs(false);
+    }
   };
 
   const capabilityEntries = systemInfo ? Object.entries(systemInfo.capabilities) : [];
@@ -554,6 +607,45 @@ export function SystemPage() {
               >
                 Follow Tail: {autoScrollLogs ? "ON" : "OFF"}
               </button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCopyVisibleLogs()}
+                disabled={logLines.length === 0}
+                title="Copy visible log lines to clipboard"
+                className="cursor-pointer"
+              >
+                <Copy size={14} />
+                Copy Logs
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCopyGitHubReport()}
+                disabled={isExportingLogs}
+                title="Copy redacted environment + logs formatted for GitHub Issues"
+                className="cursor-pointer"
+              >
+                <Bug size={14} />
+                Copy for GitHub Issue
+              </Button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleDownloadDebugReport()}
+                disabled={isExportingLogs}
+                title="Download sanitized .txt debug report ready to attach to GitHub Issues"
+                className="cursor-pointer"
+              >
+                <DownloadSimple size={14} />
+                Download Report
+              </Button>
 
               <Button
                 type="button"

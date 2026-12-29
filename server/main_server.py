@@ -97,7 +97,7 @@ async def lifespan(_app: FastAPI):
                 deps._db = None
 
 
-app = FastAPI(title="ASMR.ONE Downloader API", version="2.0.1", lifespan=lifespan)
+app = FastAPI(title="ASMR.ONE Downloader API", version="2.0.2", lifespan=lifespan)
 register_exception_handlers(app)
 
 

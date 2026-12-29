@@ -85,4 +85,28 @@ describe("sessionMemory helpers", () => {
       "12345": "Numeric Tag",
     });
   });
+
+  it("validates and persists local library tag/cv/circle filter prefs", async () => {
+    const { loadLibraryPrefs, saveLibraryPrefs } = await import("../sessionMemory");
+    saveLibraryPrefs({
+      view: "table",
+      sortField: "title",
+      sortOrder: "asc",
+      favoritesOnly: true,
+      filterStatus: "unheard",
+      query: "ear",
+      selectedTags: ["耳かき", "", "耳かき"],
+      excludedTags: ["NTR"],
+      selectedCv: "CV1",
+      selectedCircle: "CircleA",
+      filtersOpen: true,
+    });
+    const loaded = loadLibraryPrefs();
+    expect(loaded.view).toBe("table");
+    expect(loaded.selectedTags).toEqual(["耳かき"]);
+    expect(loaded.excludedTags).toEqual(["NTR"]);
+    expect(loaded.selectedCv).toBe("CV1");
+    expect(loaded.selectedCircle).toBe("CircleA");
+    expect(loaded.filtersOpen).toBe(true);
+  });
 });

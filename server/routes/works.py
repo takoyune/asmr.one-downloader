@@ -449,6 +449,11 @@ async def get_catalog_circles(
 
 
 # Static /api/works/* routes MUST be registered before /api/works/{rj_code}
+@router.get("/api/works/local/facets")
+def get_local_work_facets(db: LibraryVault = Depends(get_db)):
+    return db.list_local_facets()
+
+
 @router.get("/api/works/local")
 def get_local_works(
     query: str = "",
@@ -456,6 +461,10 @@ def get_local_works(
     order: str = "desc",
     favorites_only: bool = False,
     status: Optional[str] = Query(default=None, pattern="^(unheard|in_progress|heard)$"),
+    tag: List[str] = Query(default=[]),
+    exclude_tag: List[str] = Query(default=[]),
+    cv: Optional[str] = Query(default=None),
+    circle: Optional[str] = Query(default=None),
     limit: int = Query(default=100, ge=1, le=1000),
     offset: int = Query(default=0, ge=0),
     db: LibraryVault = Depends(get_db),
@@ -469,6 +478,10 @@ def get_local_works(
         offset=offset,
         favorites_only=favorites_only,
         status=status,
+        tags_include=tag,
+        tags_exclude=exclude_tag,
+        cv=cv,
+        circle=circle,
     )
 
     played_ids = db.play_history_all_ids()

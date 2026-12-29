@@ -1,3 +1,4 @@
+import re
 import sqlite3
 import threading
 import time
@@ -5,8 +6,43 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional, Tuple
 from datetime import datetime, timezone
 
-from main.constants import DB_FILE
+from main.constants import (
+    DB_FILE,
+    find_canonical_tag_entry,
+    format_localized_tag_pair,
+    iter_tag_alias_keys,
+    resolve_tag_english,
+)
 from main.models import WorkMetadata
+
+_LOCAL_FACET_TOKEN_RE = re.compile(
+    r"(-?)\$(-?)(tagw?|va|circle):([^\n$]+?)\$",
+    re.IGNORECASE,
+)
+
+
+def _split_csv_tokens(raw: Optional[str]) -> List[str]:
+    return [tok.strip() for tok in str(raw or "").split(",") if tok.strip()]
+
+
+def _tag_match_keys(raw_tag: str) -> set[str]:
+    """Return lowercase bilingual keys for a tag so JA/ZH/EN queries match local rows."""
+    clean = str(raw_tag or "").strip()
+    if not clean:
+        return set()
+    keys = {clean.lower()}
+    en = resolve_tag_english(clean)
+    if en:
+        keys.add(en.lower())
+    curated = find_canonical_tag_entry(clean) or (find_canonical_tag_entry(en) if en else None)
+    if curated is not None:
+        keys.update(
+            iter_tag_alias_keys(
+                [curated["name"], curated["en"], *curated.get("aliases", ())],
+                split_slash=True,
+            )
+        )
+    return keys
 
 class LibraryVault:
     """Manages download history and library database."""
@@ -188,8 +224,12 @@ class LibraryVault:
         offset: int = 0,
         favorites_only: bool = False,
         status: Optional[str] = None,
+        tags_include: Optional[List[str]] = None,
+        tags_exclude: Optional[List[str]] = None,
+        cv: Optional[str] = None,
+        circle: Optional[str] = None,
     ) -> Tuple[List[sqlite3.Row], int]:
-        """Search library works with optional SQLite-level favorite/listen status filtering."""
+        """Search library works across title, circle, RJ code, CV, and bilingual tags."""
         allowed_sort = {"downloaded_at", "title", "circle", "size_bytes", "rj_id"}
         allowed_order = {"asc", "desc"}
         if sort not in allowed_sort:
@@ -197,7 +237,31 @@ class LibraryVault:
         if order not in allowed_order:
             order = "desc"
 
+        inc_tags: List[str] = [t.strip() for t in (tags_include or []) if str(t).strip()]
+        exc_tags: List[str] = [t.strip() for t in (tags_exclude or []) if str(t).strip()]
+        inc_vas: List[str] = [cv.strip()] if cv and cv.strip() else []
+        exc_vas: List[str] = []
+        inc_circles: List[str] = [circle.strip()] if circle and circle.strip() else []
+        exc_circles: List[str] = []
+
+        def _consume_token(match: re.Match[str]) -> str:
+            is_exc = bool(match.group(1) == "-" or match.group(2) == "-")
+            kind = match.group(3).lower()
+            val = match.group(4).strip()
+            if not val:
+                return " "
+            if kind in ("tag", "tagw"):
+                (exc_tags if is_exc else inc_tags).append(val)
+            elif kind == "va":
+                (exc_vas if is_exc else inc_vas).append(val)
+            elif kind == "circle":
+                (exc_circles if is_exc else inc_circles).append(val)
+            return " "
+
+        cleaned_query = _LOCAL_FACET_TOKEN_RE.sub(_consume_token, query or "").strip()
+
         conditions: List[str] = []
+        sql_params: List[Any] = []
         if favorites_only:
             conditions.append(
                 f"EXISTS (SELECT 1 FROM favorites f WHERE {self._variant_match_sql('f')})"
@@ -214,16 +278,64 @@ class LibraryVault:
             conditions.append(
                 f"NOT EXISTS (SELECT 1 FROM play_history p WHERE {self._variant_match_sql('p')})"
             )
-        where_sql = f" WHERE {' AND '.join(conditions)}" if conditions else ""
+        if inc_circles and len(inc_circles) == 1:
+            conditions.append("LOWER(TRIM(COALESCE(w.circle, ''))) = LOWER(TRIM(?))")
+            sql_params.append(inc_circles[0])
 
-        if not query.strip():
+        where_sql = f" WHERE {' AND '.join(conditions)}" if conditions else ""
+        has_facet_filters = bool(inc_tags or exc_tags or inc_vas or exc_vas or len(inc_circles) > 1 or exc_circles)
+
+        if not cleaned_query and not has_facet_filters:
             with self._get_lock():
-                count = self.conn.execute(f"SELECT COUNT(*) FROM works w{where_sql}").fetchone()[0]
+                count = self.conn.execute(
+                    f"SELECT COUNT(*) FROM works w{where_sql}",
+                    sql_params,
+                ).fetchone()[0]
                 rows = self.conn.execute(
                     f"SELECT w.* FROM works w{where_sql} ORDER BY w.{sort} {order} LIMIT ? OFFSET ?",
-                    (limit, offset),
+                    [*sql_params, limit, offset],
                 ).fetchall()
                 return rows, count
+
+        with self._get_lock():
+            all_works = self.conn.execute(
+                f"SELECT w.* FROM works w{where_sql} ORDER BY w.{sort} {order}",
+                sql_params,
+            ).fetchall()
+
+        inc_tag_keysets = [_tag_match_keys(t) for t in inc_tags]
+        exc_tag_keysets = [_tag_match_keys(t) for t in exc_tags]
+
+        def _row_matches_facets(row: sqlite3.Row) -> bool:
+            if not has_facet_filters:
+                return True
+            row_circle = str(row["circle"] or "").strip().lower()
+            if inc_circles and not any(c.lower() in row_circle for c in inc_circles):
+                return False
+            if exc_circles and any(c.lower() in row_circle for c in exc_circles):
+                return False
+
+            row_cvs = [v.lower() for v in _split_csv_tokens(row["cv"])]
+            if inc_vas and not all(any(va.lower() in rv for rv in row_cvs) for va in inc_vas):
+                return False
+            if exc_vas and any(any(va.lower() in rv for rv in row_cvs) for va in exc_vas):
+                return False
+
+            if inc_tag_keysets or exc_tag_keysets:
+                row_tag_keys: set[str] = set()
+                for tok in _split_csv_tokens(row["tags"]):
+                    row_tag_keys.update(_tag_match_keys(tok))
+                if inc_tag_keysets and not all(req & row_tag_keys for req in inc_tag_keysets):
+                    return False
+                if exc_tag_keysets and any(exc & row_tag_keys for exc in exc_tag_keysets):
+                    return False
+            return True
+
+        filtered_works = [r for r in all_works if _row_matches_facets(r)]
+
+        if not cleaned_query:
+            total = len(filtered_works)
+            return filtered_works[offset:offset + limit], total
 
         try:
             from rapidfuzz import fuzz
@@ -231,51 +343,97 @@ class LibraryVault:
         except ImportError:
             HAS_FUZZ = False
 
-        # Fetch filtered candidate works to score in memory (SQLite lacks native rapidfuzz)
-        with self._get_lock():
-            all_works = self.conn.execute(f"SELECT w.* FROM works w{where_sql}").fetchall()
-        
-        q = query.strip().lower()
+        q = cleaned_query.lower()
         scored_works = []
-        
-        for row in all_works:
-            title = (row['title'] or "").lower()
-            circle = (row['circle'] or "").lower()
-            rj_id = (row['rj_id'] or "").lower()
-            
-            # Exact RJ match gets highest priority
+
+        for row in filtered_works:
+            title = (row["title"] or "").lower()
+            circle_name = (row["circle"] or "").lower()
+            rj_id = (row["rj_id"] or "").lower()
+            cv_text = (row["cv"] or "").lower()
+            tag_tokens = _split_csv_tokens(row["tags"])
+            tags_searchable = " ".join(
+                part
+                for tok in tag_tokens
+                for part in (tok.lower(), resolve_tag_english(tok).lower())
+                if part
+            )
+
+            # Exact RJ match or direct substring match gets priority
             if q == rj_id:
                 score = 100.0
+            elif q in rj_id or q in title or q in circle_name or q in cv_text or q in tags_searchable:
+                score = 90.0
+            elif HAS_FUZZ and len(q) >= 4:
+                score = max(
+                    fuzz.partial_ratio(q, title),
+                    fuzz.partial_ratio(q, circle_name),
+                    fuzz.partial_ratio(q, cv_text) if cv_text else 0.0,
+                    fuzz.partial_ratio(q, tags_searchable) if tags_searchable else 0.0,
+                )
             else:
-                if HAS_FUZZ:
-                    # Use rapidfuzz partial_ratio for fuzzy matching
-                    score_title = fuzz.partial_ratio(q, title)
-                    score_circle = fuzz.partial_ratio(q, circle)
-                    score = max(score_title, score_circle)
-                else:
-                    # Fallback to simple substring matching if rapidfuzz is missing
-                    if q in title or q in circle:
-                        score = 80.0
-                    else:
-                        score = 0.0
-                
-            if score >= 60: # Threshold for fuzzy match
+                score = 0.0
+
+            if score >= 60:
                 scored_works.append((score, row))
-                
-        # First sort by the requested tiebreaker column and order (stable sort)
+
+        # Preserve explicit sort/order as tiebreaker before primary relevance rank
         def tiebreaker_key(x):
             val = x[1][sort]
             return val if val is not None else (0 if sort == "size_bytes" else "")
-            
+
         scored_works.sort(key=tiebreaker_key, reverse=(order == "desc"))
-        # Then sort by fuzzy score descending as primary key
         scored_works.sort(key=lambda x: x[0], reverse=True)
-            
+
         count = len(scored_works)
-        # Apply pagination
-        paginated = [item[1] for item in scored_works[offset:offset+limit]]
-        
+        paginated = [item[1] for item in scored_works[offset:offset + limit]]
         return paginated, count
+
+    def list_local_facets(self) -> Dict[str, List[Dict[str, Any]]]:
+        """Aggregate canonical bilingual tags, voice actors, and circles in the local library."""
+        tag_counts: Dict[str, Dict[str, Any]] = {}
+        va_counts: Dict[str, int] = {}
+
+        with self._get_lock():
+            rows = self.conn.execute("SELECT tags, cv FROM works").fetchall()
+
+        for row in rows:
+            seen_row_tags: set[str] = set()
+            for raw_tag in _split_csv_tokens(row["tags"]):
+                curated = find_canonical_tag_entry(raw_tag)
+                canonical = curated["name"] if curated is not None else raw_tag
+                if canonical in seen_row_tags:
+                    continue
+                seen_row_tags.add(canonical)
+                entry = tag_counts.get(canonical)
+                if entry is None:
+                    pair = format_localized_tag_pair(raw_tag)
+                    tag_counts[canonical] = {
+                        "id": curated["id"] if curated is not None else 0,
+                        "name": canonical,
+                        "en": pair.get("en") or resolve_tag_english(raw_tag),
+                        "category": curated["category"] if curated is not None else "local",
+                        "count": 1,
+                    }
+                else:
+                    entry["count"] += 1
+
+            for raw_va in set(_split_csv_tokens(row["cv"])):
+                va_counts[raw_va] = va_counts.get(raw_va, 0) + 1
+
+        tags_list = sorted(
+            tag_counts.values(),
+            key=lambda x: (-int(x["count"]), str(x["name"])),
+        )
+        vas_list = [
+            {"id": 0, "name": name, "count": cnt}
+            for name, cnt in sorted(va_counts.items(), key=lambda x: (-x[1], x[0]))
+        ]
+        circles_list = [
+            {"id": 0, "name": name, "count": cnt}
+            for name, cnt in self.list_circle_counts()
+        ]
+        return {"tags": tags_list, "vas": vas_list, "circles": circles_list}
 
     def queue_add(self, rj_id: str, priority: int = 0) -> None:
         """Add an RJ code to the download queue without resetting active jobs."""

@@ -1378,8 +1378,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.1"
-    assert app.version == "2.0.1"
+    assert APP_VERSION == "v2.0.2"
+    assert app.version == "2.0.2"
 
     vault = _create_memory_vault()
     vault.register(
@@ -1483,6 +1483,100 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
         works_route._circles_cache = prev_circles_cache
         app.dependency_overrides.pop(get_db, None)
         app.dependency_overrides.pop(get_kernel, None)
+        vault.close()
+
+
+def test_local_library_facets_bilingual_tag_search_and_bug_report_redaction(tmp_path, monkeypatch):
+    import main.constants as constants_mod
+    from main.models import WorkMetadata
+    from server.main_server import app
+
+    vault = _create_memory_vault()
+    vault.register(
+        WorkMetadata(
+            rj_id="RJ200001",
+            title="Gentle Ear Cleaning",
+            circle="CozyCircle",
+            cv=["Aoi", "Rin"],
+            tags=["掏耳", "ささやき"],
+            price=0,
+            dl_count=5,
+            source_url="https://example.com",
+            rating=4.9,
+            release_date="2026-01-01",
+            cover_url="",
+        ),
+        1024,
+        tmp_path / "RJ200001",
+    )
+    vault.register(
+        WorkMetadata(
+            rj_id="RJ200002",
+            title="Intense Drama",
+            circle="DramaCircle",
+            cv=["Ren"],
+            tags=["颓废/背德", "ささやき"],
+            price=0,
+            dl_count=5,
+            source_url="https://example.com",
+            rating=4.2,
+            release_date="2026-01-02",
+            cover_url="",
+        ),
+        2048,
+        tmp_path / "RJ200002",
+    )
+
+    fake_log = tmp_path / "singularity.log"
+    fake_log.write_text(
+        "2026-12-29 12:00:00 | ERROR | test:1 - Failed path C:\\Users\\secret_user\\Downloads\n",
+        encoding="utf-8",
+    )
+    monkeypatch.setattr(constants_mod, "LOG_FILE", fake_log)
+
+    app.dependency_overrides[get_db] = lambda: vault
+    try:
+        client = TestClient(app)
+
+        facets = client.get("/api/works/local/facets")
+        assert facets.status_code == 200
+        facets_json = facets.json()
+        tag_map = {t["name"]: t for t in facets_json["tags"]}
+        assert tag_map["耳かき"]["count"] == 1
+        assert tag_map["ささやき"]["count"] == 2
+        assert tag_map["颓废/背德"]["en"] == "Decadent / Immoral"
+
+        # Free-text query matches CV + English tag aliases even when title differs
+        cv_search = client.get("/api/works/local", params={"query": "Aoi"})
+        assert cv_search.status_code == 200
+        assert [i["rj_id"] for i in cv_search.json()["items"]] == ["RJ200001"]
+
+        en_tag_search = client.get("/api/works/local", params={"query": "Decadent"})
+        assert en_tag_search.status_code == 200
+        assert [i["rj_id"] for i in en_tag_search.json()["items"]] == ["RJ200002"]
+
+        # Structured tag include + exclude + CV/Circle filtering
+        exc_search = client.get(
+            "/api/works/local",
+            params=[("tag", "ささやき"), ("exclude_tag", "Decadent / Immoral")],
+        )
+        assert exc_search.status_code == 200
+        assert [i["rj_id"] for i in exc_search.json()["items"]] == ["RJ200001"]
+
+        circle_search = client.get("/api/works/local", params={"circle": "DramaCircle", "cv": "Ren"})
+        assert circle_search.status_code == 200
+        assert [i["rj_id"] for i in circle_search.json()["items"]] == ["RJ200002"]
+
+        # Bug report endpoint redacts Windows user directories and formats markdown snippet
+        report = client.get("/api/system/logs/report")
+        assert report.status_code == 200
+        rjson = report.json()
+        assert "secret_user" not in rjson["report_text"]
+        assert "<user>" in rjson["report_text"]
+        assert rjson["error_count"] == 1
+        assert "<details>" in rjson["markdown_snippet"]
+    finally:
+        app.dependency_overrides.pop(get_db, None)
         vault.close()
 
 

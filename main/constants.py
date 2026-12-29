@@ -6,7 +6,7 @@ from typing import Optional, List, Any, Dict
 from rich.console import Console
 from rich.theme import Theme
 
-APP_VERSION = "v2.0.1"
+APP_VERSION = "v2.0.2"
 GITHUB_REPO = "takoyune/asmr.one-downloader"
 
 WORK_CODE_PATTERN = re.compile(r"(?P<code>(?:(?P<prefix>RJ|VJ|BJ))?(?P<id>[\d]{6,}))", re.IGNORECASE)

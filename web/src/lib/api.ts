@@ -79,8 +79,26 @@ export interface LocalWorksParams {
   order?: "asc" | "desc";
   favorites_only?: boolean;
   status?: "unheard" | "in_progress" | "heard";
+  tag?: string[];
+  exclude_tag?: string[];
+  cv?: string;
+  circle?: string;
   limit?: number;
   offset?: number;
+}
+
+export interface LocalFacetsResponse {
+  tags: CatalogTagItem[];
+  vas: CatalogVaItem[];
+  circles: CatalogCircleItem[];
+}
+
+export interface BugReportBundle {
+  filename: string;
+  report_text: string;
+  markdown_snippet: string;
+  line_count: number;
+  error_count: number;
 }
 
 export interface WorkFileNode {
@@ -488,20 +506,28 @@ export const api = {
     fetchApi<WorkFilesResponse>(`/api/works/${encodeURIComponent(rjId)}/stream-tree`),
   getWorkPreview: (rjId: string) =>
     fetchApi<{ streams: PreviewStreamItem[] }>(`/api/works/${encodeURIComponent(rjId)}/preview`),
+  getLocalWorkFacets: () => fetchApi<LocalFacetsResponse>(`/api/works/local/facets`),
   getLocalWorks: (params?: string | LocalWorksParams) => {
     const normalized: LocalWorksParams =
       typeof params === "string" ? { query: params } : (params ?? {});
-    return fetchApi<LocalWorksResponse>(
-      `/api/works/local${buildQuery({
-        query: normalized.query,
-        sort: normalized.sort,
-        order: normalized.order,
-        favorites_only: normalized.favorites_only ? "true" : undefined,
-        status: normalized.status,
-        limit: normalized.limit,
-        offset: normalized.offset,
-      })}`,
-    );
+    const search = new URLSearchParams();
+    if (normalized.query) search.set("query", normalized.query);
+    if (normalized.sort) search.set("sort", normalized.sort);
+    if (normalized.order) search.set("order", normalized.order);
+    if (normalized.favorites_only) search.set("favorites_only", "true");
+    if (normalized.status) search.set("status", normalized.status);
+    if (normalized.cv) search.set("cv", normalized.cv);
+    if (normalized.circle) search.set("circle", normalized.circle);
+    for (const tag of normalized.tag ?? []) {
+      if (tag) search.append("tag", tag);
+    }
+    for (const exTag of normalized.exclude_tag ?? []) {
+      if (exTag) search.append("exclude_tag", exTag);
+    }
+    if (normalized.limit !== undefined) search.set("limit", String(normalized.limit));
+    if (normalized.offset !== undefined) search.set("offset", String(normalized.offset));
+    const qs = search.toString();
+    return fetchApi<LocalWorksResponse>(`/api/works/local${qs ? `?${qs}` : ""}`);
   },
   scanLibrary: () =>
     fetchApi<{ status: string; added: number; message: string }>(`/api/works/scan`, {
@@ -643,5 +669,7 @@ export const api = {
     fetchApi<{ lines: string[] }>(
       `/api/system/logs?lines=${lines}&level=${encodeURIComponent(level)}`,
     ),
+  getBugReportBundle: (lines = 250) =>
+    fetchApi<BugReportBundle>(`/api/system/logs/report?lines=${lines}`),
   checkForUpdates: () => fetchApi<UpdateCheckResult>(`/api/system/update-check`),
 };
