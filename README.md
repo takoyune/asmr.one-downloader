@@ -11,10 +11,10 @@
 
 <p align="center">
   <a href="README.md">English</a> •
-  <a href="README_ja.md">日本語</a> •
-  <a href="README_zh-CN.md">简体中文</a> •
-  <a href="README_zh-TW.md">繁體中文</a> •
-  <a href="README_ko.md">한국어</a>
+  <a href="docs/README_ja.md">日本語</a> •
+  <a href="docs/README_zh-CN.md">简体中文</a> •
+  <a href="docs/README_zh-TW.md">繁體中文</a> •
+  <a href="docs/README_ko.md">한국어</a>
 </p>
 
 ---
@@ -54,7 +54,7 @@
 
 **v2.0.0 is our biggest release yet — bringing the entire Full-Stack Web Workstation (`FastAPI` + `React` + `TypeScript` + `SQLite`) publicly to GitHub for the first time!** Launch the desktop web studio at `http://127.0.0.1:8000` with **`launch-web.bat`** (or `python main.py web`) and upgrade cleanly anytime with **`update.bat`**.
 
-Read **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the complete release breakdown and ASMR.ONE query cheat sheet.
+Read **[`docs/WHATS_NEW_V2.0.md`](docs/WHATS_NEW_V2.0.md)** for the complete release breakdown and ASMR.ONE query cheat sheet.
 
 ### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> Full-Stack Web Dashboard Highlights
 - **Discover, Library & Inspector UI** — Browse ASMR.ONE online mirrors with high-resolution Cover Lightbox previews, **Heard / Played** tracking, multi-folder queue selection, SQLite `Unheard / In Progress / Heard` filtering, **Continue Listening** resume strip, synced `.lrc`/`.vtt`/`.srt` lyrics, and **Last Used** variant-folder memory.
@@ -75,7 +75,7 @@ Read **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the complete release break
 <details>
 <summary><strong>v1.6.x (Web Workstation UI Foundation)</strong></summary>
 
-Introduced the FastAPI + React/Tailwind Web Workstation (`python main.py web`), visual Discover & Library views, browser audio player with LRC lyrics drawer, live download queue WebSocket updates, and batch tools (`WHATS_NEW_V1.6.md`).
+Introduced the FastAPI + React/Tailwind Web Workstation (`python main.py web`), visual Discover & Library views, browser audio player with LRC lyrics drawer, live download queue WebSocket updates, and batch tools ([`docs/WHATS_NEW_V1.6.md`](docs/WHATS_NEW_V1.6.md)).
 </details>
 
 <details>
@@ -625,7 +625,7 @@ asmr.one-downloader/
 ├── main.py                    # Main CLI & Web entry point
 ├── server/                    # FastAPI Web Workstation backend & routes
 ├── web/                       # React + TypeScript + Tailwind frontend
-├── docs/                      # Architecture notes & extension bridge docs
+├── docs/                      # Release notes, translations, extension & architecture docs
 ├── asmr                       # Linux/macOS script launcher
 ├── asmr.bat                   # Windows CMD launcher
 ├── asmr.ps1                   # Windows PowerShell launcher
@@ -635,7 +635,6 @@ asmr.one-downloader/
 ├── verify.py                  # System integrity test suite
 ├── config.example.json        # Clean default config template
 ├── requirements.txt           # Python package requirements
-├── WHATS_NEW_V2.0.md          # v2.0.0 release notes & syntax guide
 ├── config.json                # Local user settings (gitignored)
 ├── history.db                 # Local SQLite database & queue (gitignored)
 ├── singularity.log            # Application runtime log (gitignored)

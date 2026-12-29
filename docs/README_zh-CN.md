@@ -4,13 +4,13 @@
 
   [![Version](https://img.shields.io/badge/version-2.0.5-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-  [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+  [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-要求)
   [![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml)
 </div>
 
 <p align="center">
-  <a href="README.md">English</a> •
+  <a href="../README.md">English</a> •
   <a href="README_ja.md">日本語</a> •
   <a href="README_zh-CN.md">简体中文</a> •
   <a href="README_zh-TW.md">繁體中文</a> •
@@ -19,62 +19,62 @@
 
 ---
 
-## <img src="docs/assets/icons/camera.svg" width="20" align="top"> 预览
+## <img src="assets/icons/camera.svg" width="20" align="top"> 预览
 
 > **v2.0.5 — 全栈 Web 工作台现已集成 DLsite 官方商店信息增强、四语界面与动态标签翻译、年龄分级快捷筛选及实时诊断日志！**
 
 | Discover 与查询构建器 | 下载与实时队列 |
 |:---:|:---:|
-| ![ASMR.ONE Discover & Query Composer](docs/screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](docs/screenshots/web-download.png) |
+| ![ASMR.ONE Discover & Query Composer](screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](screenshots/web-download.png) |
 
 | 工具箱与音频处理 | Translate Web 浏览器扩展与偏好设置 |
 |:---:|:---:|
-| ![ASMR.ONE Tools & Transcoder](docs/screenshots/web-tools.png) | ![Translate Web Extension & Settings](docs/screenshots/web-extension.png) |
+| ![ASMR.ONE Tools & Transcoder](screenshots/web-tools.png) | ![Translate Web Extension & Settings](screenshots/web-extension.png) |
 
 ---
 
-## <img src="docs/assets/icons/clipboard-list.svg" width="20" align="top"> 目录
+## <img src="assets/icons/clipboard-list.svg" width="20" align="top"> 目录
 
 <div align="center">
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 预览](#-预览) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 重大更新 (v2.0.5)](#-重大更新-web-工作台正式发布-v205) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 历史更新](#-历史重大更新) |
-| [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 特性](#-特性) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 要求](#-要求) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> 安装](#-安装) |
-| [<img src="docs/assets/icons/play.svg" width="20" align="top"> 运行应用](#-运行应用) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> 交互菜单](#-使用--交互式菜单) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI 标志](#-使用--cli-标志) |
-| [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 配置](#-配置) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> 数据与文件](#-数据与文件) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> 项目结构](#-项目结构) |
-| [<img src="docs/assets/icons/help-circle.svg" width="20" align="top"> 常见问题 / 已知限制](#-常见问题--已知限制) | [<img src="docs/assets/icons/search.svg" width="20" align="top"> 故障排除](#-故障排除) | [<img src="docs/assets/icons/handshake.svg" width="20" align="top"> 贡献](#-贡献) |
-| [<img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 免责声明](#-免责声明) | [<img src="docs/assets/icons/heart.svg" width="20" align="top"> 致谢](#-致谢) | [<img src="docs/assets/icons/file-text.svg" width="20" align="top"> 许可证](#-许可证) |
+| [<img src="assets/icons/camera.svg" width="20" align="top"> 预览](#-预览) | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 重大更新 (v2.0.5)](#-重大更新-web-工作台正式发布-v205) | [<img src="assets/icons/lock.svg" width="20" align="top"> 历史更新](#-历史重大更新) |
+| [<img src="assets/icons/sparkles.svg" width="20" align="top"> 特性](#-特性) | [<img src="assets/icons/package.svg" width="20" align="top"> 要求](#-要求) | [<img src="assets/icons/rocket.svg" width="20" align="top"> 安装](#-安装) |
+| [<img src="assets/icons/play.svg" width="20" align="top"> 运行应用](#-运行应用) | [<img src="assets/icons/monitor.svg" width="20" align="top"> 交互菜单](#-使用--交互式菜单) | [<img src="assets/icons/wrench.svg" width="20" align="top"> CLI 标志](#-使用--cli-标志) |
+| [<img src="assets/icons/settings.svg" width="20" align="top"> 配置](#-配置) | [<img src="assets/icons/archive.svg" width="20" align="top"> 数据与文件](#-数据与文件) | [<img src="assets/icons/folder.svg" width="20" align="top"> 项目结构](#-项目结构) |
+| [<img src="assets/icons/help-circle.svg" width="20" align="top"> 常见问题 / 已知限制](#-常见问题--已知限制) | [<img src="assets/icons/search.svg" width="20" align="top"> 故障排除](#-故障排除) | [<img src="assets/icons/handshake.svg" width="20" align="top"> 贡献](#-贡献) |
+| [<img src="assets/icons/alert-triangle.svg" width="20" align="top"> 免责声明](#-免责声明) | [<img src="assets/icons/heart.svg" width="20" align="top"> 致谢](#-致谢) | [<img src="assets/icons/file-text.svg" width="20" align="top"> 许可证](#-许可证) |
 
 </div>
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 重大更新: Web 工作台正式发布 (`v2.0.5`)
+## <img src="assets/icons/sparkles.svg" width="20" align="top"> 重大更新: Web 工作台正式发布 (`v2.0.5`)
 
 **v2.0 系列正式将完整的全栈 Web 工作台（`FastAPI` + `React` + `TypeScript` + `SQLite`）带到 GitHub！** 运行 **`launch-web.bat`**（或 `python main.py web`）即可在 `http://127.0.0.1:8000` 打开桌面 Web 工作室，随时运行 **`update.bat`** 安全升级。
 
-完整版本说明与查询语法参考请查看 **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** 和 **[`CHANGELOG.md`](CHANGELOG.md)**。
+完整版本说明与查询语法参考请查看 **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** 和 **[`CHANGELOG.md`](../CHANGELOG.md)**。
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 全栈 Web 控制台亮点
+### <img src="assets/icons/monitor.svg" width="20" align="top"> 全栈 Web 控制台亮点
 - **Discover、媒体库与作品检查器 UI** — 浏览 ASMR.ONE 在线镜像、高分辨率封面灯箱大图预览、**已听 (Heard)** 标记、多目录选择入队、SQLite 级别 `未听 / 收听中 / 已听` 筛选、**继续收听**快捷栏、本地标签/声优/社团抽屉筛选、顶层 **`Root`** 总目录折叠树、同步 `.lrc`/`.vtt`/`.srt` 歌词以及单作品 **Last Used** 音轨版本记忆。
 - **ASMR.ONE 查询构建器与多语标签** — 可视化拼接 `$tag:`、`$tagw:`、`$va:`、`$circle:`、`$rate:`、`$sell:`、`$duration:`、`$age:`、`$lang:`、`$price:` 与 `$-...$` 排除筛选，内置 **Search Recipes**、**社团 (`$circle:`)** 浏览及 110+ 条日/中/英对照标签解析。
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite 商店增强、四语本地化与系统诊断 (`v2.0.5`)
+### <img src="assets/icons/globe.svg" width="20" align="top"> DLsite 商店增强、四语本地化与系统诊断 (`v2.0.5`)
 - **DLsite 官方商店元数据 (`RJ` / `VJ` / `BJ`)** — 在作品检查器与下载预览卡片中展示 DLsite 官方本地化标题、系列、折扣售价、纯文本简介、样图灯箱画廊与官方直达链接（支持直接粘贴 `dlsite.com/.../product_id/...` 网址解析）。
 - **四语界面、年龄分级快捷筛选与动态标签翻译（`EN` / `日本語` / `简体中文` / `繁體中文`）** — 在侧边栏或设置中一键切换全界面与标签语言，并在 Discover 筛选栏新增 **全部 / 全年龄 (SFW) / R15 / R18** 一键快捷切换。
-- **Translate Web Chrome 扩展桥接** — 直接在 Web UI 中配置翻译引擎、切换仅翻译中日文、选择目标语言（`en` / `ja` / `zh-CN` / `zh-TW`）、直接下载 `Translate-Web.zip`，并执行整页或单作品翻译（[`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)）。
+- **Translate Web Chrome 扩展桥接** — 直接在 Web UI 中配置翻译引擎、切换仅翻译中日文、选择目标语言（`en` / `ja` / `zh-CN` / `zh-TW`）、直接下载 `Translate-Web.zip`，并执行整页或单作品翻译（[`docs/EXTENSION_BRIDGE.md`](EXTENSION_BRIDGE.md)）。
 - **应用内服务控制、版本更新列表与实时日志视图** — 支持重启/停止服务、在可滚动的主从版本列表中浏览最多 20 个发布版本说明、准确显示镜像 **UP / DOWN** 状态，并修复了 `singularity.log` 实时日志轮询自刷屏与过滤窗口问题。
 - **Windows 一键自动更新** — 运行 **`update.bat`**（或 `python main.py update`），在将 `config.json` 与 `history.db` 备份至 `.update_backup\` 后安全更新至最新版。
 
 ---
 
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 历史重大更新
+## <img src="assets/icons/lock.svg" width="20" align="top"> 历史重大更新
 
 <details>
 <summary><strong>v1.6.x (Web 工作台 UI 基础版本)</strong></summary>
 
-引入 FastAPI + React/Tailwind Web 工作台 (`python main.py web`)、Discover / Library 视图、带 LRC 歌词抽屉的网页播放器以及 WebSocket 实时下载进度 (`WHATS_NEW_V1.6.md`)。
+引入 FastAPI + React/Tailwind Web 工作台 (`python main.py web`)、Discover / Library 视图、带 LRC 歌词抽屉的网页播放器以及 WebSocket 实时下载进度 ([`docs/WHATS_NEW_V1.6.md`](WHATS_NEW_V1.6.md))。
 </details>
 
 <details>
@@ -82,12 +82,12 @@
 
 此重大版本将传统的命令行菜单替换为由 `Textual` 驱动的美观、响应式的全屏终端用户界面 (TUI)，并升级了核心系统架构。
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 终端 UI 重构
+### <img src="assets/icons/monitor.svg" width="20" align="top"> 终端 UI 重构
 - **任务控制 TUI** — 批量处理现在会打开一个实时仪表板，其中包含队列管理、滚动事件流和实时 ASCII 火花线带宽图表。
 - **搜索 TUI** — 在线搜索现在在全屏应用中进行，具有交互式搜索栏、模式选择器和带有分页的可滚动 ASMR.ONE 结果 `DataTable`。
 - **媒体播放器 TUI** — 音频播放器被重构为一个带有播放列表 `Tree`、实时播放 `ProgressBar` 和动态状态栏的视觉界面。
 
-### <img src="docs/assets/icons/zap.svg" width="20" align="top"> 系统与架构升级
+### <img src="assets/icons/zap.svg" width="20" align="top"> 系统与架构升级
 - **Typer CLI** — 使用 `Typer` 替换 `argparse`，获得强大、严格且带有优美文档的子命令接口。
 - **模糊搜索集成** — 添加 `rapidfuzz` 以实现容错的本地数据库查询。
 - **企业级日志记录** — 将后台日志迁移至 `Loguru`，以便在 `singularity.log` 中记录强大的堆栈跟踪。
@@ -99,23 +99,23 @@
 
 将下载器转换为完整的媒体生态系统，引入高级 FFmpeg 音频处理、智能库管理、多线程下载和内置终端媒体播放器。
 
-### <img src="docs/assets/icons/headphones.svg" width="20" align="top"> 音频处理与 FFmpeg 引擎
+### <img src="assets/icons/headphones.svg" width="20" align="top"> 音频处理与 FFmpeg 引擎
 - **EBU R128 响度标准化** — 自动将音频轨道标准化为 -16 LUFS 目标响度，防止不同作品之间声音过大或过小。
 - **自动转码器** — 无损格式 (WAV/FLAC) 可在下载后自动转码为节省空间的 MP3 320k。
 - **同步 LRC 歌词嵌入** — 自动解析 `.lrc` 字幕文件并将其嵌入为音频文件内部同步的 `USLT` / `LYRICS` ID3 标签。
 - **封面图转码器** — WebP 和 AVIF 封面图像会自动转码为通用支持的 JPG 格式。
 
-### <img src="docs/assets/icons/library.svg" width="20" align="top"> 高级媒体库管理
+### <img src="assets/icons/library.svg" width="20" align="top"> 高级媒体库管理
 - **媒体库健康审计器** — 将物理磁盘与 SQLite 数据库进行比对扫描，立即检测缺失文件夹、损坏的 0 字节轨道或重复路径。
 - **自动导入扫描器** — 指定现有的 ASMR 库目录，自动扫描 RJ 码，获取官方 ASMR.ONE 元数据并注册到数据库中。
 - **智能播放列表生成器** — 使用基于 SQL 的标签或声优过滤器即时生成标准 `.m3u` 播放列表。
 
-### <img src="docs/assets/icons/rocket.svg" width="20" align="top"> 下一代下载引擎
+### <img src="assets/icons/rocket.svg" width="20" align="top"> 下一代下载引擎
 - **分段多线程** — 大于 5MB 的文件会自动拆分为多个并发 HTTP 分块请求，大幅提升下载速度。
 - **活跃时间段带宽限制** — 根据一天中的时间配置不同的下载速度上限（例如工作时间限制为 2MB/s，夜间不限速）。
 - **归档自动解压** — 下载的 `.zip`、`.rar` 和 `.7z` 压缩包会自动解压并展开到根作品文件夹中。
 
-### <img src="docs/assets/icons/music.svg" width="20" align="top"> 内置 CLI 媒体播放器
+### <img src="assets/icons/music.svg" width="20" align="top"> 内置 CLI 媒体播放器
 - **终端音频播放器** — 使用由 `pygame-ce` 驱动的新型交互式终端播放器，直接在命令行中收听下载的作品。
 </details>
 
@@ -124,14 +124,14 @@
 
 针对更智能的在线搜索、还原官方网站的标签过滤以及全多语言标签/音频语言配置进行了重大改进。
 
-### <img src="docs/assets/icons/search.svg" width="20" align="top"> 在线搜索 — 全面重构
+### <img src="assets/icons/search.svg" width="20" align="top"> 在线搜索 — 全面重构
 - **交互式搜索子菜单** — 选项 `[3] Search ASMR.ONE Online` 打开关键字、标签、声优和社团的专用子菜单。
 - **结果表中的标签列** — 搜索结果现在包含 **标签** 列。
 
-### <img src="docs/assets/icons/tag.svg" width="20" align="top"> 官方网站标签语法
+### <img src="assets/icons/tag.svg" width="20" align="top"> 官方网站标签语法
 - 标签搜索现在使用与 ASMR.ONE 网站完全相同的过滤器格式：**`$tagw:TAG$`**。
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> 双语言优先级设置
+### <img src="assets/icons/globe.svg" width="20" align="top"> 双语言优先级设置
 - `audio_language_priority` 和 `tag_language_priority` (例如 `["ja-jp", "en-us"]`)。
 
 </details>
@@ -139,20 +139,20 @@
 <details>
 <summary><strong>v1.2.07072026 (媒体库与队列稳定性)</strong></summary>
 
-### <img src="docs/assets/icons/database.svg" width="20" align="top"> 下载引擎
+### <img src="assets/icons/database.svg" width="20" align="top"> 下载引擎
 - **异步并发下载**（默认：3 个并行文件）
 - **断点续传**使用 HTTP `Range` 请求头 — `.tmp` 文件在会话间保留
 - **3 次重试循环**（附带失败原因日志）
 - **令牌桶带宽限制器** (`bandwidth_limit_mbps`)
 - **启动时镜像测速** — 自动选择最快的镜像
 
-### <img src="docs/assets/icons/library.svg" width="20" align="top"> 媒体库与队列
+### <img src="assets/icons/library.svg" width="20" align="top"> 媒体库与队列
 - **SQLite 数据库** (`history.db`) 跟踪每次完成的下载
 - **重复检测** — 自动跳过已拥有的作品
 - **持久化队列** — 重启后继续 (`--resume`)
 - **格式优先级去重** — 当同一轨道存在 WAV 和 MP3 时，仅下载首选格式
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> CLI 与 UI
+### <img src="assets/icons/monitor.svg" width="20" align="top"> CLI 与 UI
 - **`--list`** — 仅打印文件树
 - **`--dry-run`** — 模拟下载
 - **`--all`** — 跳过文件选择提示
@@ -160,7 +160,7 @@
 - **会话报告** — 成功/失败/跳过计数、耗时、平均速度
 - **Windows 提示音**
 
-### <img src="docs/assets/icons/music.svg" width="20" align="top"> 元数据与组织
+### <img src="assets/icons/music.svg" width="20" align="top"> 元数据与组织
 - **`mutagen` 音频标签**
 - **灵活的文件夹命名** (`dir_template`)
 - **可选文件归类** (`Audio/`, `Images/`, `Text/` 子目录)
@@ -169,7 +169,7 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 特性
+## <img src="assets/icons/sparkles.svg" width="20" align="top"> 特性
 
 ### 下载引擎
 - **`asyncio` + `aiohttp` 异步并发下载**。可配置并发数（默认：3 个并行文件）。
@@ -209,7 +209,7 @@
 
 ---
 
-## <img src="docs/assets/icons/package.svg" width="20" align="top"> 要求
+## <img src="assets/icons/package.svg" width="20" align="top"> 要求
 
 - **Python 3.10 或更高版本** — [python.org](https://www.python.org/downloads/)
 - 支持 ANSI 颜色的终端：
@@ -248,7 +248,7 @@
 
 ---
 
-## <img src="docs/assets/icons/rocket.svg" width="20" align="top"> 安装
+## <img src="assets/icons/rocket.svg" width="20" align="top"> 安装
 
 ### 步骤 1 — 克隆存储库
 
@@ -301,7 +301,7 @@ python main.py --version
 
 ---
 
-## <img src="docs/assets/icons/play.svg" width="20" align="top"> 运行应用
+## <img src="assets/icons/play.svg" width="20" align="top"> 运行应用
 
 ### Web 工作台（推荐）
 
@@ -336,7 +336,7 @@ chmod +x asmr       # 克隆后的首个步骤
 
 ---
 
-## <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 使用 — 交互式菜单
+## <img src="assets/icons/monitor.svg" width="20" align="top"> 使用 — 交互式菜单
 
 不带参数启动 `./asmr`：
 
@@ -400,22 +400,22 @@ chmod +x asmr       # 克隆后的首个步骤
 - **网络镜像测试** — Ping 所有 API 镜像进行全局状态检查。
 - **GitHub 发行说明与 Issue** — 查看最新的 GitHub 发行说明和未解决的 Issue。
 
-#### [9] <img src="docs/assets/icons/star.svg" width="20" align="top"> Favorites
+#### [9] <img src="assets/icons/star.svg" width="20" align="top"> Favorites
 已收藏作品的快速访问列表。使用简单索引重新入队或管理收藏。
 
-#### [10] <img src="docs/assets/icons/music.svg" width="20" align="top"> Media Player
+#### [10] <img src="assets/icons/music.svg" width="20" align="top"> Media Player
 启动由 `pygame-ce` 和 `Textual` 驱动的全屏 **媒体播放器 TUI**：
 - 用于管理本地轨道或在线预览流当前播放列表的视觉 `Tree` 视图。
 - 实时 `ProgressBar` 和播放状态仪表板。
 - 完整的键盘控制（`[Space]` 播放/暂停, `[N]` 下一首, `[R]` 自动循环, `[+]`/`[-]` 音量）。
 
-#### [11] <img src="docs/assets/icons/library.svg" width="20" align="top"> Library Tools
+#### [11] <img src="assets/icons/library.svg" width="20" align="top"> Library Tools
 - **自动同步在线元数据** — 更新本地作品的标签、评分和声优信息
 - **媒体库健康审计器** — 扫描磁盘与数据库，查找缺失文件夹、0 字节轨道和重复项
 - **智能播放列表生成 (.m3u)** — 按关键字、收藏或评分过滤媒体库以生成 `.m3u` 播放列表
 - **本地存储自动导入扫描器** — 扫描现有目录中的 RJ 文件夹并注册到数据库中
 
-#### [12] <img src="docs/assets/icons/sliders.svg" width="20" align="top"> Audio Transcoder & Normalizer
+#### [12] <img src="assets/icons/sliders.svg" width="20" align="top"> Audio Transcoder & Normalizer
 - **作品文件夹转码** — 批量将作品目录转码为 MP3/AAC/FLAC/WAV
 - **EBU R128 响度标准化** — 目标响度标准化（默认 -16 LUFS）
 - **单轨道转码** — 单个音频轨道的快速转换
@@ -423,7 +423,7 @@ chmod +x asmr       # 克隆后的首个步骤
 
 ---
 
-## <img src="docs/assets/icons/wrench.svg" width="20" align="top"> 使用 — CLI 标志
+## <img src="assets/icons/wrench.svg" width="20" align="top"> 使用 — CLI 标志
 
 ```bash
 Usage: asmr [OPTIONS] COMMAND [ARGS]...
@@ -475,7 +475,7 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 
 ---
 
-## <img src="docs/assets/icons/settings.svg" width="20" align="top"> 配置
+## <img src="assets/icons/settings.svg" width="20" align="top"> 配置
 
 首次启动时会自动创建 `config.json`。直接编辑它或通过交互菜单中的 **[6] Settings** 进行编辑。
 
@@ -512,39 +512,39 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 ```
 
 <details>
-<summary><b><img src="docs/assets/icons/settings.svg" width="20" align="top"> 完整配置键参考（点击展开 / 折叠）</b></summary>
+<summary><b><img src="assets/icons/settings.svg" width="20" align="top"> 完整配置键参考（点击展开 / 折叠）</b></summary>
 
 <br>
 
 | 键 | 默认值 | 描述 |
 |-----|---------|-------------|
-| <img src="docs/assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | 下载作品的保存位置 |
-| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | 并行文件下载数 (1–20) |
-| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP 或 SOCKS5 代理 URL |
-| <img src="docs/assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API 镜像 URL — 启动时自动设置 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | 为 MP3 / FLAC / OGG 写入元数据标签 |
-| <img src="docs/assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | 组织到 `Audio/`, `Images/`, `Text/` 子文件夹中 |
-| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `dir_template` | `"{rj_id} {title}"` | 文件夹名称模板 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP 请求超时时间（秒） |
-| <img src="docs/assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS 服务器 — 使用 `1.1.1.1` 或 `8.8.8.8` |
-| <img src="docs/assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | 全局限速 (MB/s) — `0` = 不限制 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | 下载后生成 `.m3u` 播放列表文件 |
-| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | 音频版本的首选语言 |
-| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | 搜索结果中显示标签的语言 |
-| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `format_priority` | `["flac","wav","mp3",…]` | 当轨存在多个版本时的首选格式 |
-| <img src="docs/assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | 触发多线程分块下载的文件大小阈值 (MB) |
-| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | 分段下载的并行块连接数 |
-| <img src="docs/assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | 下载后自动解压 `.zip`、`.rar` 和 `.7z` 归档 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | 启用基于计划的活跃时间限速 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | 限速的活跃时间窗口 (HH:MM-HH:MM) |
-| <img src="docs/assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | 活跃限速时间内的速度上限 (MB/s) |
-| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `auto_transcode_enabled` | `false` | 下载后自动转码无损音频 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | 音频转码的目标格式 (`mp3`, `aac`, `flac`, `wav`) |
-| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `transcode_bitrate` | `"320k"` | 有损音频转码的目标比特率 |
-| <img src="docs/assets/icons/volume-2.svg" width="20" align="top"> `normalize_loudness` | `true` | 启用 EBU R128 响度标准化 |
-| <img src="docs/assets/icons/target.svg" width="20" align="top"> `target_lufs` | `-16.0` | 响度标准化的目标 LUFS |
-| <img src="docs/assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | 转码成功后删除原始 WAV/FLAC 文件 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `last_update_check` | `0.0` | 自动管理 — 上次 GitHub 更新检查的时间戳 |
+| <img src="assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | 下载作品的保存位置 |
+| <img src="assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | 并行文件下载数 (1–20) |
+| <img src="assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP 或 SOCKS5 代理 URL |
+| <img src="assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API 镜像 URL — 启动时自动设置 |
+| <img src="assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | 为 MP3 / FLAC / OGG 写入元数据标签 |
+| <img src="assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | 组织到 `Audio/`, `Images/`, `Text/` 子文件夹中 |
+| <img src="assets/icons/tag.svg" width="20" align="top"> `dir_template` | `"{rj_id} {title}"` | 文件夹名称模板 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP 请求超时时间（秒） |
+| <img src="assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS 服务器 — 使用 `1.1.1.1` 或 `8.8.8.8` |
+| <img src="assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | 全局限速 (MB/s) — `0` = 不限制 |
+| <img src="assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | 下载后生成 `.m3u` 播放列表文件 |
+| <img src="assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | 音频版本的首选语言 |
+| <img src="assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | 搜索结果中显示标签的语言 |
+| <img src="assets/icons/sliders.svg" width="20" align="top"> `format_priority` | `["flac","wav","mp3",…]` | 当轨存在多个版本时的首选格式 |
+| <img src="assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | 触发多线程分块下载的文件大小阈值 (MB) |
+| <img src="assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | 分段下载的并行块连接数 |
+| <img src="assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | 下载后自动解压 `.zip`、`.rar` 和 `.7z` 归档 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | 启用基于计划的活跃时间限速 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | 限速的活跃时间窗口 (HH:MM-HH:MM) |
+| <img src="assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | 活跃限速时间内的速度上限 (MB/s) |
+| <img src="assets/icons/sliders.svg" width="20" align="top"> `auto_transcode_enabled` | `false` | 下载后自动转码无损音频 |
+| <img src="assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | 音频转码的目标格式 (`mp3`, `aac`, `flac`, `wav`) |
+| <img src="assets/icons/sliders.svg" width="20" align="top"> `transcode_bitrate` | `"320k"` | 有损音频转码的目标比特率 |
+| <img src="assets/icons/volume-2.svg" width="20" align="top"> `normalize_loudness` | `true` | 启用 EBU R128 响度标准化 |
+| <img src="assets/icons/target.svg" width="20" align="top"> `target_lufs` | `-16.0` | 响度标准化的目标 LUFS |
+| <img src="assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | 转码成功后删除原始 WAV/FLAC 文件 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `last_update_check` | `0.0` | 自动管理 — 上次 GitHub 更新检查的时间戳 |
 
 </details>
 
@@ -566,7 +566,7 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 
 ---
 
-## <img src="docs/assets/icons/archive.svg" width="20" align="top"> 数据与文件
+## <img src="assets/icons/archive.svg" width="20" align="top"> 数据与文件
 
 应用程序在其根目录中保留多个有状态文件。在自我更新或重大版本跨越之前，建议备份 `config.json` 和 `history.db`。
 
@@ -576,7 +576,7 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 
 ---
 
-## <img src="docs/assets/icons/folder.svg" width="20" align="top"> 项目结构
+## <img src="assets/icons/folder.svg" width="20" align="top"> 项目结构
 
 ```
 asmr.one-downloader/
@@ -618,7 +618,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/help-circle.svg" width="20" align="top"> 常见问题 / 已知限制
+## <img src="assets/icons/help-circle.svg" width="20" align="top"> 常见问题 / 已知限制
 
 - **地区封锁**: ASMR.ONE 积极封锁东亚以外的连接。如果您遇到连接超时或镜像测试失败，必须使用代理或 VPN（推荐使用 Cloudflare WARP）。
 - **断点续传限制**: 续传功能依赖于 ASMR.ONE 服务器支持的 HTTP `Range` 请求。如果本地文件块损坏，它会自动重新开始该段。
@@ -626,7 +626,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/search.svg" width="20" align="top"> 故障排除
+## <img src="assets/icons/search.svg" width="20" align="top"> 故障排除
 
 ### "All API mirrors are unreachable" 或连接错误
 **ASMR.ONE 在东亚（日本、中国等）以外地区受到积极的地区封锁。**
@@ -675,7 +675,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/handshake.svg" width="20" align="top"> 贡献
+## <img src="assets/icons/handshake.svg" width="20" align="top"> 贡献
 
 我们欢迎 Issue 和 Pull Request！
 
@@ -688,7 +688,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 免责声明
+## <img src="assets/icons/alert-triangle.svg" width="20" align="top"> 免责声明
 
 - 本工具旨在供个人使用，以及用于访问用户合法获得访问权限的内容。
 - 用户有责任遵守 ASMR.ONE 的服务条款以及其所在司法管辖区的适用法律。
@@ -697,7 +697,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/heart.svg" width="20" align="top"> 致谢
+## <img src="assets/icons/heart.svg" width="20" align="top"> 致谢
 
 - **[ASMR.ONE](https://asmr.one/)** — 本工具交互的平台。
 - **[FFmpeg](https://ffmpeg.org/)** — 用于音频转码和 EBU R128 标准化。
@@ -705,8 +705,8 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/file-text.svg" width="20" align="top"> 许可证
+## <img src="assets/icons/file-text.svg" width="20" align="top"> 许可证
 
-MIT 许可证 — 详情请参阅 [LICENSE](LICENSE)。
+MIT 许可证 — 详情请参阅 [LICENSE](../LICENSE)。
 
 *Created by [Takoyune](https://github.com/takoyune)*

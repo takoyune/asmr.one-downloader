@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Moved [`WHATS_NEW_V1.6.md`](docs/WHATS_NEW_V1.6.md), [`WHATS_NEW_V2.0.md`](docs/WHATS_NEW_V2.0.md), and localized READMEs (`README_ja.md`, `README_ko.md`, `README_zh-CN.md`, `README_zh-TW.md`) into `docs/` and updated cross-references across [`README.md`](README.md) and [`.github/SUPPORT.md`](.github/SUPPORT.md) to keep the repository root clean.
+
 ## [v2.0.5] - 2026-12-29
 
 ### Fixed
@@ -43,7 +48,7 @@ All notable changes to this project will be documented in this file.
   - Added direct **Download Translate-Web.zip** and GitHub Releases links (`takoyune/Chrome-Extensions`) inside [`SettingsPage.tsx`](web/src/pages/SettingsPage.tsx) and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md).
 
 ### Changed
-- Updated all language READMEs ([`README.md`](README.md), [`README_ja.md`](README_ja.md), [`README_zh-CN.md`](README_zh-CN.md), [`README_zh-TW.md`](README_zh-TW.md), [`README_ko.md`](README_ko.md)), [`web/README.md`](web/README.md), and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) for `v2.0.3`.
+- Updated all language READMEs ([`README.md`](README.md), [`docs/README_ja.md`](docs/README_ja.md), [`docs/README_zh-CN.md`](docs/README_zh-CN.md), [`docs/README_zh-TW.md`](docs/README_zh-TW.md), [`docs/README_ko.md`](docs/README_ko.md)), [`web/README.md`](web/README.md), and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) for `v2.0.3`.
 - Redesigned application scrollbars in [`web/src/index.css`](web/src/index.css) with theme-matched thin studio rails (`Dark Slate` & `Warm Paper`, zero OS arrow chrome, and subtle accent active feedback).
 - Added [`ScrollingText.tsx`](web/src/components/ui/ScrollingText.tsx) so long overflowing single-line titles/tags/recent queries smoothly pan horizontally without permanent clipping, and widened [`QueuePage.tsx`](web/src/pages/QueuePage.tsx)'s quick-add code input (`w-80`) so its placeholder stays unclipped.
 
@@ -85,7 +90,7 @@ All notable changes to this project will be documented in this file.
 - **GitHub Release Packaging, CI & Auto-Updater Tooling (`v2.0.0`)**:
   - Updated [`.gitignore`](.gitignore) so [`server/`](server/) and [`web/`](web/) source files are tracked in Git while personal `config.json`, `.update_backup/`, `web/node_modules/`, and `web/dist/` remain ignored; added [`config.example.json`](config.example.json) as a clean default template and untracked `config.json` from the Git index without removing local settings.
   - Upgraded [`.github/workflows/ci.yml`](.github/workflows/ci.yml) to verify Python + React/TypeScript (`npm ci`, `npm run lint`, `npm test`, `npm run build`) in CI, and added [`.github/workflows/release.yml`](.github/workflows/release.yml) to automatically build and publish portable `asmr-one-downloader-<tag>.zip` GitHub Releases on `v*` tags.
-  - Authored [`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md) (release announcement, Web Workstation preview screenshots under [`docs/screenshots/`](docs/screenshots/), and ASMR.ONE query syntax cheat sheet), [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) (companion Chrome extension guide), [`docs/ideas/github-v2-release-and-updater.md`](docs/ideas/github-v2-release-and-updater.md), and refreshed [`README.md`](README.md) with `v2.0.0` highlights, Web Workstation screenshots/launch steps, and auto-updater documentation.
+  - Authored [`WHATS_NEW_V2.0.md`](docs/WHATS_NEW_V2.0.md) (release announcement, Web Workstation preview screenshots under [`docs/screenshots/`](docs/screenshots/), and ASMR.ONE query syntax cheat sheet), [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) (companion Chrome extension guide), [`docs/ideas/github-v2-release-and-updater.md`](docs/ideas/github-v2-release-and-updater.md), and refreshed [`README.md`](README.md) with `v2.0.0` highlights, Web Workstation screenshots/launch steps, and auto-updater documentation.
   - Upgraded [`GitHubUpdater`](main/updater.py) (`select_release_zip_url` preferring `.zip` release assets over source zipballs, timestamped `backup_user_data` snapshots into `.update_backup/`, streaming Zip Slip-safe extraction, and additional unit tests in [`tests/test_zip_slip.py`](tests/test_zip_slip.py)), added `python main.py update` (`--check`, `--yes`, `--force`) in [`main.py`](main.py), and created Windows [`update.bat`](update.bat) and [`launch-web.bat`](launch-web.bat).
 - **v2.0.0 Release — Architecture, Testing & Search Ecosystem**:
   - Bumped release metadata to `v2.0.0` across [`main/constants.py`](main/constants.py) (`APP_VERSION`), [`server/main_server.py`](server/main_server.py), [`web/package.json`](web/package.json), and [`README.md`](README.md).

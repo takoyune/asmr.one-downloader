@@ -17,7 +17,7 @@ Pair a pre-built GitHub Actions release pipeline with a hybrid `update.bat` / `p
 
 ## MVP Scope
 - `.gitignore`, `config.example.json`, `.github/workflows/ci.yml`, `.github/workflows/release.yml`.
-- `WHATS_NEW_V2.0.md`, updated `README.md`, `docs/EXTENSION_BRIDGE.md`, and `CHANGELOG.md` updates.
+- `docs/WHATS_NEW_V2.0.md`, updated `README.md`, `docs/EXTENSION_BRIDGE.md`, and `CHANGELOG.md` updates.
 - Enhanced `main/updater.py` (`GitHubUpdater`), `@app.command("update")` in `main.py`, `update.bat`, and `launch-web.bat`, plus unit tests in `tests/test_zip_slip.py`.
 
 ## Not Doing (and Why)

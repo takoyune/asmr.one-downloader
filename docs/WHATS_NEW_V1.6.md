@@ -37,7 +37,7 @@ The download pipeline now features native, zero-friction integration with **`ari
 
 ## 🎨 3. Terminal Cover Art ANSI Truecolor Renderer
 
-- **Direct Terminal Image Rendering**: High-fidelity album cover rendering right in your console window using Unicode half-blocks (`▀`) and 24-bit ANSI truecolor escapes (`\033[38;2;...m\033[48;2;...m`) via [`main/ui/art.py`](main/ui/art.py).
+- **Direct Terminal Image Rendering**: High-fidelity album cover rendering right in your console window using Unicode half-blocks (`▀`) and 24-bit ANSI truecolor escapes (`\033[38;2;...m\033[48;2;...m`) via [`main/ui/art.py`](../main/ui/art.py).
 - **Aspect Ratio & Boundary Awareness**: Automatically calculates terminal constraints and downsamples images cleanly with Lanczos interpolation.
 - **Work Preview Integration**: Hooked into `python main.py list RJ...` so inspecting any work displays its full-color album artwork directly above metadata and track listings.
 - **Zero-Crash Graceful Degradation**: If `Pillow` is not installed or the file is missing/unsupported, falls back cleanly without breaking the display.

@@ -55,7 +55,7 @@ Build and share complex ASMR.ONE queries visually without memorizing syntax:
 
 ## 3. Canonical Bilingual Tag Pipeline (`JA` + `ZH-CN` / `ZH-TW` -> `EN`)
 
-- **110+ Curated Multilingual Tag Entries & Aliases:** [`main/constants.py`](main/constants.py) resolves Japanese (`耳かき`, `耳舐め`, `バイノーラル`), Simplified Chinese (`掏耳`, `手交`, `雌小鬼`, `环绕音`, `异种奸`, `乳头刺激`), Traditional Chinese (`雙聲道`, `處女`, `純愛`), and English variants onto canonical entries while keeping original query names bound to `$tag:` / `$tagw:`.
+- **110+ Curated Multilingual Tag Entries & Aliases:** [`main/constants.py`](../main/constants.py) resolves Japanese (`耳かき`, `耳舐め`, `バイノーラル`), Simplified Chinese (`掏耳`, `手交`, `雌小鬼`, `环绕音`, `异种奸`, `乳头刺激`), Traditional Chinese (`雙聲道`, `處女`, `純愛`), and English variants onto canonical entries while keeping original query names bound to `$tag:` / `$tagw:`.
 - **Duplicate Collapsing:** `/api/tags` merges upstream `i18n` metadata and local `works.tags` variants onto canonical entries instead of creating duplicate `count: 1` local rows, and invalidates catalog caches cleanly after library scans, deletions, metadata syncs, and completed queue jobs.
 - **Work Detail & Local Library Enrichment:** Both `GET /api/search`, `GET /api/works/{rj_code}`, and `GET /api/works/local` emit bilingual `tag_items` shared across Discover, Library Table, Work Inspector, and Download lookup cards.
 
@@ -65,7 +65,7 @@ Build and share complex ASMR.ONE queries visually without memorizing syntax:
 
 - **Web-Configured Bridge:** Check extension readiness, select providers (`Google`, `DeepL`, `OpenAI`, `LibreTranslate`), save/test API keys inside **Settings -> Translation & Extension**, enable **CJK-only** filtering, and choose which fields to translate (`title`, `circle`, `tracks`, `tags`, `cv`).
 - **Translate All + Per-Work Toggles:** Translate full result pages or individual works while keeping filenames' media extensions intact, plus **Translate CJK (N)** batch resolution inside Discover's Tag Explorer.
-- See [docs/EXTENSION_BRIDGE.md](docs/EXTENSION_BRIDGE.md) for setup details.
+- See [docs/EXTENSION_BRIDGE.md](EXTENSION_BRIDGE.md) for setup details.
 
 ---
 

@@ -9,9 +9,10 @@ Need help with ASMR.ONE Downloader? Here's where to look.
 Before asking for help, please check:
 
 - **[README.md](../README.md)** — Full setup guide, configuration reference, and CLI usage
-- **[README_ja.md](../README_ja.md)** — 日本語ガイド
-- **[README_zh-CN.md](../README_zh-CN.md)** — 中文指南
-- **[README_ko.md](../README_ko.md)** — 한국어 가이드
+- **[README_ja.md](../docs/README_ja.md)** — 日本語ガイド
+- **[README_zh-CN.md](../docs/README_zh-CN.md)** — 简体中文指南
+- **[README_zh-TW.md](../docs/README_zh-TW.md)** — 繁體中文指南
+- **[README_ko.md](../docs/README_ko.md)** — 한국어 가이드
 
 ---
 

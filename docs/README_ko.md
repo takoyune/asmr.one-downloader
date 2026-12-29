@@ -4,13 +4,13 @@
 
   [![Version](https://img.shields.io/badge/version-2.0.5-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
-  [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
+  [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-요구-사항)
   [![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml)
 </div>
 
 <p align="center">
-  <a href="README.md">English</a> •
+  <a href="../README.md">English</a> •
   <a href="README_ja.md">日本語</a> •
   <a href="README_zh-CN.md">简体中文</a> •
   <a href="README_zh-TW.md">繁體中文</a> •
@@ -19,62 +19,62 @@
 
 ---
 
-## <img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기
+## <img src="assets/icons/camera.svg" width="20" align="top"> 미리보기
 
 > **v2.0.5 — DLsite 공식 스토어 메타데이터 연동, 4개 국어 UI·태그 번역, 연령 등급 빠른 필터 및 실시간 진단 로그를 지원하는 풀스택 Web 워크스테이션!**
 
 | Discover 및 쿼리 빌더 | 다운로드 및 실시간 대기열 |
 |:---:|:---:|
-| ![ASMR.ONE Discover & Query Composer](docs/screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](docs/screenshots/web-download.png) |
+| ![ASMR.ONE Discover & Query Composer](screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](screenshots/web-download.png) |
 
 | 도구 및 오디오 마스터링 | Translate Web Chrome 연동 및 설정 |
 |:---:|:---:|
-| ![ASMR.ONE Tools & Transcoder](docs/screenshots/web-tools.png) | ![Translate Web Extension & Settings](docs/screenshots/web-extension.png) |
+| ![ASMR.ONE Tools & Transcoder](screenshots/web-tools.png) | ![Translate Web Extension & Settings](screenshots/web-extension.png) |
 
 ---
 
-## <img src="docs/assets/icons/clipboard-list.svg" width="20" align="top"> 목차
+## <img src="assets/icons/clipboard-list.svg" width="20" align="top"> 목차
 
 <div align="center">
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기](#-미리보기) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트 (v2.0.5)](#-대규모-업데이트-web-워크스테이션-공개-v205) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 업데이트](#-이전-주요-업데이트) |
-| [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 주요 기능](#-주요-기능) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 요구 사항](#-요구-사항) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> 설치](#-설치) |
-| [<img src="docs/assets/icons/play.svg" width="20" align="top"> 앱 실행](#-앱-실행) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> 대화형 메뉴](#-사용법--대화형-메뉴) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI 플래그](#-사용법--cli-플래그) |
-| [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 설정](#-설정) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> 데이터 및 파일](#-데이터-및-파일) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> 프로젝트 구조](#-프로젝트-구조) |
-| [<img src="docs/assets/icons/help-circle.svg" width="20" align="top"> FAQ / 알려진 제한 사항](#-faq--알려진-제한-사항) | [<img src="docs/assets/icons/search.svg" width="20" align="top"> 문제 해결](#-문제-해결) | [<img src="docs/assets/icons/handshake.svg" width="20" align="top"> 기여하기](#-기여하기) |
-| [<img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 면책 조항](#-면책-조항) | [<img src="docs/assets/icons/heart.svg" width="20" align="top"> 감사의 말](#-감사의-말) | [<img src="docs/assets/icons/file-text.svg" width="20" align="top"> 라이선스](#-라이선스) |
+| [<img src="assets/icons/camera.svg" width="20" align="top"> 미리보기](#-미리보기) | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트 (v2.0.5)](#-대규모-업데이트-web-워크스테이션-공개-v205) | [<img src="assets/icons/lock.svg" width="20" align="top"> 이전 업데이트](#-이전-주요-업데이트) |
+| [<img src="assets/icons/sparkles.svg" width="20" align="top"> 주요 기능](#-주요-기능) | [<img src="assets/icons/package.svg" width="20" align="top"> 요구 사항](#-요구-사항) | [<img src="assets/icons/rocket.svg" width="20" align="top"> 설치](#-설치) |
+| [<img src="assets/icons/play.svg" width="20" align="top"> 앱 실행](#-앱-실행) | [<img src="assets/icons/monitor.svg" width="20" align="top"> 대화형 메뉴](#-사용법--대화형-메뉴) | [<img src="assets/icons/wrench.svg" width="20" align="top"> CLI 플래그](#-사용법--cli-플래그) |
+| [<img src="assets/icons/settings.svg" width="20" align="top"> 설정](#-설정) | [<img src="assets/icons/archive.svg" width="20" align="top"> 데이터 및 파일](#-데이터-및-파일) | [<img src="assets/icons/folder.svg" width="20" align="top"> 프로젝트 구조](#-프로젝트-구조) |
+| [<img src="assets/icons/help-circle.svg" width="20" align="top"> FAQ / 알려진 제한 사항](#-faq--알려진-제한-사항) | [<img src="assets/icons/search.svg" width="20" align="top"> 문제 해결](#-문제-해결) | [<img src="assets/icons/handshake.svg" width="20" align="top"> 기여하기](#-기여하기) |
+| [<img src="assets/icons/alert-triangle.svg" width="20" align="top"> 면책 조항](#-면책-조항) | [<img src="assets/icons/heart.svg" width="20" align="top"> 감사의 말](#-감사의-말) | [<img src="assets/icons/file-text.svg" width="20" align="top"> 라이선스](#-라이선스) |
 
 </div>
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트: Web 워크스테이션 공개 (`v2.0.5`)
+## <img src="assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트: Web 워크스테이션 공개 (`v2.0.5`)
 
 **v2.0 시리즈는 완전한 풀스택 Web 워크스테이션(`FastAPI` + `React` + `TypeScript` + `SQLite`)을 정식 탑재했습니다!** **`launch-web.bat`**(또는 `python main.py web`)으로 `http://127.0.0.1:8000` 데스크톱 Web 스튜디오를 실행하고, **`update.bat`**으로 언제든 안전하게 최신 버전으로 업데이트하세요.
 
-자세한 변경 내역과 쿼리 문법은 **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** 및 **[`CHANGELOG.md`](CHANGELOG.md)**를 참고하세요.
+자세한 변경 내역과 쿼리 문법은 **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** 및 **[`CHANGELOG.md`](../CHANGELOG.md)**를 참고하세요.
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 풀스택 Web 대시보드 주요 기능
+### <img src="assets/icons/monitor.svg" width="20" align="top"> 풀스택 Web 대시보드 주요 기능
 - **Discover, 라이브러리 & 인스펙터 UI** — ASMR.ONE 온라인 미러 탐색, 고해상도 커버 라이트박스 확대 보기, **청취 완료 (Heard)** 표시, 다중 폴더 선택 대기열 추가, SQLite `미청취 / 청취 중 / 청취 완료` 필터, **이어서 듣기 (Continue Listening)**, 로컬 태그/성우/서클 필터 드로어, 최상위 **`Root`** 폴더 계층, 실시간 `.lrc`/`.vtt`/`.srt` 가사 표시 및 작품별 **마지막 사용 폴더** 기억을 지원합니다.
 - **ASMR.ONE 쿼리 빌더 & 다국어 태그** — `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:` 및 제외 구문 `$-...$`를 시각적으로 조합하며, 기본 **Search Recipes**, **서클 (`$circle:`)** 목록, 110개 이상의 일·중·영 태그 매핑을 제공합니다.
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite 연동, 확장 브리지, 4개 국어 지원 및 시스템 진단 (`v2.0.5`)
+### <img src="assets/icons/globe.svg" width="20" align="top"> DLsite 연동, 확장 브리지, 4개 국어 지원 및 시스템 진단 (`v2.0.5`)
 - **DLsite 공식 스토어 상세 정보 (`RJ` / `VJ` / `BJ`)** — 작품 인스펙터 및 다운로드 카드에서 DLsite 공식 다국어 제목, 시리즈, 할인 가격, 소개글, 샘플 이미지 라이트박스 갤러리 및 스토어 바로가기 링크를 확인할 수 있습니다(`dlsite.com/.../product_id/...` URL 직접 붙여넣기 지원).
 - **4개 국어 Web UI, 연령 등급 빠른 필터 & 동적 태그 번역 (`EN` / `日本語` / `简体中文` / `繁體中文`)** — 사이드바 또는 설정에서 UI와 태그 언어를 원클릭 전환하며, Discover 필터 바에 **전체 / 전연령 (SFW) / R15 / R18** 원클릭 필터를 추가했습니다.
-- **Translate Web Chrome 확장 연동** — Web UI 설정에서 번역 제공자 설정, 한·중·일 텍스트만 번역 토글, 대상 언어(`en` / `ja` / `zh-CN` / `zh-TW`) 선택, `Translate-Web.zip` 직접 다운로드 및 페이지 전체/개별 작품 번역을 실행할 수 있습니다([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).
+- **Translate Web Chrome 확장 연동** — Web UI 설정에서 번역 제공자 설정, 한·중·일 텍스트만 번역 토글, 대상 언어(`en` / `ja` / `zh-CN` / `zh-TW`) 선택, `Translate-Web.zip` 직접 다운로드 및 페이지 전체/개별 작품 번역을 실행할 수 있습니다([`docs/EXTENSION_BRIDGE.md`](EXTENSION_BRIDGE.md)).
 - **앱 내 서버 제어, 릴리스 히스토리 목록 & 실시간 로그 뷰어** — 서버 재시작/중지, 스크롤 가능한 마스터-디테일 업데이트 노트 목록(최대 20개 릴리스), 정확한 미러 **UP / DOWN** 상태 표시 및 개선된 Live `singularity.log` 뷰어를 제공합니다.
 - **Windows 원클릭 자동 업데이터** — **`update.bat`**(또는 `python main.py update`)으로 `config.json` 및 `history.db`를 `.update_backup\`에 백업한 뒤 최신 릴리스로 안전하게 업데이트할 수 있습니다.
 
 ---
 
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 주요 업데이트
+## <img src="assets/icons/lock.svg" width="20" align="top"> 이전 주요 업데이트
 
 <details>
 <summary><strong>v1.6.x (Web 워크스테이션 UI 기반 버전)</strong></summary>
 
-FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Discover / Library 뷰, LRC 가사 드로어 포함 웹 플레이어 및 WebSocket 실시간 대기열을 도입했습니다(`WHATS_NEW_V1.6.md`).
+FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Discover / Library 뷰, LRC 가사 드로어 포함 웹 플레이어 및 WebSocket 실시간 대기열을 도입했습니다([`docs/WHATS_NEW_V1.6.md`](WHATS_NEW_V1.6.md)).
 </details>
 
 <details>
@@ -82,12 +82,12 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 
 이 대규모 릴리스에서는 기존 명령줄 메뉴를 `Textual` 기반의 아름답고 반응성이 뛰어난 전체 화면 터미널 사용자 인터페이스(TUI)로 대체하고 핵심 시스템 아키텍처를 업그레이드했습니다.
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 터미널 UI 개편
+### <img src="assets/icons/monitor.svg" width="20" align="top"> 터미널 UI 개편
 - **미션 컨트롤 TUI** — 배치 처리가 이제 대기열 관리, 스크롤되는 이벤트 스트림, 실시간 ASCII 스파크라인 대역폭 그래픽을 갖춘 라이브 대시보드를 엽니다.
 - **검색 TUI** — 온라인 검색이 이제 대화형 검색 바, 모드 선택기, 페이지네이션이 지원되는 스크롤 가능한 ASMR.ONE 결과 `DataTable`을 특징으로 하는 전체 화면 앱에서 수행됩니다.
 - **미디어 플레이어 TUI** — 오디오 플레이어가 재생 목록 `Tree`, 라이브 재생 `ProgressBar`, 동적 상태 표시줄을 갖춘 시각적 인터페이스로 재구축되었습니다.
 
-### <img src="docs/assets/icons/zap.svg" width="20" align="top"> 시스템 및 아키텍처 업그레이드
+### <img src="assets/icons/zap.svg" width="20" align="top"> 시스템 및 아키텍처 업그레이드
 - **Typer CLI** — 강력하고 엄격하며 아름답게 문서화된 하위 명령 인터페이스를 위해 `argparse`를 `Typer`로 교체했습니다.
 - **퍼지 검색 통합** — 오타에 강한 로컬 데이터베이스 쿼리를 위해 `rapidfuzz`를 추가했습니다.
 - **엔터프라이즈 로깅** — `singularity.log`에 강력한 스택 트레이스를 기록하기 위해 백그라운드 로깅을 `Loguru`로 마이그레이션했습니다.
@@ -99,23 +99,23 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 
 다운로더를 본격적인 미디어 생태계로 변환하여 고급 FFmpeg 오디오 처리, 지능형 라이브러리 관리, 멀티 스레드 다운로드 및 내장 터미널 미디어 플레이어를 도입했습니다.
 
-### <img src="docs/assets/icons/headphones.svg" width="20" align="top"> 오디오 처리 및 FFmpeg 엔진
+### <img src="assets/icons/headphones.svg" width="20" align="top"> 오디오 처리 및 FFmpeg 엔진
 - **EBU R128 음량 정규화** — 작품 간의 갑작스러운 음량 변화를 방지하기 위해 오디오 트랙을 -16 LUFS 목표 음량으로 자동 정규화합니다.
 - **자동 트랜스코더** — 무손실 포맷(WAV/FLAC)을 다운로드 후 용량을 절약할 수 있는 MP3 320k로 자동 트랜스 코딩할 수 있습니다.
 - **동기화 LRC 가사 임베더** — `.lrc` 자막 파일을 자동 파싱하여 오디오 파일 내에 동기화된 `USLT` / `LYRICS` ID3 태그로 임베딩합니다.
 - **커버 아트 트랜스코더** — WebP 및 AVIF 커버 이미지를 보편적으로 지원되는 JPG 포맷으로 자동 변환합니다.
 
-### <img src="docs/assets/icons/library.svg" width="20" align="top"> 고급 라이브러리 관리
+### <img src="assets/icons/library.svg" width="20" align="top"> 고급 라이브러리 관리
 - **라이브러리 상태 감사기** — 디스크의 실제 파일과 SQLite 데이터베이스를 비교하여 누락된 폴더, 손상된 0바이트 트랙, 중복 경로를 즉시 감지합니다.
 - **자동 가져오기 스캐너** — 기존 ASMR 라이브러리 디렉토리를 지정하면 RJ 코드를 스캔하고 공식 ASMR.ONE 메타데이터를 가져와 데이터베이스에 자동 등록합니다.
 - **스마트 재생 목록 생성기** — SQL 기반 태그 또는 성우 필터를 사용하여 표준 `.m3u` 재생 목록을 즉석에서 생성합니다.
 
-### <img src="docs/assets/icons/rocket.svg" width="20" align="top"> 차세대 다운로드 엔진
+### <img src="assets/icons/rocket.svg" width="20" align="top"> 차세대 다운로드 엔진
 - **분할 멀티스레딩** — 5MB보다 큰 파일을 여러 동시 HTTP 청크 요청으로 자동 분할하여 다운로드 속도를 비약적으로 향상시킵니다.
 - **시간대별 대역폭 제한** — 하루 중 시간대에 따라 다른 다운로드 속도 제한을 설정 가능(예: 근무 시간 동안 2MB/s 제한, 야간 무제한).
 - **압축 파일 자동 해제** — 다운로드된 `.zip`, `.rar`, `.7z` 압축 파일을 자동으로 해제하여 루트 작품 폴더에 풀어놓습니다.
 
-### <img src="docs/assets/icons/music.svg" width="20" align="top"> 내장 CLI 미디어 플레이어
+### <img src="assets/icons/music.svg" width="20" align="top"> 내장 CLI 미디어 플레이어
 - **터미널 오디오 플레이어** — `pygame-ce` 기반의 대화형 터미널 플레이어를 사용하여 다운로드한 작품을 명령줄에서 직접 감상할 수 있습니다.
 </details>
 
@@ -124,14 +124,14 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 
 더 스마트한 온라인 검색, 공식 웹사이트와 동일한 태그 필터링, 다국어 태그/오디오 언어 설정에 중점을 둔 업데이트입니다.
 
-### <img src="docs/assets/icons/search.svg" width="20" align="top"> 온라인 검색 — 전면 개편
+### <img src="assets/icons/search.svg" width="20" align="top"> 온라인 검색 — 전면 개편
 - **대화형 검색 서브 메뉴** — `[3] Search ASMR.ONE Online` 옵션으로 키워드, 태그, 성우, 서클 전용 서브 메뉴를 엽니다.
 - **검색 결과 테이블 태그 열** — 검색 결과에 **태그** 열을 추가했습니다.
 
-### <img src="docs/assets/icons/tag.svg" width="20" align="top"> 공식 웹사이트 태그 구문
+### <img src="assets/icons/tag.svg" width="20" align="top"> 공식 웹사이트 태그 구문
 - 태그 검색 시 공식 웹사이트와 동일한 필터 형식 **`$tagw:TAG$`**를 사용합니다.
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> 이중 언어 우선순위 설정
+### <img src="assets/icons/globe.svg" width="20" align="top"> 이중 언어 우선순위 설정
 - `audio_language_priority` 및 `tag_language_priority` (예: `["ja-jp", "en-us"]`).
 
 </details>
@@ -139,20 +139,20 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 <details>
 <summary><strong>v1.2.07072026 (라이브러리 및 대기열 안정성)</strong></summary>
 
-### <img src="docs/assets/icons/database.svg" width="20" align="top"> 다운로드 엔진
+### <img src="assets/icons/database.svg" width="20" align="top"> 다운로드 엔진
 - **비동기 동시 다운로드** (기본값: 3개 파일 병렬)
 - **재개 지원** (HTTP `Range` 헤더 사용) — 세션 간 `.tmp` 파일 유지
 - **3회 재시도 루프** (실패 이유 로그 포함)
 - **토큰 버킷 대역폭 제한기** (`bandwidth_limit_mbps`)
 - **시작 시 미러 속도 테스트** — 가장 빠른 미러 자동 선택
 
-### <img src="docs/assets/icons/library.svg" width="20" align="top"> 라이브러리 및 대기열
+### <img src="assets/icons/library.svg" width="20" align="top"> 라이브러리 및 대기열
 - **SQLite 라이브러리** (`history.db`)로 완료된 다운로드 추적
 - **중복 감지** — 이미 소유한 작품 자동 건너뛰기
 - **영구 대기열** — 재시작 후에도 유지 (`--resume` 사용)
 - **포맷 우선순위 중복 제거** — 동일 트랙에 WAV와 MP3가 있는 경우 우선순위가 높은 포맷만 다운로드
 
-### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> CLI 및 UI
+### <img src="assets/icons/monitor.svg" width="20" align="top"> CLI 및 UI
 - **`--list`** — 다운로드 없이 트랙 구조 출력
 - **`--dry-run`** — 가상 다운로드 시뮬레이션
 - **`--all`** — 파일 선택 프롬프트 건너뛰기
@@ -160,7 +160,7 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 - **세션 보고서** — 성공/실패/건너뛴 수, 소요 시간, 평균 속도 표시
 - **Windows 완료 알림음**
 
-### <img src="docs/assets/icons/music.svg" width="20" align="top"> 메타데이터 및 정리
+### <img src="assets/icons/music.svg" width="20" align="top"> 메타데이터 및 정리
 - **`mutagen` 기반 오디오 태깅**
 - **유연한 폴더 이름 생성** (`dir_template`)
 - **선택적 파일 분류** (`Audio/`, `Images/`, `Text/` 하위 폴더)
@@ -169,7 +169,7 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 주요 기능
+## <img src="assets/icons/sparkles.svg" width="20" align="top"> 주요 기능
 
 ### 다운로드 엔진
 - **`asyncio` + `aiohttp` 기반 비동기 동시 다운로드**. 동시성 설정 가능(기본값: 3개 파일 병렬).
@@ -209,7 +209,7 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 
 ---
 
-## <img src="docs/assets/icons/package.svg" width="20" align="top"> 요구 사항
+## <img src="assets/icons/package.svg" width="20" align="top"> 요구 사항
 
 - **Python 3.10 이상** — [python.org](https://www.python.org/downloads/)
 - ANSI 색상을 지원하는 터미널:
@@ -248,7 +248,7 @@ FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Di
 
 ---
 
-## <img src="docs/assets/icons/rocket.svg" width="20" align="top"> 설치
+## <img src="assets/icons/rocket.svg" width="20" align="top"> 설치
 
 ### 1단계 — 저장소 복제
 
@@ -301,7 +301,7 @@ python main.py --version
 
 ---
 
-## <img src="docs/assets/icons/play.svg" width="20" align="top"> 앱 실행
+## <img src="assets/icons/play.svg" width="20" align="top"> 앱 실행
 
 ### Web 워크스테이션 (권장)
 
@@ -336,7 +336,7 @@ chmod +x asmr       # 복제 후 1회 수행
 
 ---
 
-## <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 사용법 — 대화형 메뉴
+## <img src="assets/icons/monitor.svg" width="20" align="top"> 사용법 — 대화형 메뉴
 
 인수 없이 `./asmr`을 실행합니다:
 
@@ -400,22 +400,22 @@ chmod +x asmr       # 복제 후 1회 수행
 - **네트워크 미러 테스트** — 모든 API 미러 응답 확인.
 - **GitHub 릴리스 노트 및 이슈** — 최신 릴리스 노트와 이슈 확인.
 
-#### [9] <img src="docs/assets/icons/star.svg" width="20" align="top"> Favorites
+#### [9] <img src="assets/icons/star.svg" width="20" align="top"> Favorites
 즐겨찾기에 등록된 작품의 빠른 접근 목록. 간단한 인덱스로 즐겨찾기를 다시 대기열에 추가하거나 관리할 수 있습니다.
 
-#### [10] <img src="docs/assets/icons/music.svg" width="20" align="top"> Media Player
+#### [10] <img src="assets/icons/music.svg" width="20" align="top"> Media Player
 `pygame-ce` 및 `Textual` 기반의 전체 화면 **Media Player TUI**를 실행합니다:
 - 로컬 트랙 또는 온라인 미리보기 스트림의 재생 목록을 관리하는 시각적 `Tree` 뷰.
 - 실시간 `ProgressBar` 및 재생 상태 대시보드.
 - 전체 키보드 제어(`[Space]` 재생/일시정지, `[N]` 다음, `[R]` 자동 반복, `[+]`/`[-]` 볼륨).
 
-#### [11] <img src="docs/assets/icons/library.svg" width="20" align="top"> Library Tools
+#### [11] <img src="assets/icons/library.svg" width="20" align="top"> Library Tools
 - **온라인 메타데이터 자동 동기화** — 로컬 작품의 태그, 평점, 성우 정보 업데이트
 - **라이브러리 상태 감사기** — 디스크와 DB를 비교하여 누락된 폴더, 0바이트 트랙, 중복 감지
 - **스마트 재생 목록 생성 (.m3u)** — 키워드, 즐겨찾기, 평점으로 필터링하여 `.m3u` 파일 생성
 - **로컬 저장소 자동 가져오기 스캐너** — RJ 폴더를 스캔하여 DB에 자동 등록
 
-#### [12] <img src="docs/assets/icons/sliders.svg" width="20" align="top"> Audio Transcoder & Normalizer
+#### [12] <img src="assets/icons/sliders.svg" width="20" align="top"> Audio Transcoder & Normalizer
 - **작품 폴더 트랜스코딩** — 작품 디렉토리를 MP3/AAC/FLAC/WAV로 일괄 변환
 - **EBU R128 음량 정규화** — 목표 음량 정규화(기본값 -16 LUFS)
 - **단일 트랙 트랜스코딩** — 개별 트랙 빠른 변환
@@ -423,7 +423,7 @@ chmod +x asmr       # 복제 후 1회 수행
 
 ---
 
-## <img src="docs/assets/icons/wrench.svg" width="20" align="top"> 사용법 — CLI 플래그
+## <img src="assets/icons/wrench.svg" width="20" align="top"> 사용법 — CLI 플래그
 
 ```bash
 Usage: asmr [OPTIONS] COMMAND [ARGS]...
@@ -475,7 +475,7 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 
 ---
 
-## <img src="docs/assets/icons/settings.svg" width="20" align="top"> 설정
+## <img src="assets/icons/settings.svg" width="20" align="top"> 설정
 
 처음 실행할 때 `config.json`이 자동으로 생성됩니다. 직접 편집하거나 대화형 메뉴의 **[6] Settings**를 통해 편집할 수 있습니다.
 
@@ -512,39 +512,39 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 ```
 
 <details>
-<summary><b><img src="docs/assets/icons/settings.svg" width="20" align="top"> 전체 설정 키 참조 (클릭하여 펼치기 / 접기)</b></summary>
+<summary><b><img src="assets/icons/settings.svg" width="20" align="top"> 전체 설정 키 참조 (클릭하여 펼치기 / 접기)</b></summary>
 
 <br>
 
 | 키 | 기본값 | 설명 |
 |-----|---------|-------------|
-| <img src="docs/assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | 다운로드한 작품이 저장되는 위치 |
-| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | 병렬 파일 다운로드 수 (1–20) |
-| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP 또는 SOCKS5 프록시 URL |
-| <img src="docs/assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API 미러 URL — 시작 시 자동 설정 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | MP3 / FLAC / OGG에 메타데이터 태그 작성 |
-| <img src="docs/assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | `Audio/`, `Images/`, `Text/` 폴더로 정리 |
-| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `dir_template` | `"{rj_id} {title}"` | 폴더 이름 템플릿 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP 요청 제한 시간 (초) |
-| <img src="docs/assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS 서버 — `1.1.1.1` 또는 `8.8.8.8` 사용 |
-| <img src="docs/assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | 전체 속도 제한 (MB/s) — `0` = 무제한 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | 다운로드 후 `.m3u` 재생 목록 파일 생성 |
-| <img src="docs/assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | 오디오 버전 선호 언어 |
-| <img src="docs/assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | 검색 결과에 표시할 태그 언어 |
-| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `format_priority` | `["flac","wav","mp3",…]` | 트랙에 여러 버전이 있는 경우 선호 포맷 |
-| <img src="docs/assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | 멀티 스레드 다운로드를 트리거할 용량 임계값 (MB) |
-| <img src="docs/assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | 분할 다운로드의 병렬 청크 연결 수 |
-| <img src="docs/assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | 다운로드 후 `.zip`, `.rar`, `.7z` 자동 해제 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | 스케줄 기반 속도 제한 활성화 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | 속도 제한 활성 시간대 (HH:MM-HH:MM) |
-| <img src="docs/assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | 제한 시간 동안의 속도 제한 (MB/s) |
-| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `auto_transcode_enabled` | `false` | 무손실 오디오 자동 트랜스코딩 |
-| <img src="docs/assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | 트랜스코딩 목표 포맷 (`mp3`, `aac`, `flac`, `wav`) |
-| <img src="docs/assets/icons/sliders.svg" width="20" align="top"> `transcode_bitrate` | `"320k"` | 손실 트랜스코딩 목표 비트레이트 |
-| <img src="docs/assets/icons/volume-2.svg" width="20" align="top"> `normalize_loudness` | `true` | EBU R128 음량 정규화 활성화 |
-| <img src="docs/assets/icons/target.svg" width="20" align="top"> `target_lufs` | `-16.0` | 음량 정규화 목표 LUFS |
-| <img src="docs/assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | 트랜스코딩 성공 후 원본 WAV/FLAC 삭제 |
-| <img src="docs/assets/icons/clock.svg" width="20" align="top"> `last_update_check` | `0.0` | 자동 관리 — 마지막 GitHub 업데이트 확인 타임스탬프 |
+| <img src="assets/icons/folder.svg" width="20" align="top"> `output_dir` | `"Downloads"` | 다운로드한 작품이 저장되는 위치 |
+| <img src="assets/icons/zap.svg" width="20" align="top"> `max_concurrent` | `3` | 병렬 파일 다운로드 수 (1–20) |
+| <img src="assets/icons/globe.svg" width="20" align="top"> `proxy` | `null` | HTTP 또는 SOCKS5 프록시 URL |
+| <img src="assets/icons/link.svg" width="20" align="top"> `mirror` | auto | API 미러 URL — 시작 시 자동 설정 |
+| <img src="assets/icons/music.svg" width="20" align="top"> `tag_audio` | `true` | MP3 / FLAC / OGG에 메타데이터 태그 작성 |
+| <img src="assets/icons/folder-open.svg" width="20" align="top"> `sort_files` | `false` | `Audio/`, `Images/`, `Text/` 폴더로 정리 |
+| <img src="assets/icons/tag.svg" width="20" align="top"> `dir_template` | `"{rj_id} {title}"` | 폴더 이름 템플릿 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `timeout` | `60` | HTTP 요청 제한 시간 (초) |
+| <img src="assets/icons/shield.svg" width="20" align="top"> `dns` | `"1.1.1.1"` | DNS 서버 — `1.1.1.1` 또는 `8.8.8.8` 사용 |
+| <img src="assets/icons/signal.svg" width="20" align="top"> `bandwidth_limit_mbps` | `0.0` | 전체 속도 제한 (MB/s) — `0` = 무제한 |
+| <img src="assets/icons/music.svg" width="20" align="top"> `create_playlist` | `true` | 다운로드 후 `.m3u` 재생 목록 파일 생성 |
+| <img src="assets/icons/globe.svg" width="20" align="top"> `audio_language_priority` | `["ja-jp","en-us","zh-cn"]` | 오디오 버전 선호 언어 |
+| <img src="assets/icons/tag.svg" width="20" align="top"> `tag_language_priority` | `["en-us"]` | 검색 결과에 표시할 태그 언어 |
+| <img src="assets/icons/sliders.svg" width="20" align="top"> `format_priority` | `["flac","wav","mp3",…]` | 트랙에 여러 버전이 있는 경우 선호 포맷 |
+| <img src="assets/icons/puzzle.svg" width="20" align="top"> `segmented_download_threshold_mb` | `50` | 멀티 스레드 다운로드를 트리거할 용량 임계값 (MB) |
+| <img src="assets/icons/zap.svg" width="20" align="top"> `segmented_download_chunks` | `4` | 분할 다운로드의 병렬 청크 연결 수 |
+| <img src="assets/icons/package.svg" width="20" align="top"> `auto_extract_archives` | `true` | 다운로드 후 `.zip`, `.rar`, `.7z` 자동 해제 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `throttle_enabled` | `false` | 스케줄 기반 속도 제한 활성화 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `throttle_active_hours` | `"09:00-18:00"` | 속도 제한 활성 시간대 (HH:MM-HH:MM) |
+| <img src="assets/icons/trending-down.svg" width="20" align="top"> `throttle_limit_mbps` | `2.0` | 제한 시간 동안의 속도 제한 (MB/s) |
+| <img src="assets/icons/sliders.svg" width="20" align="top"> `auto_transcode_enabled` | `false` | 무손실 오디오 자동 트랜스코딩 |
+| <img src="assets/icons/music.svg" width="20" align="top"> `transcode_format` | `"mp3"` | 트랜스코딩 목표 포맷 (`mp3`, `aac`, `flac`, `wav`) |
+| <img src="assets/icons/sliders.svg" width="20" align="top"> `transcode_bitrate` | `"320k"` | 손실 트랜스코딩 목표 비트레이트 |
+| <img src="assets/icons/volume-2.svg" width="20" align="top"> `normalize_loudness` | `true` | EBU R128 음량 정규화 활성화 |
+| <img src="assets/icons/target.svg" width="20" align="top"> `target_lufs` | `-16.0` | 음량 정규화 목표 LUFS |
+| <img src="assets/icons/trash-2.svg" width="20" align="top"> `delete_original_after_transcode` | `false` | 트랜스코딩 성공 후 원본 WAV/FLAC 삭제 |
+| <img src="assets/icons/clock.svg" width="20" align="top"> `last_update_check` | `0.0` | 자동 관리 — 마지막 GitHub 업데이트 확인 타임스탬프 |
 
 </details>
 
@@ -566,7 +566,7 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 
 ---
 
-## <img src="docs/assets/icons/archive.svg" width="20" align="top"> 데이터 및 파일
+## <img src="assets/icons/archive.svg" width="20" align="top"> 데이터 및 파일
 
 애플리케이션은 루트 디렉토리에 여러 상태 유지 파일을 보존합니다. 셀프 업데이트나 대규모 버전 변경 전에는 `config.json`과 `history.db`를 백업하는 것이 좋습니다.
 
@@ -576,7 +576,7 @@ Usage: asmr [OPTIONS] COMMAND [ARGS]...
 
 ---
 
-## <img src="docs/assets/icons/folder.svg" width="20" align="top"> 프로젝트 구조
+## <img src="assets/icons/folder.svg" width="20" align="top"> 프로젝트 구조
 
 ```
 asmr.one-downloader/
@@ -618,7 +618,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/help-circle.svg" width="20" align="top"> FAQ / 알려진 제한 사항
+## <img src="assets/icons/help-circle.svg" width="20" align="top"> FAQ / 알려진 제한 사항
 
 - **지역 차단**: ASMR.ONE은 동아시아 외 지역의 접속을 적극적으로 차단합니다. 제한 시간이 초과되거나 미러 테스트에 실패하면 프록시 또는 VPN(Cloudflare WARP 권장)을 사용해야 합니다.
 - **재개 기능 제한**: 재개 기능은 ASMR.ONE 서버에서 지원하는 HTTP `Range` 요청에 의존합니다. 파일 청크가 손상된 경우 해당 세그먼트가 자동으로 다시 시작됩니다.
@@ -626,7 +626,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/search.svg" width="20" align="top"> 문제 해결
+## <img src="assets/icons/search.svg" width="20" align="top"> 문제 해결
 
 ### "All API mirrors are unreachable" 또는 연결 오류
 **ASMR.ONE은 동아시아(일본, 중국 등) 외 지역에서 적극적으로 지역 차단됩니다.**
@@ -675,7 +675,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/handshake.svg" width="20" align="top"> 기여하기
+## <img src="assets/icons/handshake.svg" width="20" align="top"> 기여하기
 
 이슈와 풀 리퀘스트를 환영합니다!
 
@@ -688,7 +688,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/alert-triangle.svg" width="20" align="top"> 면책 조항
+## <img src="assets/icons/alert-triangle.svg" width="20" align="top"> 면책 조항
 
 - 이 도구는 개인적 용도 및 사용자가 합법적으로 액세스 권한을 취득한 콘텐츠에 액세스하기 위한 목적으로 제공됩니다.
 - 사용자는 ASMR.ONE의 이용 약관 및 해당 관할권의 관련 법률을 준수할 책임이 있습니다.
@@ -697,7 +697,7 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/heart.svg" width="20" align="top"> 감사의 말
+## <img src="assets/icons/heart.svg" width="20" align="top"> 감사의 말
 
 - **[ASMR.ONE](https://asmr.one/)** — 이 도구가 상호작용하는 플랫폼.
 - **[FFmpeg](https://ffmpeg.org/)** — 오디오 트랜스코딩 및 EBU R128 정규화용.
@@ -705,8 +705,8 @@ asmr.one-downloader/
 
 ---
 
-## <img src="docs/assets/icons/file-text.svg" width="20" align="top"> 라이선스
+## <img src="assets/icons/file-text.svg" width="20" align="top"> 라이선스
 
-MIT 라이선스 — 자세한 내용은 [LICENSE](LICENSE)를 참조하세요.
+MIT 라이선스 — 자세한 내용은 [LICENSE](../LICENSE)를 참조하세요.
 
 *Created by [Takoyune](https://github.com/takoyune)*
