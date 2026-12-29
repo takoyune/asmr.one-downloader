@@ -1,8 +1,8 @@
 <div align="center">
   <h1>🎙️ ASMR.ONE 下载器</h1>
-  <p><strong>一款用于 <a href="https://asmr.one">ASMR.ONE</a> 的异步终端下载器 — 持久化、可断点续传、带宽限速且完全支持脚本化。</strong></p>
+  <p><strong>面向 <a href="https://asmr.one">ASMR.ONE</a> 的全栈 Web 工作台与异步终端下载器 — 持久化、可断点续传、四语界面与动态标签翻译、支持一键更新。</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-1.5.06082026-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.3-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-要求)
@@ -21,10 +21,15 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> 预览
 
-<!-- TODO: add a screenshot or asciinema/GIF of the interactive menu,
-     an in-progress download with the rich progress bars, and the CLI
-     media player. Suggested: docs/screenshot-menu.png,
-     docs/screenshot-download.png -->
+> **v2.0.3 — 全栈 Web 工作台正式支持 EN / 日本語 / 简体中文 / 繁體中文 全界面与标签本地化！**
+
+| Discover 与查询构建器 | 下载与实时队列 |
+|:---:|:---:|
+| ![ASMR.ONE Discover & Query Composer](docs/screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](docs/screenshots/web-download.png) |
+
+| 工具箱与音频处理 | Translate Web 浏览器扩展与偏好设置 |
+|:---:|:---:|
+| ![ASMR.ONE Tools & Transcoder](docs/screenshots/web-tools.png) | ![Translate Web Extension & Settings](docs/screenshots/web-extension.png) |
 
 ---
 
@@ -34,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 预览](#-预览) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 新特性](#-v1506082026-新特性-tui-与系统重构) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 历史更新](#-历史重大更新) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 预览](#-预览) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 重大更新 (v2.0.3)](#-重大更新-web-工作台正式发布-v203) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 历史更新](#-历史重大更新) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 特性](#-特性) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 要求](#-要求) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> 安装](#-安装) |
 | [<img src="docs/assets/icons/play.svg" width="20" align="top"> 运行应用](#-运行应用) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> 交互菜单](#-使用--交互式菜单) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI 标志](#-使用--cli-标志) |
 | [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 配置](#-配置) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> 数据与文件](#-数据与文件) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> 项目结构](#-项目结构) |
@@ -45,7 +50,34 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> v1.5.06082026 新特性 (TUI 与系统重构)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 重大更新: Web 工作台正式发布 (`v2.0.3`)
+
+**v2.0 系列正式将完整的全栈 Web 工作台（`FastAPI` + `React` + `TypeScript` + `SQLite`）带到 GitHub！** 运行 **`launch-web.bat`**（或 `python main.py web`）即可在 `http://127.0.0.1:8000` 打开桌面 Web 工作室，随时运行 **`update.bat`** 安全升级。
+
+完整版本说明与查询语法参考请查看 **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** 和 **[`CHANGELOG.md`](CHANGELOG.md)**。
+
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 全栈 Web 控制台亮点
+- **Discover、媒体库与作品检查器 UI** — 浏览 ASMR.ONE 在线镜像、高分辨率封面灯箱大图预览、**已听 (Heard)** 标记、多目录选择入队、SQLite 级别 `未听 / 收听中 / 已听` 筛选、**继续收听**快捷栏、本地标签/声优/社团抽屉筛选、顶层 **`Root`** 总目录折叠树、同步 `.lrc`/`.vtt`/`.srt` 歌词以及单作品 **Last Used** 音轨版本记忆。
+- **ASMR.ONE 查询构建器与多语标签** — 可视化拼接 `$tag:`、`$tagw:`、`$va:`、`$circle:`、`$rate:`、`$sell:`、`$duration:`、`$age:`、`$lang:`、`$price:` 与 `$-...$` 排除筛选，内置 **Search Recipes**、**社团 (`$circle:`)** 浏览及 110+ 条日/中/英对照标签解析。
+
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> 扩展桥接、四语本地化与系统控制 (`v2.0.3`)
+- **四语界面与动态标签翻译（`EN` / `日本語` / `简体中文` / `繁體中文`）** — 在侧边栏（`EN | 日本語 | 简 | 繁`）或 **设置 -> 语言与格式** 中一键切换界面与所有搜索/本地/详情页标签显示，同时保留底层规范 `$tagw:` 搜索语法不变。
+- **Translate Web Chrome 扩展桥接** — 直接在 Web UI 中配置翻译引擎、切换仅翻译中日文、选择目标语言（`en` / `ja` / `zh-CN` / `zh-TW`）、直接下载 `Translate-Web.zip`，并执行整页或单作品翻译（[`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)）。
+- **应用内服务控制、更新列表与防缓存修复** — 在 `/system` 与侧边栏加入 **重启服务器 (Restart)** / **停止服务器 (Stop)**、结构化 **What's Updated** 版本更新说明与一键升级、敏感路径脱敏日志导出，并为 SPA `index.html` 响应添加 `Cache-Control: no-store` 确保浏览器启动即加载最新界面。
+- **Windows 一键自动更新** — 运行 **`update.bat`**（或 `python main.py update`），在将 `config.json` 与 `history.db` 备份至 `.update_backup\` 后安全更新至最新版。
+
+---
+
+## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 历史重大更新
+
+<details>
+<summary><strong>v1.6.x (Web 工作台 UI 基础版本)</strong></summary>
+
+引入 FastAPI + React/Tailwind Web 工作台 (`python main.py web`)、Discover / Library 视图、带 LRC 歌词抽屉的网页播放器以及 WebSocket 实时下载进度 (`WHATS_NEW_V1.6.md`)。
+</details>
+
+<details>
+<summary><strong>v1.5.06082026 (TUI 与系统重构)</strong></summary>
 
 此重大版本将传统的命令行菜单替换为由 `Textual` 驱动的美观、响应式的全屏终端用户界面 (TUI)，并升级了核心系统架构。
 
@@ -59,10 +91,7 @@
 - **模糊搜索集成** — 添加 `rapidfuzz` 以实现容错的本地数据库查询。
 - **企业级日志记录** — 将后台日志迁移至 `Loguru`，以便在 `singularity.log` 中记录强大的堆栈跟踪。
 - **公平带宽整形** — 并发活动流现在在数学上平均分配全局带宽限制，防止下载速度不均匀。
-
----
-
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 历史重大更新
+</details>
 
 <details>
 <summary><strong>v1.4.01082036 (媒体生态与音频处理升级)</strong></summary>
@@ -260,17 +289,29 @@ pip install -r requirements.txt
 pip install -r requirements-optional.txt
 ```
 
-### 步骤 3 — 验证安装
+### 步骤 3 — 验证与升级
 
 ```bash
 python main.py --version
 ```
 
+- **Windows 一键更新：** 双击 **`update.bat`**（或运行 `update.bat --yes`），自动将 `config.json` 和 `history.db` 备份到 `.update_backup\` 后更新至最新发布版本。
+- **CLI 更新：** `python main.py update --check` / `python main.py update --yes`
+
 ---
 
 ## <img src="docs/assets/icons/play.svg" width="20" align="top"> 运行应用
 
-### Windows
+### Web 工作台（推荐）
+
+- **Windows:** 双击 **`launch-web.bat`**
+- **命令行 (全平台):**
+  ```bash
+  python main.py web
+  ```
+  > 若直接通过 `git clone` 而非 GitHub Release ZIP 运行，请先执行一次 `cd web && npm ci && npm run build` 生成前端构建产物 `web/dist/`。
+
+### Windows (CLI / TUI)
 
 ```powershell
 ./asmr              # 打开交互式菜单

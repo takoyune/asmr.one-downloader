@@ -1,8 +1,8 @@
 <div align="center">
   <h1>🎙️ ASMR.ONE ダウンローダー</h1>
-  <p><strong><a href="https://asmr.one">ASMR.ONE</a> 用の非同期ターミナルベースダウンローダー — 永続的、再開可能、帯域幅制限付き、フルスクリプト対応。</strong></p>
+  <p><strong><a href="https://asmr.one">ASMR.ONE</a> 用のフルスタック Web ワークステーション &amp; 非同期ターミナルダウンローダー — 永続的、再開可能、4言語/多言語タグ対応、自動アップデート対応。</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-1.5.06082026-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.3-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-要件)
@@ -21,10 +21,15 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> プレビュー
 
-<!-- TODO: add a screenshot or asciinema/GIF of the interactive menu,
-     an in-progress download with the rich progress bars, and the CLI
-     media player. Suggested: docs/screenshot-menu.png,
-     docs/screenshot-download.png -->
+> **v2.0.3 — 4言語 UI・タグ多言語表示（EN / 日本語 / 简体中文 / 繁體中文）対応フルスタック Web ワークステーション！**
+
+| Discover & クエリビルダー | ダウンロード & ライブキュー |
+|:---:|:---:|
+| ![ASMR.ONE Discover & Query Composer](docs/screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](docs/screenshots/web-download.png) |
+
+| ツール & オーディオ処理 | Translate Web Chrome 連携 & 設定 |
+|:---:|:---:|
+| ![ASMR.ONE Tools & Transcoder](docs/screenshots/web-tools.png) | ![Translate Web Extension & Settings](docs/screenshots/web-extension.png) |
 
 ---
 
@@ -34,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> プレビュー](#-プレビュー) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 新機能](#-v1506082026-の新機能-tui-とシステムのオーバーホール) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去のアップデート](#-過去の主要なアップデート) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> プレビュー](#-プレビュー) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 大型アップデート (v2.0.3)](#-大型アップデート-web-ワークステーション公開-v203) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去のアップデート](#-過去の主要なアップデート) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 特徴](#-特徴) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 要件](#-要件) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> インストール](#-インストール) |
 | [<img src="docs/assets/icons/play.svg" width="20" align="top"> アプリの実行](#-アプリの実行) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> インタラクティブメニュー](#-使い方--インタラクティブメニュー) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLIフラグ](#-使い方--cliフラグ) |
 | [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 設定](#-設定) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> データとファイル](#-データとファイル) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> プロジェクト構造](#-プロジェクト構造) |
@@ -45,7 +50,34 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> v1.5.06082026 の新機能 (TUI とシステムのオーバーホール)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 大型アップデート: Web ワークステーション公開 (`v2.0.3`)
+
+**v2.0 系ではフルスタック Web ワークステーション（`FastAPI` + `React` + `TypeScript` + `SQLite`）を正式搭載しました！** **`launch-web.bat`**（または `python main.py web`）で `http://127.0.0.1:8000` のデスクトップ Web スタジオを起動し、**`update.bat`** でいつでも安全に最新バージョンへ更新できます。
+
+詳しい新機能や ASMR.ONE 検索構文は **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** と **[`CHANGELOG.md`](CHANGELOG.md)** をご覧ください。
+
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> フルスタック Web ダッシュボードの主な特徴
+- **Discover、ライブラリ & インスペクター UI** — ASMR.ONE オンライン検索、高解像度カバー画像ライトボックス、**視聴済み (Heard)** 記録、複数フォルダの選択キュー追加、SQLite ベースの `未視聴 / 再生中 / 視聴済み` フィルタリング、**続きを再生 (Continue Listening)**、検索可能なローカルタグ/声優/サークル絞り込み、最上位 **`Root`** フォルダ階層、同期 `.lrc`/`.vtt`/`.srt` 歌詞表示、作品ごとの **最後に使用したフォルダ** メモリを搭載しています。
+- **ASMR.ONE クエリビルダー & 多言語タグ** — `$tag:`、`$tagw:`、`$va:`、`$circle:`、`$rate:`、`$sell:`、`$duration:`、`$age:`、`$lang:`、`$price:`、および除外構文 `$-...$` を視覚的に組み立てられます。プリセット **検索レシピ**、**サークル (`$circle:`)** 一覧、110 以上の日・中・英カタログタグ解決に対応しています。
+
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Chrome 拡張連携、4言語対応 & システム管理 (`v2.0.3`)
+- **4言語 UI & 動的タグ翻訳（`EN` / `日本語` / `简体中文` / `繁體中文`）** — サイドバー（`EN | 日本語 | 简 | 繁`）または **設定 -> 言語とフォーマット** から、Web UI 全体および Discover / Library / Downloader の全タグ表記をワンクリックで切り替えられます（検索クエリの正規 `$tagw:` 値は維持されます）。
+- **Translate Web Chrome 連携** — Web UI 内の設定から翻訳プロバイダー構成、CJK のみ翻訳の切り替え、翻訳先言語（`en` / `ja` / `zh-CN` / `zh-TW`）の選択、`Translate-Web.zip` の直接ダウンロード、ページ全体／作品単位の翻訳が可能です（[`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)）。
+- **アプリ内サーバー制御、更新一覧 & キャッシュ対策** — `/system` とサイドバーに **サーバー再起動 (Restart)**・**サーバー停止 (Stop)** ボタン、「更新内容 (What's Updated)」一覧付きアップデータ、個人情報マスク済みバグ報告ログコピー機能を追加。SPA の `index.html` に `Cache-Control: no-store` を設定し、更新後の再起動時に古いキャッシュ画面が表示されないよう改善しました。
+- **ワンクリック自動アップデータ** — **`update.bat`**（または `python main.py update`）で `config.json` と `history.db` を `.update_backup\` へ退避したうえで安全に更新できます。
+
+---
+
+## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去の主要なアップデート
+
+<details>
+<summary><strong>v1.6.x (Web ワークステーション UI 基盤)</strong></summary>
+
+FastAPI + React/Tailwind による Web ワークステーション (`python main.py web`)、Discover / Library ビュー、LRC 歌詞付きブラウザプレイヤー、ライブキュー WebSocket 更新を導入しました (`WHATS_NEW_V1.6.md`)。
+</details>
+
+<details>
+<summary><strong>v1.5.06082026 (TUI とシステムのオーバーホール)</strong></summary>
 
 このメジャーリリースでは、従来のコマンドラインメニューを `Textual` を使用した美しくレスポンシブなフルスクリーンターミナルユーザーインターフェース (TUI) に置き換え、コアシステムアーキテクチャをアップグレードしました。
 
@@ -59,10 +91,7 @@
 - **あいまい検索の統合** — タイポに強いローカルデータベースクエリのために `rapidfuzz` を追加しました。
 - **エンタープライズログ記録** — バックグラウンドログを `Loguru` に移行し、`singularity.log` に堅牢なスタックトレースを出力できるようにしました。
 - **公平な帯域幅制限** — アクティブな同時ストリームがグローバル帯域幅制限を数学的に均等に分割し、速度の偏りを防ぎます。
-
----
-
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 過去の主要なアップデート
+</details>
 
 <details>
 <summary><strong>v1.4.01082036 (メディアエコシステム & オーディオ処理アップグレード)</strong></summary>
@@ -260,17 +289,29 @@ pip install -r requirements.txt
 pip install -r requirements-optional.txt
 ```
 
-### ステップ 3 — インストールの確認
+### ステップ 3 — 動作確認 & アップデート
 
 ```bash
 python main.py --version
 ```
 
+- **Windows ワンクリック更新:** **`update.bat`** をダブルクリック（または `update.bat --yes`）すると、`config.json` と `history.db` を `.update_backup\` へバックアップした上で最新リリースへ自動更新します。
+- **CLI 更新:** `python main.py update --check` / `python main.py update --yes`
+
 ---
 
 ## <img src="docs/assets/icons/play.svg" width="20" align="top"> アプリの実行
 
-### Windows
+### Web ワークステーション（推奨）
+
+- **Windows:** **`launch-web.bat`** をダブルクリック
+- **CLI (全OS共通):**
+  ```bash
+  python main.py web
+  ```
+  > Release ZIP ではなく `git clone` から実行する場合は、初回のみ `cd web && npm ci && npm run build` を実行して `web/dist/` をビルドしてください。
+
+### Windows (CLI / TUI)
 
 ```powershell
 ./asmr              # 対話型メニューを開く

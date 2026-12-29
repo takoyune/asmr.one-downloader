@@ -1,8 +1,8 @@
 <div align="center">
   <h1>🎙️ ASMR.ONE 다운로더</h1>
-  <p><strong><a href="https://asmr.one">ASMR.ONE</a>을 위한 비동기식 터미널 기반 다운로더 — 영구적, 재개 가능, 대역폭 제한 지원, 완전한 스크립트 대응.</strong></p>
+  <p><strong><a href="https://asmr.one">ASMR.ONE</a>을 위한 풀스택 Web 워크스테이션 &amp; 비동기 터미널 다운로더 — 영구적, 재개 가능, 4개 국어 UI·태그 번역, 자동 업데이트 지원.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-1.5.06082026-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.3-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-요구-사항)
@@ -21,10 +21,15 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기
 
-<!-- TODO: add a screenshot or asciinema/GIF of the interactive menu,
-     an in-progress download with the rich progress bars, and the CLI
-     media player. Suggested: docs/screenshot-menu.png,
-     docs/screenshot-download.png -->
+> **v2.0.3 — 4개 국어 UI 및 다국어 태그 번역 (`EN` / `日本語` / `简体中文` / `繁體中文`) 지원 풀스택 Web 워크스테이션!**
+
+| Discover 및 쿼리 빌더 | 다운로드 및 실시간 대기열 |
+|:---:|:---:|
+| ![ASMR.ONE Discover & Query Composer](docs/screenshots/web-discover.png) | ![ASMR.ONE Download & Queue](docs/screenshots/web-download.png) |
+
+| 도구 및 오디오 마스터링 | Translate Web Chrome 연동 및 설정 |
+|:---:|:---:|
+| ![ASMR.ONE Tools & Transcoder](docs/screenshots/web-tools.png) | ![Translate Web Extension & Settings](docs/screenshots/web-extension.png) |
 
 ---
 
@@ -34,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기](#-미리보기) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 새로운 기능](#-v1506082026의-새로운-기능-tui-및-시스템-개편) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 업데이트](#-이전-주요-업데이트) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기](#-미리보기) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트 (v2.0.3)](#-대규모-업데이트-web-워크스테이션-공개-v203) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 업데이트](#-이전-주요-업데이트) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 주요 기능](#-주요-기능) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 요구 사항](#-요구-사항) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> 설치](#-설치) |
 | [<img src="docs/assets/icons/play.svg" width="20" align="top"> 앱 실행](#-앱-실행) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> 대화형 메뉴](#-사용법--대화형-메뉴) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI 플래그](#-사용법--cli-플래그) |
 | [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 설정](#-설정) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> 데이터 및 파일](#-데이터-및-파일) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> 프로젝트 구조](#-프로젝트-구조) |
@@ -45,7 +50,34 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> v1.5.06082026의 새로운 기능 (TUI 및 시스템 개편)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트: Web 워크스테이션 공개 (`v2.0.3`)
+
+**v2.0 시리즈는 완전한 풀스택 Web 워크스테이션(`FastAPI` + `React` + `TypeScript` + `SQLite`)을 정식 탑재했습니다!** **`launch-web.bat`**(또는 `python main.py web`)으로 `http://127.0.0.1:8000` 데스크톱 Web 스튜디오를 실행하고, **`update.bat`**으로 언제든 안전하게 최신 버전으로 업데이트하세요.
+
+자세한 변경 내역과 쿼리 문법은 **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** 및 **[`CHANGELOG.md`](CHANGELOG.md)**를 참고하세요.
+
+### <img src="docs/assets/icons/monitor.svg" width="20" align="top"> 풀스택 Web 대시보드 주요 기능
+- **Discover, 라이브러리 & 인스펙터 UI** — ASMR.ONE 온라인 미러 탐색, 고해상도 커버 라이트박스 확대 보기, **청취 완료 (Heard)** 표시, 다중 폴더 선택 대기열 추가, SQLite `미청취 / 청취 중 / 청취 완료` 필터, **이어서 듣기 (Continue Listening)**, 로컬 태그/성우/서클 필터 드로어, 최상위 **`Root`** 폴더 계층, 실시간 `.lrc`/`.vtt`/`.srt` 가사 표시 및 작품별 **마지막 사용 폴더** 기억을 지원합니다.
+- **ASMR.ONE 쿼리 빌더 & 다국어 태그** — `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:` 및 제외 구문 `$-...$`를 시각적으로 조합하며, 기본 **Search Recipes**, **서클 (`$circle:`)** 목록, 110개 이상의 일·중·영 태그 매핑을 제공합니다.
+
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> 확장 연동, 4개 국어 지원 및 시스템 제어 (`v2.0.3`)
+- **4개 국어 Web UI 및 동적 태그 번역 (`EN` / `日本語` / `简体中文` / `繁體中文`)** — 사이드바(`EN | 日本語 | 简 | 繁`) 또는 **설정 -> 언어 및 포맷**에서 UI 전체와 검색·라이브러리·인스펙터의 모든 태그 표시 언어를 원클릭으로 전환할 수 있으며, 정규 `$tagw:` 검색 쿼리는 그대로 보존됩니다.
+- **Translate Web Chrome 확장 연동** — Web UI 설정에서 번역 제공자 설정, 한·중·일 텍스트만 번역 토글, 대상 언어(`en` / `ja` / `zh-CN` / `zh-TW`) 선택, `Translate-Web.zip` 직접 다운로드 및 페이지 전체/개별 작품 번역을 실행할 수 있습니다([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).
+- **앱 내 서버 제어, 업데이트 노트 & 캐시 방지** — `/system` 및 사이드바에 **서버 재시작 (Restart)** / **서버 중지 (Stop)**, 구조화된 **"What's Updated"** 릴리스 뷰어 및 원클릭 업데이터, 개인 경로가 마스킹된 버그 제보 로그 복사를 추가했으며, SPA `index.html`에 `Cache-Control: no-store` 헤더를 적용해 시작 시 항상 최신 UI가 로드되도록 개선했습니다.
+- **Windows 원클릭 자동 업데이터** — **`update.bat`**(또는 `python main.py update`)으로 `config.json` 및 `history.db`를 `.update_backup\`에 백업한 뒤 최신 릴리스로 안전하게 업데이트할 수 있습니다.
+
+---
+
+## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 주요 업데이트
+
+<details>
+<summary><strong>v1.6.x (Web 워크스테이션 UI 기반 버전)</strong></summary>
+
+FastAPI + React/Tailwind 기반 Web 워크스테이션(`python main.py web`), Discover / Library 뷰, LRC 가사 드로어 포함 웹 플레이어 및 WebSocket 실시간 대기열을 도입했습니다(`WHATS_NEW_V1.6.md`).
+</details>
+
+<details>
+<summary><strong>v1.5.06082026 (TUI 및 시스템 개편)</strong></summary>
 
 이 대규모 릴리스에서는 기존 명령줄 메뉴를 `Textual` 기반의 아름답고 반응성이 뛰어난 전체 화면 터미널 사용자 인터페이스(TUI)로 대체하고 핵심 시스템 아키텍처를 업그레이드했습니다.
 
@@ -59,10 +91,7 @@
 - **퍼지 검색 통합** — 오타에 강한 로컬 데이터베이스 쿼리를 위해 `rapidfuzz`를 추가했습니다.
 - **엔터프라이즈 로깅** — `singularity.log`에 강력한 스택 트레이스를 기록하기 위해 백그라운드 로깅을 `Loguru`로 마이그레이션했습니다.
 - **공정한 대역폭 제한** — 동시 활성 스트림이 전체 대역폭 제한을 수학적으로 균등하게 나누어 다운로드 속도의 불균형을 방지합니다.
-
----
-
-## <img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 주요 업데이트
+</details>
 
 <details>
 <summary><strong>v1.4.01082036 (미디어 생태계 및 오디오 처리 업그레이드)</strong></summary>
@@ -260,17 +289,29 @@ pip install -r requirements.txt
 pip install -r requirements-optional.txt
 ```
 
-### 3단계 — 설치 확인
+### 3단계 — 설치 확인 및 업데이트
 
 ```bash
 python main.py --version
 ```
 
+- **Windows 원클릭 업데이트:** **`update.bat`**을 더블 클릭(또는 `update.bat --yes`)하면 `config.json` 및 `history.db`를 `.update_backup\`에 백업한 후 최신 릴리스로 자동 업데이트됩니다.
+- **CLI 업데이트:** `python main.py update --check` / `python main.py update --yes`
+
 ---
 
 ## <img src="docs/assets/icons/play.svg" width="20" align="top"> 앱 실행
 
-### Windows
+### Web 워크스테이션 (권장)
+
+- **Windows:** **`launch-web.bat`** 더블 클릭
+- **CLI (모든 OS):**
+  ```bash
+  python main.py web
+  ```
+  > Release ZIP이 아닌 `git clone` 소스로 실행할 경우, 최초 1회 `cd web && npm ci && npm run build`를 실행해 `web/dist/`를 빌드하세요.
+
+### Windows (CLI / TUI)
 
 ```powershell
 ./asmr              # 대화형 메뉴 열기
