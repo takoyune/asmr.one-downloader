@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Added [`.gitattributes`](.gitattributes) with GitHub Linguist overrides (`linguist-detectable=false` on UI page/component bundles and locale dictionaries in `web/`) so **Python** remains the primary repository language on GitHub.
+
 ## [v2.0.4] - 2026-12-29
 
 ### Added

@@ -1,0 +1,5 @@
+# Keep Python as the primary repository language in GitHub Linguist statistics
+# while leaving syntax highlighting and PR diffs unaffected.
+web/src/pages/** linguist-detectable=false
+web/src/components/** linguist-detectable=false
+web/src/lib/i18n.ts linguist-detectable=false
