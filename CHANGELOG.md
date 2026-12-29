@@ -2,6 +2,12 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Upgraded Dark Slate <-> Warm Paper theme switching in [`ThemeContext.tsx`](web/src/contexts/ThemeContext.tsx), [`web/src/index.css`](web/src/index.css), and [`NavRail.tsx`](web/src/components/NavRail.tsx) using the View Transitions API radial crossfade (`theme-snap` guard + `cubic-bezier(0.22, 1, 0.36, 1)`) and a synchronized `theme-morph` CSS fallback, respecting `prefers-reduced-motion`.
+- Refreshed all four README Web Workstation preview screenshots under [`docs/screenshots/`](docs/screenshots/) (`web-discover.png`, `web-download.png`, `web-tools.png`, `web-extension.png`) to match the `v2.0.3` UI.
+
 ## [v2.0.3] - 2026-12-29
 
 ### Added
@@ -16,7 +22,7 @@ All notable changes to this project will be documented in this file.
   - Added direct **Download Translate-Web.zip** and GitHub Releases links (`takoyune/Chrome-Extensions`) inside [`SettingsPage.tsx`](web/src/pages/SettingsPage.tsx) and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md).
 
 ### Changed
-- Streamlined [`README.md`](README.md), [`web/README.md`](web/README.md), and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) to concise, up-to-date references for `v2.0.3`.
+- Updated all language READMEs ([`README.md`](README.md), [`README_ja.md`](README_ja.md), [`README_zh-CN.md`](README_zh-CN.md), [`README_zh-TW.md`](README_zh-TW.md), [`README_ko.md`](README_ko.md)), [`web/README.md`](web/README.md), and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) for `v2.0.3`.
 - Redesigned application scrollbars in [`web/src/index.css`](web/src/index.css) with theme-matched thin studio rails (`Dark Slate` & `Warm Paper`, zero OS arrow chrome, and subtle accent active feedback).
 - Added [`ScrollingText.tsx`](web/src/components/ui/ScrollingText.tsx) so long overflowing single-line titles/tags/recent queries smoothly pan horizontally without permanent clipping, and widened [`QueuePage.tsx`](web/src/pages/QueuePage.tsx)'s quick-add code input (`w-80`) so its placeholder stays unclipped.
 

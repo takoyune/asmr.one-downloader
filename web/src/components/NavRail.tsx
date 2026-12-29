@@ -277,13 +277,21 @@ export function NavRail() {
           type="button"
           onClick={toggleTheme}
           aria-label={`Switch to ${theme === "dark" ? "light" : "dark"} theme`}
-          className="w-full flex items-center justify-between px-2.5 py-1.5 rounded border border-hairline bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+          className="group w-full flex items-center justify-between px-2.5 py-1.5 rounded border border-hairline bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer"
         >
           <span className="flex items-center gap-2">
             {theme === "dark" ? (
-              <Moon size={14} className="text-[var(--accent)]" weight="fill" />
+              <Moon
+                size={14}
+                className="text-[var(--accent)] transition-transform duration-300 ease-out group-hover:-rotate-12"
+                weight="fill"
+              />
             ) : (
-              <Sun size={14} className="text-[var(--accent)]" weight="fill" />
+              <Sun
+                size={14}
+                className="text-[var(--accent)] transition-transform duration-300 ease-out group-hover:rotate-45"
+                weight="fill"
+              />
             )}
             <span>{theme === "dark" ? t("nav.themeDark") : t("nav.themeLight")}</span>
           </span>
