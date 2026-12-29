@@ -442,6 +442,8 @@ def web_cmd(
         timer.start()
 
     console.print(f"[green]Starting ASMR.ONE web server at {url}[/green]")
+    os.environ["ASMR_WEB_HOST"] = host
+    os.environ["ASMR_WEB_PORT"] = str(resolved_port)
     try:
         uvicorn.run("server.main_server:app", host=host, port=resolved_port, log_level="info")
     finally:

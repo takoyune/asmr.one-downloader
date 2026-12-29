@@ -1,4 +1,5 @@
 import type { CatalogTagItem, WorkTagItem } from "@/lib/api";
+import type { LocaleCode } from "@/lib/i18n";
 
 export type FacetKind =
   | "tag"
@@ -32,6 +33,9 @@ export interface SearchRecipe {
 export interface TagLookupEntry {
   canonicalName: string;
   en: string;
+  ja?: string;
+  zh_cn?: string;
+  zh_tw?: string;
 }
 
 export const STARTER_SEARCH_RECIPES: ReadonlyArray<SearchRecipe> = [
@@ -151,45 +155,113 @@ export function buildTagLookupIndex(
 ): Map<string, TagLookupEntry> {
   const index = new Map<string, TagLookupEntry>();
 
-  const register = (rawKey: string, canonicalName: string, en: string) => {
+  const register = (
+    rawKey: string,
+    canonicalName: string,
+    en: string,
+    extra?: { ja?: string; zh_cn?: string; zh_tw?: string },
+  ) => {
     const clean = rawKey.trim().toLowerCase();
     if (!clean) return;
     const existing = index.get(clean);
     if (!existing || (!existing.en && en)) {
-      index.set(clean, { canonicalName, en });
+      index.set(clean, {
+        canonicalName,
+        en,
+        ja: extra?.ja || existing?.ja,
+        zh_cn: extra?.zh_cn || existing?.zh_cn,
+        zh_tw: extra?.zh_tw || existing?.zh_tw,
+      });
+    } else if (extra) {
+      index.set(clean, {
+        ...existing,
+        ja: existing.ja || extra.ja,
+        zh_cn: existing.zh_cn || extra.zh_cn,
+        zh_tw: existing.zh_tw || extra.zh_tw,
+      });
     }
   };
 
   for (const tag of catalogTags) {
     const en = (tag.en || cachedTranslations[tag.name] || "").trim();
-    register(tag.name, tag.name, en);
+    const extra = {
+      ja: (tag.ja || "").trim() || undefined,
+      zh_cn: (tag.zh_cn || "").trim() || undefined,
+      zh_tw: (tag.zh_tw || "").trim() || undefined,
+    };
+    register(tag.name, tag.name, en, extra);
     if (en) {
-      register(en, tag.name, en);
+      register(en, tag.name, en, extra);
       for (const part of en.split("/")) {
         const trimmed = part.trim();
         if (trimmed.length >= 2) {
-          register(trimmed, tag.name, en);
+          register(trimmed, tag.name, en, extra);
         }
+      }
+    }
+    for (const aliasVal of [extra.ja, extra.zh_cn, extra.zh_tw]) {
+      if (aliasVal) {
+        register(aliasVal, tag.name, en, extra);
       }
     }
   }
 
-  for (const [rawKey, enVal] of Object.entries(cachedTranslations)) {
-    const trimmedEn = enVal.trim();
-    if (!trimmedEn) continue;
+  for (const [rawKey, cachedVal] of Object.entries(cachedTranslations)) {
+    const trimmed = cachedVal.trim();
+    if (!trimmed) continue;
     const existing = index.get(rawKey.trim().toLowerCase());
-    register(rawKey, existing?.canonicalName || rawKey, trimmedEn);
+    register(rawKey, existing?.canonicalName || rawKey, trimmed);
   }
 
   return index;
 }
 
+export function pickTagTextForLocale(
+  source: {
+    name?: string;
+    en?: string;
+    ja?: string;
+    zh_cn?: string;
+    zh_tw?: string;
+  } | undefined,
+  locale: LocaleCode = "en",
+): string {
+  if (!source) return "";
+  switch (locale) {
+    case "ja":
+      return (source.ja || "").trim();
+    case "zh-CN":
+      return (source.zh_cn || "").trim();
+    case "zh-TW":
+      return (source.zh_tw || source.zh_cn || "").trim();
+    case "en":
+    default:
+      return (source.en || "").trim();
+  }
+}
+
+export function resolveFacetDisplayLabel(
+  tag: CatalogTagItem,
+  locale: LocaleCode = "en",
+  cachedTranslations: Record<string, string> = {},
+): { primary: string; secondary: string | null } {
+  const cached = (cachedTranslations[tag.name] || "").trim();
+  const localeMatch = pickTagTextForLocale(tag, locale);
+  const primary = localeMatch || cached || tag.name;
+  let secondary: string | null = null;
+  if (primary.toLowerCase() !== tag.name.toLowerCase()) {
+    secondary = tag.name;
+  } else if (locale !== "en" && tag.en && tag.en.toLowerCase() !== primary.toLowerCase()) {
+    secondary = tag.en;
+  }
+  return { primary, secondary };
+}
+
 /**
  * Unified tag label & canonical query-name resolver supporting:
  * 1. Per-work extension translation override (`extTranslatedText !== rawTag`)
- * 2. Backend `tag_items.en`
- * 3. Catalog lookup index (`tagLookup`)
- * 4. Cached tag translation map (`cachedTranslations`)
+ * 2. Active UI locale (`ja`, `zh-CN`, `zh-TW`, `en`) from `tag_items` or `tagLookup`
+ * 3. Cached tag translation map (`cachedTranslations`)
  */
 export function resolveWorkTagLabel(
   rawTag: string,
@@ -197,24 +269,25 @@ export function resolveWorkTagLabel(
   extTranslatedText: string,
   cachedTranslations: Record<string, string> = {},
   tagLookup?: Map<string, TagLookupEntry>,
+  locale: LocaleCode = "en",
 ): { queryName: string; displayLabel: string } {
   const rawName = (tagItem?.name || rawTag).trim();
   const indexed = tagLookup
     ? tagLookup.get(rawName.toLowerCase()) || tagLookup.get(rawTag.trim().toLowerCase())
     : undefined;
   const queryName = indexed?.canonicalName || rawName;
-  const cachedEn = (
+  const cached = (
     cachedTranslations[queryName] ||
     cachedTranslations[rawName] ||
     cachedTranslations[rawTag] ||
     ""
   ).trim();
-  const backendEn = (tagItem?.en || "").trim();
-  const lookupEn = (indexed?.en || "").trim();
+  const backendLocale = pickTagTextForLocale(tagItem, locale);
+  const lookupLocale = pickTagTextForLocale(indexed, locale);
   const displayLabel =
     extTranslatedText !== rawTag
       ? extTranslatedText
-      : backendEn || cachedEn || lookupEn || tagItem?.label || rawTag;
+      : backendLocale || cached || lookupLocale || (locale === "en" ? tagItem?.label : "") || rawTag;
   return { queryName, displayLabel };
 }
 

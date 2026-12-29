@@ -25,6 +25,7 @@ import {
 import { WorkMetadataCard } from "@/components/download/WorkMetadataCard";
 import { Button } from "@/components/ui/button";
 import { Checkbox } from "@/components/ui/checkbox";
+import { useI18n } from "@/contexts/LocaleContext";
 import {
   api,
   type BatchParseResponse,
@@ -44,6 +45,7 @@ type DownloadMode = "selective" | "batch";
 
 export function DownloadPage() {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { t } = useI18n();
   const initialDraft = useMemo(() => loadDownloadDraft(), []);
   const [mode, setMode] = useState<DownloadMode>(() => initialDraft?.mode ?? "selective");
 
@@ -427,11 +429,11 @@ export function DownloadPage() {
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-8 py-5 border-b border-[var(--border)] bg-[var(--surface)]">
         <div>
           <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--text)]">
-            Download
+            {t("download.title")}
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
             {queueItems.length === 0
-              ? "Fetch a single work for selective files or import a batch list"
+              ? t("download.subtitle")
               : `${pendingCount} pending · ${activeQueueItem ? `Downloading ${activeQueueItem.rj_id}` : "Queue idle"}`}
           </p>
         </div>
@@ -453,7 +455,7 @@ export function DownloadPage() {
                 : "text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent"
             }`}
           >
-            Single / Selective Work
+            {t("download.modeSelective")}
           </button>
           <button
             type="button"
@@ -466,7 +468,7 @@ export function DownloadPage() {
                 : "text-[var(--text-muted)] hover:text-[var(--text)] border border-transparent"
             }`}
           >
-            Batch Import (.txt / Paste)
+            {t("download.modeBatch")}
           </button>
         </div>
       </div>
@@ -480,10 +482,10 @@ export function DownloadPage() {
               <section className="rounded-lg border border-[var(--border)] bg-[var(--surface)] p-5 space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <h2 className="text-sm font-semibold text-[var(--text)]">
-                    Fetch Work Metadata & Track Tree
+                    {t("download.fetchTitle")}
                   </h2>
                   <span className="text-[11px] font-mono text-[var(--text-muted)]">
-                    Supports RJ / VJ / asmr.one URLs
+                    {t("download.supportsHint")}
                   </span>
                 </div>
                 <RjCodeInput onFetch={handleFetchWork} isLoading={fetchingCode !== null} />
@@ -528,7 +530,7 @@ export function DownloadPage() {
                           onClick={() => updateSelectedPaths(collectLeafPaths(trackTree))}
                           className="cursor-pointer border-[var(--border)]"
                         >
-                          Select All
+                          {t("download.selectAll")}
                         </Button>
                         <Button
                           type="button"
@@ -537,7 +539,7 @@ export function DownloadPage() {
                           onClick={() => updateSelectedPaths(collectLeafPaths(trackTree, "audio"))}
                           className="cursor-pointer border-[var(--border)]"
                         >
-                          Audio Only
+                          {t("download.audioOnly")}
                         </Button>
                         <Button
                           type="button"
@@ -546,7 +548,7 @@ export function DownloadPage() {
                           onClick={() => updateSelectedPaths(new Set())}
                           className="cursor-pointer border-[var(--border)]"
                         >
-                          Clear
+                          {t("common.clear")}
                         </Button>
                       </div>
                     </div>
@@ -570,7 +572,7 @@ export function DownloadPage() {
                       <DownloadSimple size={16} className="mr-2" />
                       {isSubmittingSelective
                         ? "Queueing..."
-                        : `Queue & Start (${selectedPaths.size} files)`}
+                        : t("download.queueStart", { count: selectedPaths.size })}
                     </Button>
 
                     <Button
@@ -581,7 +583,7 @@ export function DownloadPage() {
                       className="h-10 px-4 border-[var(--border)] cursor-pointer"
                     >
                       <Plus size={15} className="mr-1.5" />
-                      Add to Queue
+                      {t("download.addToQueue")}
                     </Button>
                   </div>
                 </div>

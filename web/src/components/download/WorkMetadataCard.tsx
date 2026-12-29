@@ -10,6 +10,7 @@ import {
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import { CoverPreviewModal } from "@/components/media/CoverPreviewModal";
 import { Card, CardContent } from "@/components/ui/card";
+import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation } from "@/contexts/TranslationContext";
 import type { WorkMetadata } from "@/lib/api";
 import { resolveWorkTagLabel } from "@/lib/asmrQuery";
@@ -50,7 +51,8 @@ export function WorkMetadataCard({ metadata }: WorkMetadataCardProps) {
   const showCover = Boolean(metadata.cover_url) && !imgError;
   const visibleTags = (metadata.tags ?? []).slice(0, 6);
   const extraTagsCount = Math.max(0, (metadata.tags?.length ?? 0) - visibleTags.length);
-  const cachedTagTranslations = useMemo(() => loadCachedTagTranslations(), []);
+  const { locale } = useI18n();
+  const cachedTagTranslations = useMemo(() => loadCachedTagTranslations(locale), [locale]);
   const workCode = formatWorkCode(metadata.rj_id);
   const translatablePayload = useMemo(
     () => ({
@@ -163,6 +165,8 @@ export function WorkMetadataCard({ metadata }: WorkMetadataCardProps) {
                   metadata.tag_items?.[idx],
                   getFieldText(workCode, "tags", tag),
                   cachedTagTranslations,
+                  undefined,
+                  locale,
                 );
                 return (
                   <span

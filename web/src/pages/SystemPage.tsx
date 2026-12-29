@@ -11,6 +11,7 @@ import {
   DownloadSimple,
   HardDrive,
   Lightning,
+  Power,
   TerminalWindow,
   Trash,
   Warning,
@@ -21,6 +22,7 @@ import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/contexts/LocaleContext";
 import {
   api,
   type CacheScanResult,
@@ -29,10 +31,62 @@ import {
   type UpdateCheckResult,
 } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
+import { useServerRestarting, useServerStopped, wsClient } from "@/lib/ws";
 
 type LogLevelFilter = "ALL" | "INFO" | "WARNING" | "ERROR" | "DEBUG";
 
 const LOG_LEVELS: ReadonlyArray<LogLevelFilter> = ["ALL", "INFO", "WARNING", "ERROR", "DEBUG"];
+
+interface ReleaseNoteBlock {
+  kind: "heading" | "bullet" | "text";
+  title?: string;
+  body: string;
+}
+
+function cleanInlineMarkdown(raw: string): string {
+  return raw
+    .replace(/\[([^\]]+)\]\(([^)]+)\)/g, "$1")
+    .replace(/`([^`]+)`/g, "$1")
+    .replace(/\*\*([^*]+)\*\*/g, "$1")
+    .trim();
+}
+
+function parseReleaseNotes(markdown: string): ReleaseNoteBlock[] {
+  const blocks: ReleaseNoteBlock[] = [];
+  for (const rawLine of markdown.split(/\r?\n/)) {
+    const trimmed = rawLine.trim();
+    if (!trimmed || trimmed === "---") continue;
+    if (/^#{1,4}\s+/.test(trimmed)) {
+      const headingText = cleanInlineMarkdown(trimmed.replace(/^#{1,4}\s+/, ""));
+      if (headingText) {
+        blocks.push({ kind: "heading", body: headingText });
+      }
+      continue;
+    }
+    if (/^[-*•]\s+/.test(trimmed)) {
+      const itemRaw = trimmed.replace(/^[-*•]\s+/, "");
+      const boldSplit = itemRaw.match(/^\*\*([^*]+):\*\*\s*(.*)$/);
+      if (boldSplit) {
+        blocks.push({
+          kind: "bullet",
+          title: cleanInlineMarkdown(boldSplit[1]),
+          body: cleanInlineMarkdown(boldSplit[2]),
+        });
+      } else {
+        blocks.push({ kind: "bullet", body: cleanInlineMarkdown(itemRaw) });
+      }
+      continue;
+    }
+    if (
+      /^\*\*Full Changelog\*\*/i.test(trimmed) ||
+      /^Full Changelog:/i.test(trimmed)
+    ) {
+      continue;
+    }
+    blocks.push({ kind: "text", body: cleanInlineMarkdown(trimmed) });
+  }
+  return blocks;
+}
 
 function getLogLineClass(line: string): string {
   if (/\|\s*(ERROR|CRITICAL)\s*\|/i.test(line)) {
@@ -52,6 +106,7 @@ function getLogLineClass(line: string): string {
 
 export function SystemPage() {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { t } = useI18n();
 
   // Mirrors & Cache
   const [mirrors, setMirrors] = useState<MirrorData[]>([]);
@@ -62,10 +117,16 @@ export function SystemPage() {
   const [isRepairingDb, setIsRepairingDb] = useState(false);
 
   // Runtime Capabilities & Update Check
+  const isServerStopped = useServerStopped();
+  const isServerRestarting = useServerRestarting();
   const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
   const [isLoadingInfo, setIsLoadingInfo] = useState(true);
   const [updateResult, setUpdateResult] = useState<UpdateCheckResult | null>(null);
+  const [selectedReleaseTag, setSelectedReleaseTag] = useState<string>("");
   const [isCheckingUpdate, setIsCheckingUpdate] = useState(false);
+  const [isApplyingUpdate, setIsApplyingUpdate] = useState(false);
+  const [isStoppingServer, setIsStoppingServer] = useState(false);
+  const [isRestartingServer, setIsRestartingServer] = useState(false);
 
   // Live singularity.log Viewer
   const [logLines, setLogLines] = useState<string[]>([]);
@@ -140,11 +201,49 @@ export function SystemPage() {
     [logCount, logLevel],
   );
 
+  const handleCheckUpdates = useCallback(async (forceRefresh = true) => {
+    setIsCheckingUpdate(true);
+    try {
+      const res = await api.checkForUpdates(forceRefresh);
+      setUpdateResult(res);
+      const firstTag = res.releases?.[0]?.tag || res.latest_version || "";
+      setSelectedReleaseTag(firstTag);
+      if (forceRefresh) {
+        if (res.reachable === false) {
+          toast.error(res.error || "Could not reach GitHub Releases.");
+        } else if (res.has_update) {
+          toast.info(`New version available: ${res.latest_version ?? "new release"}`);
+        } else {
+          toast.success(`Up to date (${res.current_version}).`);
+        }
+      }
+    } catch (err) {
+      if (forceRefresh) {
+        toast.error(err instanceof Error ? err.message : "Failed to check for updates.");
+      }
+    } finally {
+      setIsCheckingUpdate(false);
+    }
+  }, []);
+
   useEffect(() => {
     void fetchMirrors();
     void fetchCache();
     void fetchSystemInfo();
-  }, [fetchMirrors, fetchCache, fetchSystemInfo]);
+    void handleCheckUpdates(false);
+  }, [fetchMirrors, fetchCache, fetchSystemInfo, handleCheckUpdates]);
+
+  useEffect(() => {
+    const onRestarted = () => {
+      setIsRestartingServer(false);
+      void fetchSystemInfo();
+      void handleCheckUpdates(false);
+      void fetchMirrors();
+      void fetchLogs(false);
+    };
+    window.addEventListener("asmr:server-restarted", onRestarted);
+    return () => window.removeEventListener("asmr:server-restarted", onRestarted);
+  }, [fetchSystemInfo, handleCheckUpdates, fetchMirrors, fetchLogs]);
 
   useEffect(() => {
     void fetchLogs(false);
@@ -182,21 +281,68 @@ export function SystemPage() {
     }
   };
 
-  const handleCheckUpdates = async () => {
-    setIsCheckingUpdate(true);
-    try {
-      const res = await api.checkForUpdates();
-      setUpdateResult(res);
-      if (res.has_update) {
-        toast.info(`Update available: ${res.latest_version ?? "new release"}`);
-      } else {
-        toast.success(`Up to date (${res.current_version}).`);
-      }
-    } catch (err) {
-      toast.error(err instanceof Error ? err.message : "Failed to check for updates.");
-    } finally {
-      setIsCheckingUpdate(false);
-    }
+  const handleRestartServer = () => {
+    setConfirmState({
+      open: true,
+      title: "Restart Local Server",
+      desc: "Restart the local ASMR.ONE Web Workstation backend? Any running downloads will pause and this page will reconnect automatically once it finishes booting.",
+      destructive: false,
+      onConfirm: async () => {
+        setIsRestartingServer(true);
+        try {
+          await api.restartServer();
+          wsClient.markRestarting();
+          toast.info("Restarting local server...");
+        } catch (err) {
+          setIsRestartingServer(false);
+          toast.error(err instanceof Error ? err.message : "Failed to restart server.");
+        }
+      },
+    });
+  };
+
+  const handleStopServer = () => {
+    setConfirmState({
+      open: true,
+      title: "Stop Local Server",
+      desc: "Shut down the local ASMR.ONE Web Workstation backend? Any running downloads will pause and this browser tab will disconnect.",
+      destructive: true,
+      onConfirm: async () => {
+        setIsStoppingServer(true);
+        try {
+          await api.shutdownServer();
+          wsClient.markShuttingDown();
+          toast.success("Server stopped cleanly. You can close this browser tab.");
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : "Failed to stop server.");
+        } finally {
+          setIsStoppingServer(false);
+        }
+      },
+    });
+  };
+
+  const handleInstallUpdate = () => {
+    const targetTag = updateResult?.latest_version || "latest release";
+    setConfirmState({
+      open: true,
+      title: `Install ${targetTag}`,
+      desc: `Download and apply ${targetTag} from GitHub? Your config.json and history.db are automatically backed up to .update_backup/ before extracting. Stop and relaunch the server after installation completes.`,
+      destructive: false,
+      onConfirm: async () => {
+        setIsApplyingUpdate(true);
+        toast.info(`Downloading ${targetTag}...`);
+        try {
+          const res = await api.applyUpdate(false);
+          toast.success(res.message);
+          void handleCheckUpdates(true);
+        } catch (err) {
+          toast.error(err instanceof Error ? err.message : "Update installation failed.");
+        } finally {
+          setIsApplyingUpdate(false);
+        }
+      },
+    });
   };
 
   const handleRepairDb = () => {
@@ -295,33 +441,306 @@ export function SystemPage() {
   };
 
   const capabilityEntries = systemInfo ? Object.entries(systemInfo.capabilities) : [];
+  const releasesList = updateResult?.releases ?? [];
+  const activeRelease =
+    releasesList.find((r) => r.tag === selectedReleaseTag) ?? releasesList[0] ?? null;
+  const activeReleaseBlocks = activeRelease
+    ? parseReleaseNotes(activeRelease.notes)
+    : updateResult?.release_notes
+      ? parseReleaseNotes(updateResult.release_notes)
+      : [];
 
   return (
     <div className="flex flex-col h-full p-6 md:p-8 overflow-y-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text)]">
-            System &amp; Diagnostics
+            {t("system.title")}
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            Runtime capabilities, release updates, API mirrors, database maintenance, and live logs.
+            {t("system.subtitle")}
           </p>
         </div>
 
-        <Button
-          type="button"
-          variant="outline"
-          onClick={handleCheckUpdates}
-          disabled={isCheckingUpdate}
-          className="cursor-pointer"
-        >
-          <CloudArrowDown size={16} />
-          {isCheckingUpdate ? "Checking GitHub..." : "Check for Updates"}
-        </Button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={() => void handleCheckUpdates(true)}
+            disabled={isCheckingUpdate || isServerStopped || isServerRestarting}
+            className="cursor-pointer"
+          >
+            <CloudArrowDown size={16} />
+            {isCheckingUpdate ? t("system.checkingUpdates") : t("system.checkUpdates")}
+          </Button>
+          <Button
+            type="button"
+            variant="outline"
+            onClick={handleRestartServer}
+            disabled={isRestartingServer || isServerRestarting || isServerStopped || isStoppingServer}
+            className="cursor-pointer"
+          >
+            <ArrowsClockwise
+              size={16}
+              className={
+                (isRestartingServer || isServerRestarting) && !shouldReduceMotion
+                  ? "animate-spin"
+                  : ""
+              }
+            />
+            {isRestartingServer || isServerRestarting
+              ? t("system.restartingServer")
+              : t("system.restartServer")}
+          </Button>
+          <Button
+            type="button"
+            variant="destructive"
+            onClick={handleStopServer}
+            disabled={isStoppingServer || isServerStopped || isRestartingServer || isServerRestarting}
+            className="cursor-pointer"
+          >
+            <Power size={16} weight="bold" />
+            {isServerStopped
+              ? t("system.serverStopped")
+              : isStoppingServer
+                ? t("system.stoppingServer")
+                : t("system.stopServer")}
+          </Button>
+        </div>
       </div>
 
       <div className="space-y-6 max-w-6xl pb-12">
-        {/* Runtime Capabilities + Update Check */}
+        {/* Updates & What's Updated */}
+        <section className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex items-center gap-2">
+              <CloudArrowDown size={18} className="text-[var(--accent)]" />
+              <h2 className="text-base font-semibold text-[var(--text)]">
+                {t("system.updatesTitle")}
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="px-2.5 py-0.5 rounded border border-hairline bg-[var(--bg)] font-mono text-xs tabular-nums text-[var(--text)]">
+                {t("system.installed")}: {updateResult?.current_version ?? systemInfo?.version ?? "--"}
+              </span>
+              {updateResult?.reachable === false ? (
+                <span className="px-2.5 py-0.5 rounded border border-[var(--error)]/40 bg-[var(--error)]/10 font-mono text-xs text-[var(--error)]">
+                  {t("system.offline")}
+                </span>
+              ) : updateResult?.has_update ? (
+                <span className="px-2.5 py-0.5 rounded border border-[var(--accent)]/60 bg-[var(--accent)]/15 font-mono text-xs text-[var(--accent)] font-medium">
+                  {t("system.updateAvailable")}: {updateResult.latest_version}
+                </span>
+              ) : updateResult ? (
+                <span className="px-2.5 py-0.5 rounded border border-[var(--success)]/50 bg-[var(--success)]/15 font-mono text-xs text-[var(--success)] font-medium">
+                  {t("system.upToDate")}
+                </span>
+              ) : null}
+            </div>
+          </div>
+
+          {!updateResult ? (
+            <div className="p-4 rounded-lg border border-hairline bg-[var(--bg)] flex flex-wrap items-center justify-between gap-3 text-xs text-[var(--text-muted)]">
+              <span>
+                {isCheckingUpdate
+                  ? "Checking GitHub for new releases and changelog notes..."
+                  : "Click Check for Updates to fetch the latest version and changelog."}
+              </span>
+            </div>
+          ) : updateResult.reachable === false ? (
+            <div className="p-4 rounded-lg border border-[var(--error)]/40 bg-[var(--error)]/10 flex flex-wrap items-center justify-between gap-3">
+              <div className="flex items-center gap-2 text-xs text-[var(--text)]">
+                <Warning size={16} className="text-[var(--error)] shrink-0" />
+                <span>
+                  {updateResult.error ||
+                    "Could not reach GitHub Releases API. Check your connection or proxy settings."}
+                </span>
+              </div>
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={() => void handleCheckUpdates(true)}
+                disabled={isCheckingUpdate}
+                className="cursor-pointer"
+              >
+                Retry
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-3">
+              <div className="p-4 rounded-lg border border-hairline bg-[var(--bg)] flex flex-wrap items-center justify-between gap-3">
+                <div className="flex items-center gap-2.5 text-sm font-medium text-[var(--text)]">
+                  {updateResult.has_update ? (
+                    <CloudArrowDown size={20} className="text-[var(--accent)] shrink-0" />
+                  ) : (
+                    <CheckCircle size={20} weight="fill" className="text-[var(--success)] shrink-0" />
+                  )}
+                  <div>
+                    <div>
+                      {updateResult.has_update
+                        ? `New version available: ${updateResult.release_name || updateResult.latest_version}`
+                        : `You are running the latest version (${updateResult.current_version})`}
+                    </div>
+                    {updateResult.has_update && (
+                      <div className="text-xs font-normal text-[var(--text-muted)] mt-0.5">
+                        Installed {updateResult.current_version} -&gt; Latest{" "}
+                        {updateResult.latest_version}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2">
+                  {updateResult.has_update && (
+                    <Button
+                      type="button"
+                      size="sm"
+                      onClick={handleInstallUpdate}
+                      disabled={isApplyingUpdate || isServerStopped}
+                      className="cursor-pointer bg-[var(--accent)] text-[var(--bg)] hover:bg-[var(--accent)]/90"
+                    >
+                      <DownloadSimple size={14} />
+                      {isApplyingUpdate ? t("system.installing") : t("system.installUpdate")}
+                    </Button>
+                  )}
+                  {updateResult.zip_url && (
+                    <a
+                      href={updateResult.zip_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-hairline bg-[var(--surface)] text-xs font-mono text-[var(--text)] hover:border-[var(--accent)] cursor-pointer"
+                    >
+                      {t("system.downloadZip")}
+                      <ArrowSquareOut size={13} />
+                    </a>
+                  )}
+                  {updateResult.release_url && (
+                    <a
+                      href={updateResult.release_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded border border-hairline bg-[var(--surface)] text-xs font-mono text-[var(--text-muted)] hover:text-[var(--text)] cursor-pointer"
+                    >
+                      {t("system.githubRelease")}
+                      <ArrowSquareOut size={13} />
+                    </a>
+                  )}
+                </div>
+              </div>
+
+              {/* Recent Releases Selector + Formatted What's Updated List */}
+              {(releasesList.length > 0 || activeReleaseBlocks.length > 0) && (
+                <div className="p-4 rounded-lg border border-hairline bg-[var(--bg)] space-y-3">
+                  {releasesList.length > 0 && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-hairline">
+                      <span className="text-xs font-medium text-[var(--text-muted)]">
+                        {t("system.whatsUpdated")}
+                      </span>
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        {releasesList.map((rel) => {
+                          const selected =
+                            (activeRelease?.tag ?? "") === rel.tag;
+                          return (
+                            <button
+                              key={rel.tag}
+                              type="button"
+                              onClick={() => setSelectedReleaseTag(rel.tag)}
+                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-mono cursor-pointer transition-colors ${
+                                selected
+                                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                                  : "border-hairline bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]"
+                              }`}
+                            >
+                              <span>{rel.tag}</span>
+                              {rel.is_newer && (
+                                <span className="px-1 rounded bg-[var(--accent)] text-[var(--bg)] text-[10px] font-sans font-semibold">
+                                  NEW
+                                </span>
+                              )}
+                              {rel.is_current && (
+                                <span className="text-[10px] text-[var(--success)]">
+                                  current
+                                </span>
+                              )}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  )}
+
+                  {activeRelease && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                      <span className="font-semibold text-[var(--text)]">
+                        {activeRelease.name}
+                      </span>
+                      {activeRelease.published_at && (
+                        <span className="font-mono text-[var(--text-muted)] tabular-nums">
+                          {activeRelease.published_at.slice(0, 10)}
+                        </span>
+                      )}
+                    </div>
+                  )}
+
+                  {activeReleaseBlocks.length > 0 ? (
+                    <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs leading-relaxed">
+                      {activeReleaseBlocks.map((block, idx) => {
+                        if (block.kind === "heading") {
+                          return (
+                            <div
+                              key={idx}
+                              className="pt-1.5 first:pt-0 text-[11px] font-mono uppercase tracking-wider text-[var(--accent)]"
+                            >
+                              {block.body}
+                            </div>
+                          );
+                        }
+                        if (block.kind === "bullet") {
+                          return (
+                            <div
+                              key={idx}
+                              className="flex items-start gap-2 text-[var(--text-muted)]"
+                            >
+                              <span
+                                aria-hidden="true"
+                                className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"
+                              />
+                              <span>
+                                {block.title ? (
+                                  <>
+                                    <strong className="text-[var(--text)] font-medium">
+                                      {block.title}:
+                                    </strong>{" "}
+                                    {block.body}
+                                  </>
+                                ) : (
+                                  block.body
+                                )}
+                              </span>
+                            </div>
+                          );
+                        }
+                        return (
+                          <p key={idx} className="text-[var(--text-muted)]">
+                            {block.body}
+                          </p>
+                        );
+                      })}
+                    </div>
+                  ) : (
+                    <p className="text-xs text-[var(--text-muted)]">
+                      No changelog bullets provided for this release.
+                    </p>
+                  )}
+                </div>
+              )}
+            </div>
+          )}
+        </section>
+
+        {/* Runtime Capabilities */}
         <section className="bg-surface border border-hairline rounded-lg p-5 space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -376,41 +795,6 @@ export function SystemPage() {
                   )}
                 </div>
               ))}
-            </div>
-          )}
-
-          {updateResult && (
-            <div className="p-4 rounded-lg border border-hairline bg-[var(--bg)] space-y-2">
-              <div className="flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2 text-sm font-medium text-[var(--text)]">
-                  {updateResult.has_update ? (
-                    <CloudArrowDown size={18} className="text-[var(--accent)]" />
-                  ) : (
-                    <CheckCircle size={18} weight="fill" className="text-[var(--success)]" />
-                  )}
-                  <span>
-                    {updateResult.has_update
-                      ? `New release available: ${updateResult.latest_version ?? "unknown"}`
-                      : `Running latest release (${updateResult.current_version})`}
-                  </span>
-                </div>
-                {updateResult.has_update && updateResult.zip_url && (
-                  <a
-                    href={updateResult.zip_url}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded border border-[var(--accent)] text-xs font-mono text-[var(--accent)] hover:bg-[var(--accent)]/10 cursor-pointer"
-                  >
-                    Download Release
-                    <ArrowSquareOut size={13} />
-                  </a>
-                )}
-              </div>
-              {updateResult.release_notes && (
-                <pre className="text-xs font-mono text-[var(--text-muted)] whitespace-pre-wrap max-h-36 overflow-y-auto border-t border-hairline pt-2">
-                  {updateResult.release_notes}
-                </pre>
-              )}
             </div>
           )}
         </section>

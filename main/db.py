@@ -412,6 +412,9 @@ class LibraryVault:
                         "id": curated["id"] if curated is not None else 0,
                         "name": canonical,
                         "en": pair.get("en") or resolve_tag_english(raw_tag),
+                        "ja": pair.get("ja") or canonical,
+                        "zh_cn": pair.get("zh_cn") or "",
+                        "zh_tw": pair.get("zh_tw") or "",
                         "category": curated["category"] if curated is not None else "local",
                         "count": 1,
                     }

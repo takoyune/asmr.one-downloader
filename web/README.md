@@ -1,32 +1,21 @@
-# React + TypeScript + Vite
+# ASMR.ONE Studio Web Frontend
 
-This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
+React + TypeScript + Vite client served statically by FastAPI (`server/main_server.py`) at `http://127.0.0.1:8000`.
 
-Currently, two official plugins are available:
+## Development
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
-
-## React Compiler
-
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
-
-## Expanding the Oxlint configuration
-
-If you are developing a production application, we recommend enabling type-aware lint rules by installing `oxlint-tsgolint` and editing `.oxlintrc.json`:
-
-```json
-{
-  "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "plugins": ["react", "typescript", "oxc"],
-  "options": {
-    "typeAware": true
-  },
-  "rules": {
-    "react/rules-of-hooks": "error",
-    "react/only-export-components": ["warn", { "allowConstantExport": true }]
-  }
-}
+```bash
+cd web
+npm ci
+npm run dev      # Vite dev server with /api and /ws proxy to 127.0.0.1:8000
 ```
 
-See the [Oxlint rules documentation](https://oxc.rs/docs/guide/usage/linter/rules) for the full list of rules and categories.
+## Checks & Production Build
+
+```bash
+npm run lint     # Oxlint across web/src
+npm test         # Vitest unit tests
+npm run build    # TypeScript (tsc -b) + Vite bundle -> web/dist/
+```
+
+Production HTML (`index.html`) is served with `Cache-Control: no-store, no-cache, must-revalidate` so new builds load on first visit without manual refreshes, while hashed bundles under `web/dist/assets/` are cached as `immutable`.

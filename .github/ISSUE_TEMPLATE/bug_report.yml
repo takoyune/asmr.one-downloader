@@ -83,7 +83,7 @@ body:
     attributes:
       label: App Version
       description: Run `python main.py --version` and paste the result.
-      placeholder: v2.0.2
+      placeholder: v2.0.3
     validations:
       required: false
 

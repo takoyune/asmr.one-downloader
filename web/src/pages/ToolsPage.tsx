@@ -28,6 +28,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useI18n } from "@/contexts/LocaleContext";
 import {
   api,
   type HealthAuditReport,
@@ -48,7 +49,7 @@ type ToolTabId =
 
 interface ToolTabDef {
   id: ToolTabId;
-  label: string;
+  labelKey: "tools.tabSync" | "tools.tabAudit" | "tools.tabLossless" | "tools.tabPlaylist" | "tools.tabImport" | "tools.tabTranscode";
   shortDesc: string;
   icon: typeof ArrowsClockwise;
 }
@@ -56,37 +57,37 @@ interface ToolTabDef {
 const TOOL_TABS: ReadonlyArray<ToolTabDef> = [
   {
     id: "sync-metadata",
-    label: "Metadata Sync",
+    labelKey: "tools.tabSync",
     shortDesc: "Refresh local metadata from ASMR.ONE",
     icon: ArrowsClockwise,
   },
   {
     id: "audit-health",
-    label: "Health Auditor",
+    labelKey: "tools.tabAudit",
     shortDesc: "Detect missing, empty, or duplicate folders",
     icon: ShieldCheck,
   },
   {
     id: "lossless-scan",
-    label: "Lossless Scanner",
+    labelKey: "tools.tabLossless",
     shortDesc: "Find FLAC/WAV upgrades for lossy works",
     icon: Waveform,
   },
   {
     id: "smart-playlist",
-    label: "Smart Playlist",
+    labelKey: "tools.tabPlaylist",
     shortDesc: "Generate filtered .m3u collections",
     icon: ListPlus,
   },
   {
     id: "auto-import",
-    label: "Auto-Import",
+    labelKey: "tools.tabImport",
     shortDesc: "Scan disk directory for existing RJ folders",
     icon: FolderPlus,
   },
   {
     id: "transcode",
-    label: "Audio Transcoder",
+    labelKey: "tools.tabTranscode",
     shortDesc: "FFmpeg conversion & EBU R128 normalization",
     icon: Sliders,
   },
@@ -177,6 +178,7 @@ function ToggleSwitch({
 
 export function ToolsPage() {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { t } = useI18n();
   const [activeTab, setActiveTab] = useState<ToolTabId>("sync-metadata");
 
   // 1. Metadata Sync state
@@ -712,10 +714,10 @@ export function ToolsPage() {
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text)]">
-            Tools &amp; Transcoder
+            {t("tools.title")}
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            Library maintenance, lossless quality upgrades, smart playlists, and FFmpeg audio mastering.
+            {t("tools.subtitle")}
           </p>
         </div>
 
@@ -759,7 +761,7 @@ export function ToolsPage() {
                   weight={isActive ? "fill" : "regular"}
                   className={isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]"}
                 />
-                <span className="text-xs font-semibold tracking-tight">{tab.label}</span>
+                <span className="text-xs font-semibold tracking-tight">{t(tab.labelKey)}</span>
               </div>
               <span className="text-[11px] leading-snug text-[var(--text-muted)] line-clamp-1">
                 {tab.shortDesc}

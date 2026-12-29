@@ -10,6 +10,7 @@ import {
   UsersThree,
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
+import { useI18n } from "@/contexts/LocaleContext";
 import { api, type StatsData } from "@/lib/api";
 import { formatBytes } from "@/lib/format";
 
@@ -35,6 +36,7 @@ function HorizontalBar({
 }
 
 export function StatsPage() {
+  const { t } = useI18n();
   const [stats, setStats] = useState<StatsData | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const reqIdRef = useRef(0);
@@ -84,15 +86,15 @@ export function StatsPage() {
     <div className="flex flex-col h-full p-6 md:p-8 overflow-y-auto">
       <div className="mb-6">
         <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text)]">
-          Library Statistics
+          {t("stats.title")}
         </h1>
         <p className="text-sm text-[var(--text-muted)] mt-1">
-          Storage footprint, favorites ratio, top circles, and tag distribution across your vault.
+          {t("stats.subtitle")}
         </p>
       </div>
 
       {isLoading ? (
-        <div className="text-sm font-mono text-[var(--text-muted)]">Loading statistics...</div>
+        <div className="text-sm font-mono text-[var(--text-muted)]">{t("stats.loading")}</div>
       ) : stats ? (
         <div className="space-y-6 max-w-6xl pb-12">
           {/* Summary Cards */}
@@ -102,7 +104,7 @@ export function StatsPage() {
                 <Books size={20} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--text-muted)]">Total Works</p>
+                <p className="text-xs text-[var(--text-muted)]">{t("stats.totalWorks")}</p>
                 <p className="text-xl font-semibold text-[var(--text)] font-mono tabular-nums mt-0.5">
                   {stats.total_works}
                 </p>
@@ -114,7 +116,7 @@ export function StatsPage() {
                 <Database size={20} />
               </div>
               <div className="min-w-0">
-                <p className="text-xs text-[var(--text-muted)]">Library Size</p>
+                <p className="text-xs text-[var(--text-muted)]">{t("stats.librarySize")}</p>
                 <p className="text-xl font-semibold text-[var(--text)] font-mono tabular-nums mt-0.5">
                   {formatBytes(stats.total_size)}
                 </p>

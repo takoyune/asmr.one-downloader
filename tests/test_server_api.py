@@ -818,6 +818,7 @@ def test_queue_pause_priority_remove_and_spa_static_serving(tmp_path, monkeypatc
     (dist_dir / "assets").mkdir(parents=True)
     (dist_dir / "index.html").write_text("<html><body>SPA_INDEX</body></html>", encoding="utf-8")
     (dist_dir / "assets" / "app.js").write_text("console.log('ok');", encoding="utf-8")
+    (dist_dir / "assets" / "index-AbCd1234.js").write_text("console.log('hashed');", encoding="utf-8")
 
     monkeypatch.setattr("server.main_server.get_spa_dist_dir", lambda: dist_dir)
     app.dependency_overrides[get_db] = lambda: vault
@@ -836,14 +837,22 @@ def test_queue_pause_priority_remove_and_spa_static_serving(tmp_path, monkeypatc
         root_resp = client.get("/")
         assert root_resp.status_code == 200
         assert "SPA_INDEX" in root_resp.text
+        assert "no-store" in root_resp.headers.get("cache-control", "")
+        assert "no-cache" in root_resp.headers.get("cache-control", "")
 
         route_resp = client.get("/discover")
         assert route_resp.status_code == 200
         assert "SPA_INDEX" in route_resp.text
+        assert "no-store" in route_resp.headers.get("cache-control", "")
 
         asset_resp = client.get("/assets/app.js")
         assert asset_resp.status_code == 200
         assert "console.log('ok');" in asset_resp.text
+        assert "no-store" in asset_resp.headers.get("cache-control", "")
+
+        hashed_asset_resp = client.get("/assets/index-AbCd1234.js")
+        assert hashed_asset_resp.status_code == 200
+        assert "immutable" in hashed_asset_resp.headers.get("cache-control", "")
 
         api_missing = client.get("/api/not-a-real-route")
         assert api_missing.status_code == 404
@@ -1378,8 +1387,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.2"
-    assert app.version == "2.0.2"
+    assert APP_VERSION == "v2.0.3"
+    assert app.version == "2.0.3"
 
     vault = _create_memory_vault()
     vault.register(
@@ -1545,6 +1554,11 @@ def test_local_library_facets_bilingual_tag_search_and_bug_report_redaction(tmp_
         assert tag_map["耳かき"]["count"] == 1
         assert tag_map["ささやき"]["count"] == 2
         assert tag_map["颓废/背德"]["en"] == "Decadent / Immoral"
+        assert tag_map["颓废/背德"]["ja"]
+        assert tag_map["颓废/背德"]["zh_cn"]
+        assert tag_map["颓废/背德"]["zh_tw"]
+        assert tag_map["ささやき"]["ja"] == "ささやき"
+        assert tag_map["ささやき"]["zh_cn"]
 
         # Free-text query matches CV + English tag aliases even when title differs
         cv_search = client.get("/api/works/local", params={"query": "Aoi"})
@@ -1578,6 +1592,104 @@ def test_local_library_facets_bilingual_tag_search_and_bug_report_redaction(tmp_
     finally:
         app.dependency_overrides.pop(get_db, None)
         vault.close()
+
+
+def test_system_update_check_releases_list_and_graceful_shutdown(monkeypatch):
+    import server.routes.system as sys_route
+    from fastapi.testclient import TestClient
+    from main import constants as constants_mod
+    from main.updater import GitHubUpdater
+    from server.main_server import app
+
+    sys_route._clear_update_cache()
+
+    fake_releases = [
+        {
+            "tag_name": "v9.9.9",
+            "name": "v9.9.9 - Next Update",
+            "published_at": "2026-12-30T00:00:00Z",
+            "html_url": "https://github.com/takoyune/asmr.one-downloader/releases/tag/v9.9.9",
+            "body": "### What's New\n- **Feature:** Release notes list",
+            "draft": False,
+            "prerelease": False,
+            "assets": [
+                {
+                    "name": "asmr-one-downloader-v9.9.9.zip",
+                    "browser_download_url": "https://example.invalid/asmr-one-downloader-v9.9.9.zip",
+                }
+            ],
+        },
+        {
+            "tag_name": constants_mod.APP_VERSION,
+            "name": f"{constants_mod.APP_VERSION} - Current",
+            "published_at": "2026-12-29T00:00:00Z",
+            "html_url": f"https://github.com/takoyune/asmr.one-downloader/releases/tag/{constants_mod.APP_VERSION}",
+            "body": "- Current baseline",
+            "draft": False,
+            "prerelease": False,
+            "assets": [],
+        },
+    ]
+
+    monkeypatch.setattr(GitHubUpdater, "fetch_recent_releases", lambda self, limit=5: fake_releases)
+    client = TestClient(app)
+
+    res = client.get("/api/system/update-check", params={"refresh": "true"})
+    assert res.status_code == 200
+    payload = res.json()
+    assert payload["reachable"] is True
+    assert payload["has_update"] is True
+    assert payload["latest_version"] == "v9.9.9"
+    assert len(payload["releases"]) == 2
+    assert payload["releases"][0]["is_newer"] is True
+    assert payload["releases"][1]["is_current"] is True
+
+    # Offline error reports reachable=False cleanly without claiming up-to-date
+    sys_route._clear_update_cache()
+    monkeypatch.setattr(GitHubUpdater, "fetch_recent_releases", lambda self, limit=5: None)
+    monkeypatch.setattr(GitHubUpdater, "fetch_latest_release", lambda self: None)
+    offline = client.get("/api/system/update-check", params={"refresh": "true"})
+    assert offline.status_code == 200
+    offline_payload = offline.json()
+    assert offline_payload["reachable"] is False
+    assert offline_payload["has_update"] is False
+    assert offline_payload["error"]
+
+    # Shutdown and Restart endpoints schedule process control & broadcast WS events
+    scheduled_delays = []
+    scheduled_restarts = []
+    broadcast_events = []
+
+    class DummyHub:
+        def broadcast_threadsafe(self, event):
+            broadcast_events.append(event)
+
+    monkeypatch.setattr(sys_route, "_schedule_process_shutdown", lambda delay=0.25: scheduled_delays.append(delay))
+    monkeypatch.setattr(
+        sys_route,
+        "_schedule_process_restart",
+        lambda host, port, delay=0.25: scheduled_restarts.append((host, port, delay)),
+    )
+    app.dependency_overrides[sys_route.get_ws_hub] = lambda: DummyHub()
+    try:
+        stop_res = client.post("/api/system/shutdown")
+        assert stop_res.status_code == 200
+        assert stop_res.json()["status"] == "stopping"
+        assert scheduled_delays == [0.25]
+
+        restart_res = client.post("/api/system/restart")
+        assert restart_res.status_code == 200
+        assert restart_res.json()["status"] == "restarting"
+        assert len(scheduled_restarts) == 1
+        assert scheduled_restarts[0][2] == 0.25
+        assert broadcast_events == [
+            {"type": "server_shutting_down"},
+            {"type": "server_restarting"},
+        ]
+    finally:
+        app.dependency_overrides.pop(sys_route.get_ws_hub, None)
+        sys_route._clear_update_cache()
+
 
 
 

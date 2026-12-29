@@ -6,7 +6,7 @@ from typing import Optional, List, Any, Dict
 from rich.console import Console
 from rich.theme import Theme
 
-APP_VERSION = "v2.0.2"
+APP_VERSION = "v2.0.3"
 GITHUB_REPO = "takoyune/asmr.one-downloader"
 
 WORK_CODE_PATTERN = re.compile(r"(?P<code>(?:(?P<prefix>RJ|VJ|BJ))?(?P<id>[\d]{6,}))", re.IGNORECASE)
@@ -45,7 +45,7 @@ CURATED_BILINGUAL_TAGS: List[Dict[str, Any]] = [
     {"id": 25, "name": "催眠音声", "en": "Hypnosis Voice", "category": "roleplay", "count": 6900, "aliases": ("催眠", "催眠音频", "催眠音頻", "暗示", "洗脑", "洗腦", "脳イキ")},
     {"id": 26, "name": "シチュエーション", "en": "Situation / Roleplay", "category": "roleplay", "count": 11500, "aliases": ("情景剧", "情景劇", "角色扮演", "情境音声", "状況ボイス")},
     {"id": 27, "name": "ダウナー", "en": "Cool / Low-Energy", "category": "roleplay", "count": 3900, "aliases": ("阴郁", "陰鬱", "低气压", "低氣壓", "慵懒", "慵懶", "クーデレ", "无口", "無口", "高冷", "高冷攻")},
-    {"id": 28, "name": "NTR", "en": "Netorare / NTR", "category": "other", "count": 4600, "aliases": ("寝取られ", "寢取", "绿帽", "綠帽", "ntr")},
+    {"id": 28, "name": "NTR", "en": "Netorare / NTR", "category": "other", "count": 4600, "aliases": ("寝取られ", "寝取", "寢取", "绿帽", "綠帽", "ntr")},
     {"id": 30, "name": "耳ふー", "en": "Ear Blowing", "category": "ear", "count": 6400, "aliases": ("吹耳", "往耳朵吹气", "對耳朵吹氣", "耳吹")},
     {"id": 31, "name": "耳責め", "en": "Ear Teasing / Stimulation", "category": "ear", "count": 8200, "aliases": ("玩弄耳朵", "耳责", "耳責", "耳廓挑逗", "耳朵爱抚")},
     {"id": 32, "name": "水音/リップ音", "en": "Water / Lip Sounds", "category": "ear", "count": 5100, "aliases": ("リップ音", "水音", "吻音", "水声", "水聲", "亲吻音", "咀嚼音", "口腔音")},
@@ -128,7 +128,7 @@ CURATED_BILINGUAL_TAGS: List[Dict[str, Any]] = [
     {"id": 109, "name": "悪魔/サキュバス", "en": "Demon / Succubus", "category": "roleplay", "count": 4400, "aliases": ("悪魔", "サキュバス", "恶魔", "惡魔", "魔鬼")},
     {"id": 110, "name": "吸血鬼", "en": "Vampire", "category": "roleplay", "count": 2100, "aliases": ("吸血鬼",)},
     {"id": 111, "name": "職場/OL", "en": "Office / OL", "category": "roleplay", "count": 3400, "aliases": ("职场", "職場", "办公室", "辦公室", "ol")},
-    {"id": 112, "name": "颓废/背德", "en": "Decadent / Immoral", "category": "other", "count": 2859, "aliases": ("退廃/背徳/インモラル", "退廃", "背徳", "インモラル", "颓废", "背德")},
+    {"id": 112, "name": "颓废/背德", "ja": "退廃/背徳", "zh_cn": "颓废/背德", "zh_tw": "頹廢/背德", "en": "Decadent / Immoral", "category": "other", "count": 2859, "aliases": ("退廃/背徳/インモラル", "退廃", "背徳", "インモラル", "颓废", "背德")},
 ]
 
 
@@ -189,16 +189,57 @@ def find_canonical_tag_entry(text: str) -> Optional[Dict[str, Any]]:
     return None
 
 
-def resolve_tag_english(raw_name: str, i18n: Optional[Dict[str, Any]] = None) -> str:
-    """Resolve an English display label from i18n metadata or JA/ZH/EN curated aliases."""
-    if isinstance(i18n, dict):
-        for lang_key in ("en-us", "en", "en-gb"):
-            entry = i18n.get(lang_key)
-            if isinstance(entry, dict) and entry.get("name"):
-                return str(entry["name"]).strip()
-        for key, val in i18n.items():
-            if str(key).lower().startswith("en") and isinstance(val, dict) and val.get("name"):
-                return str(val["name"]).strip()
+_KANA_RE = re.compile(r"[\u3040-\u30FF]")
+_NON_ASCII_RE = re.compile(r"[^\x00-\x7F]")
+
+
+def _pick_i18n_name(i18n: Optional[Dict[str, Any]], prefixes: Tuple[str, ...]) -> str:
+    if not isinstance(i18n, dict):
+        return ""
+    for prefix in prefixes:
+        exact = i18n.get(prefix)
+        if isinstance(exact, dict) and exact.get("name"):
+            return str(exact["name"]).strip()
+    for key, val in i18n.items():
+        low = str(key).lower()
+        if any(low == p or low.startswith(p) for p in prefixes) and isinstance(val, dict) and val.get("name"):
+            return str(val["name"]).strip()
+    return ""
+
+
+def _extract_curated_locale_labels(matched: Dict[str, Any]) -> Dict[str, str]:
+    en_val = str(matched.get("en") or "").strip()
+    ja_val = str(matched.get("ja") or matched.get("name") or "").strip()
+    zh_cn_val = str(matched.get("zh_cn") or "").strip()
+    zh_tw_val = str(matched.get("zh_tw") or "").strip()
+
+    if not zh_cn_val or not zh_tw_val:
+        hanzi_aliases = [
+            str(alias).strip()
+            for alias in matched.get("aliases", ())
+            if str(alias).strip()
+            and _NON_ASCII_RE.search(str(alias))
+            and not _KANA_RE.search(str(alias))
+        ]
+        if not zh_cn_val:
+            zh_cn_val = hanzi_aliases[0] if hanzi_aliases else ja_val
+        if not zh_tw_val:
+            zh_tw_val = hanzi_aliases[1] if len(hanzi_aliases) > 1 else zh_cn_val
+
+    return {
+        "en": en_val,
+        "ja": ja_val,
+        "zh_cn": zh_cn_val,
+        "zh_tw": zh_tw_val,
+    }
+
+
+def resolve_tag_translations(raw_name: str, i18n: Optional[Dict[str, Any]] = None) -> Dict[str, str]:
+    """Resolve EN, JA, zh-CN, and zh-TW display labels from i18n metadata and curated aliases."""
+    en_val = _pick_i18n_name(i18n, ("en-us", "en-gb", "en"))
+    ja_val = _pick_i18n_name(i18n, ("ja-jp", "ja"))
+    zh_cn_val = _pick_i18n_name(i18n, ("zh-cn", "zh-hans", "zh-sg"))
+    zh_tw_val = _pick_i18n_name(i18n, ("zh-tw", "zh-hant", "zh-hk"))
 
     candidates: List[str] = [raw_name]
     if isinstance(i18n, dict):
@@ -209,8 +250,24 @@ def resolve_tag_english(raw_name: str, i18n: Optional[Dict[str, Any]] = None) ->
     for candidate in candidates:
         matched = find_canonical_tag_entry(candidate)
         if matched is not None:
-            return str(matched["en"])
-    return ""
+            curated = _extract_curated_locale_labels(matched)
+            en_val = en_val or curated["en"]
+            ja_val = ja_val or curated["ja"]
+            zh_cn_val = zh_cn_val or curated["zh_cn"]
+            zh_tw_val = zh_tw_val or curated["zh_tw"]
+            break
+
+    return {
+        "en": en_val,
+        "ja": ja_val,
+        "zh_cn": zh_cn_val,
+        "zh_tw": zh_tw_val,
+    }
+
+
+def resolve_tag_english(raw_name: str, i18n: Optional[Dict[str, Any]] = None) -> str:
+    """Resolve an English display label from i18n metadata or JA/ZH/EN curated aliases."""
+    return resolve_tag_translations(raw_name, i18n)["en"]
 
 
 def get_localized_tag_name(tag: Any, priority_list: Optional[List[str]] = None) -> str:
@@ -249,24 +306,30 @@ def get_localized_tag_name(tag: Any, priority_list: Optional[List[str]] = None) 
 
 
 def format_localized_tag_pair(tag: Any, priority_list: Optional[List[str]] = None) -> Dict[str, str]:
-    """Return canonical query name alongside resolved English and configured display labels."""
+    """Return canonical query name alongside resolved multi-locale display labels."""
     if isinstance(tag, dict):
         raw_name = str(tag.get("name") or "").strip()
         i18n = tag.get("i18n") if isinstance(tag.get("i18n"), dict) else None
-        en_name = resolve_tag_english(raw_name, i18n)
+        resolved = resolve_tag_translations(raw_name, i18n)
         label = get_localized_tag_name(tag, priority_list)
         canonical_name = raw_name or label
         return {
             "name": canonical_name,
-            "en": en_name,
-            "label": en_name or label or canonical_name,
+            "en": resolved["en"],
+            "ja": resolved["ja"],
+            "zh_cn": resolved["zh_cn"],
+            "zh_tw": resolved["zh_tw"],
+            "label": resolved["en"] or label or canonical_name,
         }
     text = str(tag or "").strip()
-    en_name = resolve_tag_english(text)
+    resolved = resolve_tag_translations(text)
     return {
         "name": text,
-        "en": en_name,
-        "label": en_name or text,
+        "en": resolved["en"],
+        "ja": resolved["ja"],
+        "zh_cn": resolved["zh_cn"],
+        "zh_tw": resolved["zh_tw"],
+        "label": resolved["en"] or text,
     }
 
 def get_circle_name(meta_raw: dict) -> str:

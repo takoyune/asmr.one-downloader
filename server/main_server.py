@@ -24,6 +24,27 @@ logger = logging.getLogger(__name__)
 _LOOPBACK_ORIGIN_RE = re.compile(r"^https?://(127\.0\.0\.1|localhost|\[::1\])(:\d+)?$", re.IGNORECASE)
 _LOOPBACK_HOST_RE = re.compile(r"^(\[::1\]|::1|127\.0\.0\.1|localhost|testserver)(:\d+)?$", re.IGNORECASE)
 _BENIGN_DISCONNECT_WINERRORS = frozenset({995, 10053, 10054})
+_HASHED_ASSET_RE = re.compile(r"-[A-Za-z0-9_-]{6,}\.[A-Za-z0-9]+$")
+_SPA_NO_STORE_HEADERS = {
+    "Cache-Control": "no-store, no-cache, must-revalidate",
+    "Pragma": "no-cache",
+    "Expires": "0",
+}
+_IMMUTABLE_ASSET_HEADERS = {
+    "Cache-Control": "public, max-age=31536000, immutable",
+}
+
+
+def _spa_file_response(file_path: Path, *, dist_root: Path, is_html_fallback: bool = False) -> FileResponse:
+    """Serve SPA assets with immutable caching for hashed bundles and no-store for HTML shells."""
+    if not is_html_fallback and file_path.suffix.lower() != ".html":
+        try:
+            rel_parts = file_path.relative_to(dist_root).parts
+        except ValueError:
+            rel_parts = ()
+        if rel_parts and rel_parts[0] == "assets" and _HASHED_ASSET_RE.search(file_path.name):
+            return FileResponse(file_path, headers=_IMMUTABLE_ASSET_HEADERS)
+    return FileResponse(file_path, headers=_SPA_NO_STORE_HEADERS)
 
 
 def _is_benign_proactor_disconnect(context: dict) -> bool:
@@ -97,7 +118,7 @@ async def lifespan(_app: FastAPI):
                 deps._db = None
 
 
-app = FastAPI(title="ASMR.ONE Downloader API", version="2.0.2", lifespan=lifespan)
+app = FastAPI(title="ASMR.ONE Downloader API", version="2.0.3", lifespan=lifespan)
 register_exception_handlers(app)
 
 
@@ -183,10 +204,10 @@ async def serve_spa(request: Request, full_path: str):
                 (candidate == dist_root or dist_root in candidate.parents)
                 and candidate.is_file()
             ):
-                return FileResponse(candidate)
+                return _spa_file_response(candidate, dist_root=dist_root)
 
         index_file = dist_root / "index.html"
         if index_file.is_file():
-            return FileResponse(index_file)
+            return _spa_file_response(index_file, dist_root=dist_root, is_html_fallback=True)
 
     raise NotFoundError(f"Route '/{full_path}' not found.")

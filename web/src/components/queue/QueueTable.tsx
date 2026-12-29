@@ -9,6 +9,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { useI18n } from "@/contexts/LocaleContext";
 import type { QueueItem } from "@/lib/api";
 import { formatWorkCode } from "@/lib/format";
 
@@ -35,11 +36,12 @@ function formatAddedTime(iso: string): string {
 
 export function QueueTable({ items, onUpdatePriority, onRetry, onRemove }: QueueTableProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { t } = useI18n();
 
   if (items.length === 0) {
     return (
       <div className="text-center p-10 text-sm text-[var(--text-muted)] border border-dashed border-hairline rounded-lg bg-surface">
-        Queue is empty.
+        {t("queue.empty")}
       </div>
     );
   }
@@ -49,11 +51,11 @@ export function QueueTable({ items, onUpdatePriority, onRetry, onRemove }: Queue
       <Table>
         <TableHeader className="bg-[var(--bg)]">
           <TableRow className="border-b border-hairline">
-            <TableHead className="text-[var(--text)] font-medium w-[130px]">Work Code</TableHead>
-            <TableHead className="text-[var(--text)] font-medium w-[150px]">Status</TableHead>
-            <TableHead className="text-[var(--text)] font-medium w-[170px]">Added</TableHead>
-            <TableHead className="text-[var(--text)] font-medium w-[140px]">Priority</TableHead>
-            <TableHead className="text-[var(--text)] font-medium text-right">Actions</TableHead>
+            <TableHead className="text-[var(--text)] font-medium w-[130px]">{t("queue.colWorkCode")}</TableHead>
+            <TableHead className="text-[var(--text)] font-medium w-[150px]">{t("queue.colStatus")}</TableHead>
+            <TableHead className="text-[var(--text)] font-medium w-[170px]">{t("queue.colAdded")}</TableHead>
+            <TableHead className="text-[var(--text)] font-medium w-[140px]">{t("queue.colPriority")}</TableHead>
+            <TableHead className="text-[var(--text)] font-medium text-right">{t("queue.colActions")}</TableHead>
           </TableRow>
         </TableHeader>
         <TableBody>

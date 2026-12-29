@@ -19,6 +19,8 @@ import {
 } from "@phosphor-icons/react";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { ScrollingText } from "@/components/ui/ScrollingText";
+import { useI18n } from "@/contexts/LocaleContext";
 import { usePlayer, type SleepTimerOption } from "@/contexts/PlayerContext";
 import { PLAYBACK_RATES, formatPlayerTime, type PlaybackRate } from "@/lib/format";
 
@@ -146,6 +148,7 @@ const SLEEP_OPTIONS: { label: string; value: SleepTimerOption }[] = [
 ];
 
 export function PlayerBar() {
+  const { t } = useI18n();
   const {
     playlist,
     currentIndex,
@@ -159,8 +162,6 @@ export function PlayerBar() {
     playbackRate,
     loopMode,
     streamQuality,
-    abLoopA,
-    abLoopB,
     sleepRemainingSec,
     sleepAtTrackEnd,
     lyrics,
@@ -176,9 +177,6 @@ export function PlayerBar() {
     setPlaybackRate,
     cycleLoop,
     setStreamQuality,
-    setAbLoopPointA,
-    setAbLoopPointB,
-    clearAbLoop,
     setSleepTimer,
   } = usePlayer();
 
@@ -229,10 +227,10 @@ export function PlayerBar() {
 
   const loopLabel =
     loopMode === "one"
-      ? "Loop single track"
+      ? t("player.loopOne")
       : loopMode === "all"
-        ? "Loop entire queue"
-        : "Loop off";
+        ? t("player.loopAll")
+        : t("player.loopOff");
 
   return (
     <footer
@@ -256,9 +254,13 @@ export function PlayerBar() {
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2 min-w-0">
               <WaveformBars isPlaying={isPlaying} />
-              <span className="text-xs sm:text-sm font-medium text-[var(--text)] truncate group-hover:text-[var(--accent)] transition-colors">
-                {currentTrack.title}
-              </span>
+              <div className="min-w-0 flex-1">
+                <ScrollingText
+                  text={currentTrack.title}
+                  trigger="always"
+                  className="text-xs sm:text-sm font-medium text-[var(--text)] group-hover:text-[var(--accent)] transition-colors"
+                />
+              </div>
             </div>
             <div className="flex items-center gap-1.5 mt-1 min-w-0">
               {currentTrack.workCode ? (
@@ -271,9 +273,13 @@ export function PlayerBar() {
                   STREAM
                 </span>
               ) : null}
-              <span className="text-xs text-[var(--text-muted)] truncate hidden sm:inline">
-                {currentTrack.folderPath || currentTrack.workTitle || "Audio Stream"}
-              </span>
+              <div className="min-w-0 flex-1 hidden sm:block">
+                <ScrollingText
+                  text={currentTrack.folderPath || currentTrack.workTitle || "Audio Stream"}
+                  trigger="always"
+                  className="text-xs text-[var(--text-muted)]"
+                />
+              </div>
             </div>
           </div>
         </button>
@@ -286,8 +292,8 @@ export function PlayerBar() {
             type="button"
             onClick={prev}
             disabled={!canPrev}
-            aria-label="Previous track"
-            title="Previous track"
+            aria-label={t("player.prev")}
+            title={t("player.prev")}
             className="w-8 h-8 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <SkipBack size={16} weight="fill" />
@@ -296,8 +302,8 @@ export function PlayerBar() {
           <button
             type="button"
             onClick={() => skip(-10)}
-            aria-label="Rewind 10 seconds"
-            title="Rewind 10s (Left Arrow)"
+            aria-label={t("player.rewind10")}
+            title={`${t("player.rewind10")} (Left)`}
             className="h-8 px-1.5 sm:px-2 rounded flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <ArrowCounterClockwise size={14} />
@@ -307,8 +313,8 @@ export function PlayerBar() {
           <button
             type="button"
             onClick={togglePlay}
-            aria-label={isPlaying ? "Pause" : "Play"}
-            title={isPlaying ? "Pause (Space)" : "Play (Space)"}
+            aria-label={isPlaying ? t("player.pause") : t("player.play")}
+            title={isPlaying ? `${t("player.pause")} (Space)` : `${t("player.play")} (Space)`}
             className="w-9 h-9 rounded-md border border-[var(--accent)] bg-[var(--accent)] text-[var(--bg)] flex items-center justify-center cursor-pointer hover:brightness-110 active:scale-[0.98] motion-reduce:active:scale-100 transition-[transform,filter] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             {isPlaying ? <Pause size={17} weight="fill" /> : <Play size={17} weight="fill" className="translate-x-0.5" />}
@@ -317,8 +323,8 @@ export function PlayerBar() {
           <button
             type="button"
             onClick={() => skip(10)}
-            aria-label="Forward 10 seconds"
-            title="Forward 10s (Right Arrow)"
+            aria-label={t("player.forward10")}
+            title={`${t("player.forward10")} (Right)`}
             className="h-8 px-1.5 sm:px-2 rounded flex items-center gap-1 text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg)] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <span className="font-mono text-[10px] tabular-nums">10</span>
@@ -329,39 +335,12 @@ export function PlayerBar() {
             type="button"
             onClick={next}
             disabled={!canNext}
-            aria-label="Next track"
-            title="Next track"
+            aria-label={t("player.next")}
+            title={t("player.next")}
             className="w-8 h-8 rounded flex items-center justify-center text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg)] disabled:opacity-35 disabled:cursor-not-allowed cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
           >
             <SkipForward size={16} weight="fill" />
           </button>
-
-          {/* A-B Segment Loop Controls */}
-          <div className="hidden lg:flex items-center gap-1 ml-2 pl-2 border-l border-hairline">
-            <button
-              type="button"
-              onClick={abLoopA === null ? setAbLoopPointA : abLoopB === null ? setAbLoopPointB : clearAbLoop}
-              title={
-                abLoopA === null
-                  ? "Set A-B loop start point (A)"
-                  : abLoopB === null
-                    ? `Set A-B loop end point (B) [A=${formatPlayerTime(abLoopA)}]`
-                    : `Clear A-B loop (${formatPlayerTime(abLoopA)} - ${formatPlayerTime(abLoopB)})`
-              }
-              aria-label="A-B Segment Loop"
-              className={`h-7 px-2 rounded border font-mono text-[10px] tabular-nums cursor-pointer transition-colors ${
-                abLoopA !== null
-                  ? "border-[var(--accent-cool)]/60 bg-[var(--accent-cool)]/10 text-[var(--accent-cool)]"
-                  : "border-hairline bg-[var(--bg)] text-[var(--text-muted)] hover:text-[var(--text)]"
-              }`}
-            >
-              {abLoopA === null
-                ? "A-B"
-                : abLoopB === null
-                  ? `A:${formatPlayerTime(abLoopA)}`
-                  : `${formatPlayerTime(abLoopA)}-${formatPlayerTime(abLoopB)}`}
-            </button>
-          </div>
         </div>
 
         <div className="w-full flex items-center gap-2">

@@ -169,6 +169,9 @@ export interface ToolStatusEntry {
 export interface WorkTagItem {
   name: string;
   en: string;
+  ja?: string;
+  zh_cn?: string;
+  zh_tw?: string;
   label: string;
 }
 
@@ -201,6 +204,9 @@ export interface CatalogTagItem {
   id: number | string;
   name: string;
   en?: string;
+  ja?: string;
+  zh_cn?: string;
+  zh_tw?: string;
   category?: string;
   count: number;
 }
@@ -378,12 +384,30 @@ export interface CacheScanResult {
   total_size: number;
 }
 
+export interface UpdateReleaseItem {
+  tag: string;
+  name: string;
+  published_at: string;
+  url: string;
+  notes: string;
+  zip_url: string;
+  prerelease?: boolean;
+  is_current?: boolean;
+  is_newer?: boolean;
+}
+
 export interface UpdateCheckResult {
   current_version: string;
   has_update: boolean;
   latest_version: string | null;
+  release_name?: string | null;
+  published_at?: string | null;
+  release_url?: string | null;
   release_notes: string | null;
   zip_url: string | null;
+  reachable?: boolean;
+  error?: string | null;
+  releases?: UpdateReleaseItem[];
 }
 
 function formatErrorDetail(detail: unknown): string {
@@ -671,5 +695,18 @@ export const api = {
     ),
   getBugReportBundle: (lines = 250) =>
     fetchApi<BugReportBundle>(`/api/system/logs/report?lines=${lines}`),
-  checkForUpdates: () => fetchApi<UpdateCheckResult>(`/api/system/update-check`),
+  checkForUpdates: (refresh = false) =>
+    fetchApi<UpdateCheckResult>(`/api/system/update-check${refresh ? "?refresh=true" : ""}`),
+  applyUpdate: (force = false) =>
+    fetchApi<{ status: string; installed_version: string; message: string }>(
+      `/api/system/update/apply${force ? "?force=true" : ""}`,
+      { method: "POST" },
+    ),
+  shutdownServer: () =>
+    fetchApi<{ status: string; message: string }>(`/api/system/shutdown`, { method: "POST" }),
+  restartServer: () =>
+    fetchApi<{ status: string; host: string; port: number; message: string }>(
+      `/api/system/restart`,
+      { method: "POST" },
+    ),
 };

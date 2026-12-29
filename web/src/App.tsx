@@ -1,14 +1,16 @@
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect } from "react";
 import { Route, Switch } from "wouter";
-import { Toaster } from "sonner";
+import { Toaster, toast } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NavRail } from "@/components/NavRail";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import { LyricsDrawer } from "@/components/player/LyricsDrawer";
 import { PlayerBar } from "@/components/player/PlayerBar";
+import { LocaleProvider, useI18n } from "@/contexts/LocaleContext";
 import { PlayerProvider, useCurrentTrack } from "@/contexts/PlayerContext";
 import { ThemeProvider, useTheme } from "@/contexts/ThemeContext";
 import { TranslationProvider } from "@/contexts/TranslationContext";
+import { useServerRestarting, useServerStopped, wsClient } from "@/lib/ws";
 
 const DiscoverPage = lazy(() =>
   import("@/pages/DiscoverPage").then((m) => ({ default: m.DiscoverPage })),
@@ -56,22 +58,60 @@ function RoutePlaceholder({
 }
 
 function PageFallback() {
+  const { t } = useI18n();
   return (
     <div className="flex h-full items-center justify-center text-sm text-[var(--text-muted)]">
-      Loading workspace...
+      {t("shell.loadingWorkspace")}
     </div>
   );
 }
 
 function AppShell() {
+  const { t } = useI18n();
   const { theme } = useTheme();
   const currentTrack = useCurrentTrack();
+  const isServerStopped = useServerStopped();
+  const isServerRestarting = useServerRestarting();
+
+  useEffect(() => {
+    const onRestarted = () => {
+      toast.success(t("shell.restartedToast"));
+    };
+    window.addEventListener("asmr:server-restarted", onRestarted);
+    return () => window.removeEventListener("asmr:server-restarted", onRestarted);
+  }, [t]);
 
   return (
     <div className="flex h-screen w-full bg-bg text-text overflow-hidden">
       <NavRail />
 
       <main className={`flex-1 h-full overflow-y-auto relative pt-11 md:pt-0 ${currentTrack ? "pb-24" : ""}`}>
+        {isServerRestarting && (
+          <div
+            role="status"
+            className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[var(--accent)]/40 bg-[var(--accent)]/15 text-xs text-[var(--text)] backdrop-blur"
+          >
+            <span>{t("shell.restartingBanner")}</span>
+          </div>
+        )}
+        {isServerStopped && (
+          <div
+            role="status"
+            className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[var(--error)]/40 bg-[var(--error)]/15 text-xs text-[var(--text)] backdrop-blur"
+          >
+            <span>
+              {t("shell.stoppedBannerPrefix")}{" "}
+              <code className="font-mono px-1 py-0.5 rounded bg-[var(--bg)]/60">launch-web.bat</code>.
+            </span>
+            <button
+              type="button"
+              onClick={() => wsClient.reconnectNow()}
+              className="px-2.5 py-1 rounded border border-hairline bg-[var(--surface)] text-xs font-medium hover:border-[var(--accent)] cursor-pointer"
+            >
+              {t("shell.reconnect")}
+            </button>
+          </div>
+        )}
         <ErrorBoundary>
           <Suspense fallback={<PageFallback />}>
             <Switch>
@@ -124,13 +164,15 @@ function AppShell() {
 
 function App() {
   return (
-    <ThemeProvider>
-      <PlayerProvider>
-        <TranslationProvider>
-          <AppShell />
-        </TranslationProvider>
-      </PlayerProvider>
-    </ThemeProvider>
+    <LocaleProvider>
+      <ThemeProvider>
+        <PlayerProvider>
+          <TranslationProvider>
+            <AppShell />
+          </TranslationProvider>
+        </PlayerProvider>
+      </ThemeProvider>
+    </LocaleProvider>
   );
 }
 

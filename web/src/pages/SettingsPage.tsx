@@ -5,6 +5,7 @@ import {
   ArrowSquareOut,
   CheckCircle,
   CircleNotch,
+  DownloadSimple,
   Eye,
   EyeSlash,
   FloppyDisk,
@@ -22,9 +23,16 @@ import {
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation, type TranslationField } from "@/contexts/TranslationContext";
 import { api, ApiError, type SettingsData } from "@/lib/api";
+import { SUPPORTED_LOCALES, type I18nKey } from "@/lib/i18n";
 import type { TranslateProvider } from "@/lib/translateBridge";
+
+const TRANSLATE_WEB_RELEASES_URL =
+  "https://github.com/takoyune/Chrome-Extensions/releases";
+const TRANSLATE_WEB_ZIP_URL =
+  "https://github.com/takoyune/Chrome-Extensions/releases/latest/download/Translate-Web.zip";
 
 type SettingsTabId =
   | "storage"
@@ -78,15 +86,15 @@ function parseCommittedNumber(raw: string, isInt: boolean, allowTrailingDot = fa
 
 const SETTINGS_TABS: ReadonlyArray<{
   id: SettingsTabId;
-  label: string;
+  labelKey: I18nKey;
   icon: typeof Folder;
 }> = [
-  { id: "storage", label: "Storage & Files", icon: Folder },
-  { id: "download", label: "Download & Aria2", icon: HardDrive },
-  { id: "network", label: "Network & Throttling", icon: Globe },
-  { id: "languages", label: "Languages & Formats", icon: Translate },
-  { id: "transcoder", label: "Transcoder Defaults", icon: Sliders },
-  { id: "translation", label: "Translation & Extension", icon: PuzzlePiece },
+  { id: "storage", labelKey: "settings.tabStorage", icon: Folder },
+  { id: "download", labelKey: "settings.tabDownload", icon: HardDrive },
+  { id: "network", labelKey: "settings.tabNetwork", icon: Globe },
+  { id: "languages", labelKey: "settings.tabLanguages", icon: Translate },
+  { id: "transcoder", labelKey: "settings.tabTranscoder", icon: Sliders },
+  { id: "translation", labelKey: "settings.tabTranslation", icon: PuzzlePiece },
 ];
 
 const TRANSLATE_PROVIDER_OPTIONS: ReadonlyArray<{ value: TranslateProvider; label: string }> = [
@@ -99,6 +107,9 @@ const TRANSLATE_PROVIDER_OPTIONS: ReadonlyArray<{ value: TranslateProvider; labe
 const TARGET_LANG_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
   { value: "en", label: "English (en)" },
   { value: "en-US", label: "English US (en-US)" },
+  { value: "ja", label: "Japanese / 日本語 (ja)" },
+  { value: "zh-CN", label: "Chinese Simplified / 简体中文 (zh-CN)" },
+  { value: "zh-TW", label: "Chinese Traditional / 繁體中文 (zh-TW)" },
   { value: "id", label: "Indonesian (id)" },
   { value: "ko", label: "Korean (ko)" },
   { value: "es", label: "Spanish (es)" },
@@ -197,6 +208,7 @@ function renderTemplatePreview(outputDir: string, template: string): string {
 }
 
 export function SettingsPage() {
+  const { locale, setLocale, t } = useI18n();
   const searchString = useSearch();
   const {
     extensionStatus,
@@ -481,10 +493,10 @@ export function SettingsPage() {
       <div className="flex flex-wrap justify-between items-end gap-4 mb-6">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text)]">
-            Preferences
+            {t("settings.title")}
           </h1>
           <p className="text-sm text-[var(--text-muted)] mt-1">
-            Full configuration for storage, Aria2 acceleration, network throttling, languages, and transcoder defaults.
+            {t("settings.subtitle")}
           </p>
         </div>
 
@@ -497,7 +509,7 @@ export function SettingsPage() {
             className="cursor-pointer"
           >
             <ArrowsClockwise size={15} />
-            Reload
+            {t("settings.reload")}
           </Button>
           <Button
             type="button"
@@ -506,7 +518,7 @@ export function SettingsPage() {
             className="cursor-pointer"
           >
             <FloppyDisk size={16} />
-            {isSaving ? "Saving..." : "Save Settings"}
+            {isSaving ? t("settings.saving") : t("settings.save")}
           </Button>
         </div>
       </div>
@@ -538,7 +550,7 @@ export function SettingsPage() {
                 weight={isActive ? "fill" : "regular"}
                 className={isActive ? "text-[var(--accent)]" : "text-[var(--text-muted)]"}
               />
-              {tab.label}
+              {t(tab.labelKey)}
             </button>
           );
         })}
@@ -908,8 +920,42 @@ export function SettingsPage() {
         {/* 4. Languages & Formats */}
         {activeTab === "languages" && (
           <section className="bg-surface border border-hairline rounded-lg p-6 space-y-5">
+            <div className="p-4 rounded-lg border border-hairline bg-[var(--bg)] space-y-3">
+              <div>
+                <h2 className="text-base font-semibold text-[var(--text)]">
+                  {t("settings.uiLanguageTitle")}
+                </h2>
+                <p className="text-xs text-[var(--text-muted)] mt-1">
+                  {t("settings.uiLanguageDesc")}
+                </p>
+              </div>
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                {SUPPORTED_LOCALES.map((loc) => {
+                  const active = locale === loc.code;
+                  return (
+                    <button
+                      key={loc.code}
+                      type="button"
+                      aria-pressed={active}
+                      onClick={() => setLocale(loc.code)}
+                      className={`flex flex-col items-start px-3 py-2 rounded-md border text-left cursor-pointer transition-colors ${
+                        active
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
+                          : "border-hairline bg-surface text-[var(--text)] hover:border-[var(--accent)]/60"
+                      }`}
+                    >
+                      <span className="text-xs font-semibold">{loc.nativeLabel}</span>
+                      <span className="text-[11px] font-mono text-[var(--text-muted)]">
+                        {loc.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
             <h2 className="text-base font-semibold text-[var(--text)]">
-              Language &amp; Format Priority
+              {t("settings.langPriorityTitle")}
             </h2>
 
             <div className="space-y-4">
@@ -1076,10 +1122,10 @@ export function SettingsPage() {
               <div className="flex flex-wrap items-start justify-between gap-4">
                 <div>
                   <h2 className="text-base font-semibold text-[var(--text)]">
-                    Translate Web Chrome Extension
+                    {t("settings.extTitle")}
                   </h2>
                   <p className="text-xs text-[var(--text-muted)] mt-1">
-                    Translation runs locally through the Chrome extension bridge; provider credentials stay in Chrome sync storage.
+                    {t("settings.extDesc")}
                   </p>
                 </div>
 
@@ -1150,6 +1196,29 @@ export function SettingsPage() {
                   Re-check Extension
                 </Button>
 
+                {!extensionStatus.installed && (
+                  <>
+                    <a
+                      href={TRANSLATE_WEB_ZIP_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md bg-[var(--accent)] text-[var(--bg)] text-xs font-medium hover:bg-[var(--accent)]/90 transition-colors cursor-pointer"
+                    >
+                      <DownloadSimple size={15} weight="bold" />
+                      {t("settings.downloadZip")}
+                    </a>
+                    <a
+                      href={TRANSLATE_WEB_RELEASES_URL}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1.5 h-9 px-3 rounded-md border border-hairline bg-[var(--surface)] text-xs font-medium text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer"
+                    >
+                      {t("settings.githubReleases")}
+                      <ArrowSquareOut size={14} />
+                    </a>
+                  </>
+                )}
+
                 {extensionStatus.installed && (
                   <>
                     <Button
@@ -1183,15 +1252,35 @@ export function SettingsPage() {
                   </div>
                   <ol className="list-decimal list-inside space-y-1.5 text-xs text-[var(--text-muted)]">
                     <li>
-                      Open <code className="text-[var(--text)]">chrome://extensions</code> in Chrome.
+                      Download and extract{" "}
+                      <a
+                        href={TRANSLATE_WEB_ZIP_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[var(--accent)] underline hover:opacity-80"
+                      >
+                        Translate-Web.zip
+                      </a>{" "}
+                      from{" "}
+                      <a
+                        href={TRANSLATE_WEB_RELEASES_URL}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[var(--text)] underline hover:text-[var(--accent)]"
+                      >
+                        takoyune/Chrome-Extensions
+                      </a>{" "}
+                      (or skip if you already have the folder).
                     </li>
                     <li>
-                      Enable <strong className="text-[var(--text)]">Developer mode</strong> in the top-right corner.
+                      Open <code className="text-[var(--text)]">chrome://extensions</code> in Chrome
+                      and enable <strong className="text-[var(--text)]">Developer mode</strong> in
+                      the top-right corner.
                     </li>
                     <li>
                       Click <strong className="text-[var(--text)]">Load unpacked</strong>:{" "}
                       <span className="text-[var(--text)]">
-                        Select your local Translate Web Chrome extension folder (the folder containing manifest.json)
+                        Select your extracted Translate Web extension folder (the folder containing manifest.json)
                       </span>
                       <span className="block mt-1 text-[11px] text-[var(--text-muted)]">
                         Note: <code className="text-[var(--text)]">localhost</code> and{" "}
@@ -1375,7 +1464,7 @@ export function SettingsPage() {
             <section className="bg-surface border border-hairline rounded-lg p-6 space-y-5">
               <div>
                 <h2 className="text-base font-semibold text-[var(--text)]">
-                  Web App Translation Rules
+                  {t("settings.translationRulesTitle")}
                 </h2>
                 <p className="text-xs text-[var(--text-muted)] mt-1">
                   Stored with your ASMR Downloader preferences via the Save Settings button above.
@@ -1387,7 +1476,7 @@ export function SettingsPage() {
                   htmlFor="settings-translate-target-lang"
                   className="block text-xs font-medium text-[var(--text)] mb-1.5"
                 >
-                  Target Language
+                  {t("settings.targetLangLabel")}
                 </label>
                 <select
                   id="settings-translate-target-lang"

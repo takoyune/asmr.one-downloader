@@ -14,7 +14,9 @@ export type ProgressEventType =
   | "transcode_progress"
   | "transcode_completed"
   | "queue_updated"
-  | "settings_updated";
+  | "settings_updated"
+  | "server_shutting_down"
+  | "server_restarting";
 
 export interface ProgressEvent {
   type: ProgressEventType;
@@ -46,8 +48,12 @@ class WebSocketClient {
   private reconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private listeners: ((event: ProgressEvent) => void)[] = [];
   private connectionListeners: ((isConnected: boolean) => void)[] = [];
+  private shutdownListeners: ((isStopped: boolean) => void)[] = [];
+  private restartListeners: ((isRestarting: boolean) => void)[] = [];
   private transferListeners: ((transfers: ProgressEvent[]) => void)[] = [];
   private transferMap = new Map<string, ProgressEvent>();
+  private intentionallyStopped = false;
+  private restarting = false;
   private reconnectDelay = 1000;
   private maxReconnectDelay = 30000;
 
@@ -69,12 +75,29 @@ class WebSocketClient {
 
     this.ws.onopen = () => {
       this.reconnectDelay = 1000;
+      const wasRestarting = this.restarting;
+      if (this.intentionallyStopped) {
+        this.intentionallyStopped = false;
+        this.notifyShutdownState(false);
+      }
+      if (this.restarting) {
+        this.restarting = false;
+        this.notifyRestartState(false);
+      }
       this.notifyConnectionState(true);
+      if (wasRestarting && typeof window !== "undefined") {
+        window.dispatchEvent(new CustomEvent("asmr:server-restarted"));
+      }
     };
 
     this.ws.onmessage = (event) => {
       try {
         const data = JSON.parse(event.data) as ProgressEvent;
+        if (data.type === "server_shutting_down") {
+          this.markShuttingDown();
+        } else if (data.type === "server_restarting") {
+          this.markRestarting();
+        }
         this.notifyListeners(data);
       } catch {
         // Ignore malformed WebSocket payloads
@@ -84,7 +107,9 @@ class WebSocketClient {
     this.ws.onclose = () => {
       this.notifyConnectionState(false);
       this.ws = null;
-      this.scheduleReconnect();
+      if (!this.intentionallyStopped) {
+        this.scheduleReconnect();
+      }
     };
 
     this.ws.onerror = () => {
@@ -94,11 +119,14 @@ class WebSocketClient {
 
   private scheduleReconnect() {
     if (this.reconnectTimer) return;
+    const waitMs = this.restarting ? Math.min(this.reconnectDelay, 900) : this.reconnectDelay;
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = null;
-      this.reconnectDelay = Math.min(this.reconnectDelay * 1.5, this.maxReconnectDelay);
+      this.reconnectDelay = this.restarting
+        ? 800
+        : Math.min(this.reconnectDelay * 1.5, this.maxReconnectDelay);
       this.connect();
-    }, this.reconnectDelay);
+    }, waitMs);
   }
 
   public subscribe(callback: (event: ProgressEvent) => void) {
@@ -108,11 +136,60 @@ class WebSocketClient {
     };
   }
 
+  public markShuttingDown() {
+    this.intentionallyStopped = true;
+    this.restarting = false;
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    this.notifyRestartState(false);
+    this.notifyShutdownState(true);
+  }
+
+  public markRestarting() {
+    this.restarting = true;
+    this.intentionallyStopped = false;
+    this.reconnectDelay = 700;
+    this.notifyShutdownState(false);
+    this.notifyRestartState(true);
+    if (this.reconnectTimer) {
+      clearTimeout(this.reconnectTimer);
+      this.reconnectTimer = null;
+    }
+    this.scheduleReconnect();
+  }
+
+  public reconnectNow() {
+    this.intentionallyStopped = false;
+    this.restarting = false;
+    this.reconnectDelay = 1000;
+    this.notifyRestartState(false);
+    this.notifyShutdownState(false);
+    this.connect();
+  }
+
   public subscribeConnection(callback: (isConnected: boolean) => void) {
     this.connectionListeners.push(callback);
     callback(this.ws?.readyState === WebSocket.OPEN);
     return () => {
       this.connectionListeners = this.connectionListeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  public subscribeShutdown(callback: (isStopped: boolean) => void) {
+    this.shutdownListeners.push(callback);
+    callback(this.intentionallyStopped);
+    return () => {
+      this.shutdownListeners = this.shutdownListeners.filter((cb) => cb !== callback);
+    };
+  }
+
+  public subscribeRestart(callback: (isRestarting: boolean) => void) {
+    this.restartListeners.push(callback);
+    callback(this.restarting);
+    return () => {
+      this.restartListeners = this.restartListeners.filter((cb) => cb !== callback);
     };
   }
 
@@ -166,6 +243,14 @@ class WebSocketClient {
 
   private notifyConnectionState(isConnected: boolean) {
     this.connectionListeners.forEach((cb) => cb(isConnected));
+  }
+
+  private notifyShutdownState(isStopped: boolean) {
+    this.shutdownListeners.forEach((cb) => cb(isStopped));
+  }
+
+  private notifyRestartState(isRestarting: boolean) {
+    this.restartListeners.forEach((cb) => cb(isRestarting));
   }
 }
 
@@ -221,4 +306,24 @@ export function useWsConnection() {
   }, []);
 
   return isConnected;
+}
+
+export function useServerStopped() {
+  const [isStopped, setIsStopped] = useState(false);
+
+  useEffect(() => {
+    return wsClient.subscribeShutdown(setIsStopped);
+  }, []);
+
+  return isStopped;
+}
+
+export function useServerRestarting() {
+  const [isRestarting, setIsRestarting] = useState(false);
+
+  useEffect(() => {
+    return wsClient.subscribeRestart(setIsRestarting);
+  }, []);
+
+  return isRestarting;
 }

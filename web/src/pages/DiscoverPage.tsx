@@ -40,6 +40,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { usePlayer } from "@/contexts/PlayerContext";
+import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation, type TranslatableWorkInput } from "@/contexts/TranslationContext";
 import {
   api,
@@ -59,6 +60,7 @@ import {
   formatModifierLabel,
   makeFacetKey,
   parseAsmrTokens,
+  pickTagTextForLocale,
   resolveWorkTagLabel,
   type ActiveFacetChip,
   type FacetKind,
@@ -104,6 +106,7 @@ function restoreSavedChips(facets: DiscoverSavedFacet[]): ActiveFacetChip[] {
 
 export function DiscoverPage() {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { locale, t } = useI18n();
   const { playQueue } = usePlayer();
   const {
     extensionStatus,
@@ -133,8 +136,13 @@ export function DiscoverPage() {
   const [catalogCircles, setCatalogCircles] = useState<CatalogCircleItem[]>([]);
   const [isLoadingCatalogFacets, setIsLoadingCatalogFacets] = useState(false);
   const [cachedTagTranslations, setCachedTagTranslations] = useState<Record<string, string>>(() =>
-    loadCachedTagTranslations(),
+    loadCachedTagTranslations(locale),
   );
+
+  useEffect(() => {
+    setCachedTagTranslations(loadCachedTagTranslations(locale));
+    attemptedAutoCatalogTagsRef.current.clear();
+  }, [locale]);
   const [isTranslatingCatalogTags, setIsTranslatingCatalogTags] = useState(false);
   const [savedRecipes, setSavedRecipes] = useState<SavedSearchRecipe[]>(() =>
     loadSavedSearchRecipes(),
@@ -516,9 +524,11 @@ export function DiscoverPage() {
     () =>
       catalogTags.filter(
         (tag) =>
-          !tag.en && !cachedTagTranslations[tag.name] && hasJapaneseOrChinese(tag.name),
+          !pickTagTextForLocale(tag, locale) &&
+          !cachedTagTranslations[tag.name] &&
+          (locale !== "en" || hasJapaneseOrChinese(tag.name)),
       ),
-    [catalogTags, cachedTagTranslations],
+    [catalogTags, cachedTagTranslations, locale],
   );
 
   const handleTranslateCatalogTags = useCallback(
@@ -538,11 +548,13 @@ export function DiscoverPage() {
         for (const name of targetNames) {
           attemptedAutoCatalogTagsRef.current.add(name);
         }
-        const res = await translateTextsViaExtension(
-          targetNames,
-          prefs.targetLang || "en",
-          "auto",
-        );
+        const targetLocale =
+          locale === "en"
+            ? prefs.targetLang && prefs.targetLang !== "extension"
+              ? prefs.targetLang
+              : "en"
+            : locale;
+        const res = await translateTextsViaExtension(targetNames, targetLocale, "auto");
         setCachedTagTranslations((prev) => {
           const merged = { ...prev };
           let updated = 0;
@@ -553,7 +565,7 @@ export function DiscoverPage() {
               updated += 1;
             }
           }
-          saveCachedTagTranslations(merged);
+          saveCachedTagTranslations(merged, locale);
           if (!quiet || updated > 0) {
             toast.success(`Translated ${updated} CJK tag${updated === 1 ? "" : "s"}.`);
           }
@@ -880,6 +892,7 @@ export function DiscoverPage() {
             t,
             cachedTagTranslations,
             tagLookup,
+            locale,
           ).queryName,
         )
         .join(", "),
@@ -947,14 +960,14 @@ export function DiscoverPage() {
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-8 py-4 md:py-5 border-b border-[var(--border)] bg-[var(--surface)]">
         <div>
           <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--text)]">
-            Discover
+            {t("discover.title")}
           </h1>
           <p className="text-xs text-[var(--text-muted)] mt-0.5 font-mono tabular-nums">
             {isLoading
-              ? "Querying ASMR.ONE catalog..."
+              ? t("discover.subtitleQuerying")
               : hasSearched
                 ? `${totalCount.toLocaleString()} catalog result${totalCount === 1 ? "" : "s"} · Page ${page} / ${totalPages}`
-                : "Search online catalog"}
+                : t("discover.subtitleIdle")}
           </p>
         </div>
 
@@ -967,8 +980,8 @@ export function DiscoverPage() {
             onClick={() => setIsFilterBarVisible((prev) => !prev)}
             title={
               isFilterBarVisible
-                ? "Hide search and filter bar"
-                : "Show search and filter bar"
+                ? t("discover.hideFilters")
+                : t("discover.showFilters")
             }
             className={`cursor-pointer ${
               isFilterBarVisible
@@ -983,8 +996,8 @@ export function DiscoverPage() {
             />
             <span>
               {isFilterBarVisible
-                ? "Hide Filters"
-                : `Show Filters${hiddenFilterCount > 0 ? ` (${hiddenFilterCount})` : ""}`}
+                ? t("discover.hideFilters")
+                : `${t("discover.showFilters")}${hiddenFilterCount > 0 ? ` (${hiddenFilterCount})` : ""}`}
             </span>
             {isFilterBarVisible ? (
               <CaretUp size={12} className="ml-1.5" />
@@ -1004,7 +1017,7 @@ export function DiscoverPage() {
               size={14}
               className={`${isLoading && !shouldReduceMotion ? "animate-spin " : ""}mr-1.5`}
             />
-            Refresh
+            {t("common.refresh")}
           </Button>
         </div>
       </div>
@@ -1189,12 +1202,12 @@ export function DiscoverPage() {
         <button
           type="button"
           onClick={handleScrollToTop}
-          aria-label="Back to top"
-          title="Back to top of filters & results"
+          aria-label={t("common.backToTop")}
+          title={t("common.backToTop")}
           className="fixed bottom-20 right-6 md:absolute md:bottom-16 md:right-6 z-20 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border border-[var(--accent)]/60 bg-[var(--surface)]/95 backdrop-blur text-xs font-medium text-[var(--accent)] shadow-lg hover:bg-[var(--accent)] hover:text-[var(--bg)] transition-colors cursor-pointer"
         >
           <ArrowUp size={13} weight="bold" />
-          <span>Back to top</span>
+          <span>{t("common.backToTop")}</span>
         </button>
       )}
 
@@ -1209,7 +1222,7 @@ export function DiscoverPage() {
           className="cursor-pointer border-[var(--border)]"
         >
           <CaretLeft size={14} className="mr-1" />
-          Prev
+          {t("common.prev")}
         </Button>
 
         <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
@@ -1225,7 +1238,7 @@ export function DiscoverPage() {
           onClick={() => void executeSearch(page + 1)}
           className="cursor-pointer border-[var(--border)]"
         >
-          Next
+          {t("common.next")}
           <CaretRight size={14} className="ml-1" />
         </Button>
       </div>

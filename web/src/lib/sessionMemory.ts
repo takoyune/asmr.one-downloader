@@ -749,9 +749,15 @@ export function saveSearchRecipes(recipes: SavedSearchRecipe[]): void {
   writeJsonStorage(SEARCH_RECIPES_STORAGE_KEY, clean);
 }
 
-export function loadCachedTagTranslations(): Record<string, string> {
+function getTagTranslationCacheKey(locale = "en"): string {
+  return locale === "en" || !locale
+    ? TAG_TRANSLATION_CACHE_STORAGE_KEY
+    : `${TAG_TRANSLATION_CACHE_STORAGE_KEY}::${locale}`;
+}
+
+export function loadCachedTagTranslations(locale = "en"): Record<string, string> {
   const entries = normalizeLruEntries(
-    readJsonStorage(TAG_TRANSLATION_CACHE_STORAGE_KEY),
+    readJsonStorage(getTagTranslationCacheKey(locale)),
     MAX_CACHED_TAG_TRANSLATIONS,
     isNonEmptyString,
     (rawKey) => rawKey.trim(),
@@ -759,10 +765,10 @@ export function loadCachedTagTranslations(): Record<string, string> {
   return Object.fromEntries(entries);
 }
 
-export function saveCachedTagTranslations(map: Record<string, string>): void {
+export function saveCachedTagTranslations(map: Record<string, string>, locale = "en"): void {
   const entries = Object.entries(map)
     .map(([k, v]) => [k.trim(), typeof v === "string" ? v.trim() : v] as const)
     .filter(([k, v]) => isNonEmptyString(k) && isNonEmptyString(v))
     .slice(-MAX_CACHED_TAG_TRANSLATIONS);
-  writeJsonStorage(TAG_TRANSLATION_CACHE_STORAGE_KEY, entries);
+  writeJsonStorage(getTagTranslationCacheKey(locale), entries);
 }

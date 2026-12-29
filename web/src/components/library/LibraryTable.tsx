@@ -18,6 +18,7 @@ import {
   Star,
   Translate,
 } from "@phosphor-icons/react";
+import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation } from "@/contexts/TranslationContext";
 import type { LibraryItem, PlayHistoryItem } from "@/lib/api";
 import { resolveWorkTagLabel } from "@/lib/asmrQuery";
@@ -52,7 +53,8 @@ export function LibraryTable({
   emptyMessage = "Library is empty.",
 }: LibraryTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
-  const cachedTagTranslations = useMemo(() => loadCachedTagTranslations(), []);
+  const { locale } = useI18n();
+  const cachedTagTranslations = useMemo(() => loadCachedTagTranslations(locale), [locale]);
   const { isWorkTranslated, isWorkTranslating, toggleWorkTranslation, getFieldText } =
     useTranslation();
 
@@ -328,6 +330,8 @@ export function LibraryTable({
                                     item.tag_items?.[idx],
                                     getFieldText(workCode, "tags", tag),
                                     cachedTagTranslations,
+                                    undefined,
+                                    locale,
                                   );
                                   if (onTagClick) {
                                     return (

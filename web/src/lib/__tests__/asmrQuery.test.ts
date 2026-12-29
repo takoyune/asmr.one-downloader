@@ -4,6 +4,7 @@ import {
   buildTagLookupIndex,
   formatModifierLabel,
   parseAsmrTokens,
+  resolveFacetDisplayLabel,
   resolveWorkTagLabel,
   serializeFacetChips,
   type ActiveFacetChip,
@@ -54,5 +55,35 @@ describe("asmrQuery parser and serializer", () => {
 
     expect(formatModifierLabel("price", "0")).toBe("Free (¥0)");
     expect(formatModifierLabel("age", "general")).toBe("All Ages");
+  });
+
+  it("switches tag display labels dynamically for en, ja, zh-CN, and zh-TW locales", () => {
+    const sampleTag = {
+      id: 1,
+      name: "耳かき",
+      en: "Ear Cleaning",
+      ja: "耳かき",
+      zh_cn: "掏耳",
+      zh_tw: "掏耳",
+      label: "Ear Cleaning (耳かき)",
+      count: 18000,
+    };
+    const lookup = buildTagLookupIndex([sampleTag]);
+
+    expect(resolveFacetDisplayLabel(sampleTag, "en")).toEqual({
+      primary: "Ear Cleaning",
+      secondary: "耳かき",
+    });
+    expect(resolveFacetDisplayLabel(sampleTag, "ja").primary).toBe("耳かき");
+    expect(resolveFacetDisplayLabel(sampleTag, "zh-CN").primary).toBe("掏耳");
+    expect(resolveFacetDisplayLabel(sampleTag, "zh-TW").primary).toBe("掏耳");
+
+    const zhResolved = resolveWorkTagLabel("耳かき", sampleTag, "耳かき", {}, lookup, "zh-CN");
+    expect(zhResolved.queryName).toBe("耳かき");
+    expect(zhResolved.displayLabel).toBe("掏耳");
+
+    const jaResolved = resolveWorkTagLabel("耳かき", sampleTag, "耳かき", {}, lookup, "ja");
+    expect(jaResolved.queryName).toBe("耳かき");
+    expect(jaResolved.displayLabel).toBe("耳かき");
   });
 });

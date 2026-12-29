@@ -4,13 +4,17 @@ import os
 import platform
 import re
 import shutil
+import signal
+import subprocess
 import sys
+import threading
+import time
 from collections import Counter, deque
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import Dict, List
+from typing import Any, Dict, List, Optional, Tuple
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from fastapi.exceptions import RequestValidationError
 from pydantic import ValidationError
 
@@ -28,6 +32,11 @@ from server.ws_hub import WebSocketHub
 router = APIRouter(tags=["system"])
 
 _LOG_HEADER_RE = re.compile(r"^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}|^\d{2}:\d{2}:\d{2}\s+\|")
+_UPDATE_CACHE_TTL_SECONDS = 300.0
+_update_cache_lock = threading.Lock()
+_update_cache_entry: Optional[Tuple[float, str, Dict[str, Any]]] = None
+_shutdown_lock = threading.Lock()
+_shutdown_scheduled = False
 
 
 def get_cache_dir() -> Path:
@@ -342,15 +351,210 @@ def export_bug_report_logs(
     }
 
 
-@router.get("/api/system/update-check")
-async def check_for_updates():
-    has_update, latest_tag, release_notes, zip_url = await asyncio.to_thread(
-        GitHubUpdater().check_for_updates
+def _clear_update_cache() -> None:
+    global _update_cache_entry
+    with _update_cache_lock:
+        _update_cache_entry = None
+
+
+def _schedule_process_shutdown(delay_seconds: float = 0.25) -> None:
+    """Ask the running Uvicorn process to exit cleanly after flushing the HTTP response."""
+    global _shutdown_scheduled
+    with _shutdown_lock:
+        if _shutdown_scheduled:
+            return
+        _shutdown_scheduled = True
+
+    def _force_exit_fallback() -> None:
+        os._exit(0)
+
+    def _graceful_sigint() -> None:
+        try:
+            signal.raise_signal(signal.SIGINT)
+        except Exception:
+            os._exit(0)
+        fallback = threading.Timer(3.0, _force_exit_fallback)
+        fallback.daemon = True
+        fallback.start()
+
+    timer = threading.Timer(delay_seconds, _graceful_sigint)
+    timer.daemon = True
+    timer.start()
+
+
+_RELAUNCH_HELPER_SCRIPT = """
+import os, socket, subprocess, sys, time
+old_pid = int(sys.argv[1])
+host = sys.argv[2]
+port = int(sys.argv[3])
+python_exe = sys.argv[4]
+main_py = sys.argv[5]
+project_dir = sys.argv[6]
+
+if os.name == "nt":
+    try:
+        import ctypes
+        k32 = ctypes.windll.kernel32
+        handle = k32.OpenProcess(0x00100000, False, old_pid)
+        if handle:
+            k32.WaitForSingleObject(handle, 8000)
+            k32.CloseHandle(handle)
+    except Exception:
+        time.sleep(1.5)
+else:
+    deadline = time.monotonic() + 8.0
+    while time.monotonic() < deadline:
+        try:
+            os.kill(old_pid, 0)
+            time.sleep(0.15)
+        except OSError:
+            break
+
+probe_host = "127.0.0.1" if host in ("0.0.0.0", "::", "") else host
+port_deadline = time.monotonic() + 4.0
+while time.monotonic() < port_deadline:
+    with socket.socket(socket.AF_INET, socket.SOCK_STREAM) as sock:
+        sock.settimeout(0.2)
+        if sock.connect_ex((probe_host, port)) != 0:
+            break
+    time.sleep(0.15)
+
+kwargs = {
+    "cwd": project_dir,
+    "stdin": subprocess.DEVNULL,
+    "stdout": subprocess.DEVNULL,
+    "stderr": subprocess.DEVNULL,
+    "close_fds": True,
+}
+if os.name == "nt":
+    kwargs["creationflags"] = (
+        getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+        | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
     )
+else:
+    kwargs["start_new_session"] = True
+
+subprocess.Popen([python_exe, main_py, "web", "--host", host, "--port", str(port), "--no-open"], **kwargs)
+""".strip()
+
+
+def _schedule_process_restart(host: str, port: int, delay_seconds: float = 0.25) -> None:
+    """Spawn a detached helper waiting for this PID & port to clear, then relaunch web server."""
+    main_py = Path(__file__).resolve().parent.parent.parent / "main.py"
+    project_dir = main_py.parent
+    popen_kwargs: Dict[str, Any] = {
+        "cwd": str(project_dir),
+        "stdin": subprocess.DEVNULL,
+        "stdout": subprocess.DEVNULL,
+        "stderr": subprocess.DEVNULL,
+        "close_fds": True,
+    }
+    if os.name == "nt":
+        popen_kwargs["creationflags"] = (
+            getattr(subprocess, "DETACHED_PROCESS", 0x00000008)
+            | getattr(subprocess, "CREATE_NEW_PROCESS_GROUP", 0x00000200)
+        )
+    else:
+        popen_kwargs["start_new_session"] = True
+
+    subprocess.Popen(
+        [
+            sys.executable,
+            "-c",
+            _RELAUNCH_HELPER_SCRIPT,
+            str(os.getpid()),
+            host,
+            str(port),
+            sys.executable,
+            str(main_py),
+            str(project_dir),
+        ],
+        **popen_kwargs,
+    )
+    _schedule_process_shutdown(delay_seconds)
+
+
+@router.get("/api/system/update-check")
+async def check_for_updates(refresh: bool = Query(default=False)):
+    global _update_cache_entry
+    now = time.monotonic()
+    current_ver = constants_mod.APP_VERSION
+    if not refresh:
+        with _update_cache_lock:
+            if _update_cache_entry is not None:
+                cached_ts, cached_ver, cached_payload = _update_cache_entry
+                if cached_ver == current_ver and (now - cached_ts) < _UPDATE_CACHE_TTL_SECONDS:
+                    return cached_payload
+
+    updater = GitHubUpdater()
+    payload = await asyncio.to_thread(updater.check_for_updates_detailed, current_ver, 5)
+    if payload.get("reachable"):
+        with _update_cache_lock:
+            _update_cache_entry = (time.monotonic(), current_ver, payload)
+    return payload
+
+
+@router.post("/api/system/update/apply")
+async def apply_update(force: bool = Query(default=False)):
+    updater = GitHubUpdater()
+    details = await asyncio.to_thread(
+        updater.check_for_updates_detailed,
+        constants_mod.APP_VERSION,
+        1,
+    )
+    if not details.get("reachable"):
+        raise AppAPIError(502, "github_unreachable", details.get("error") or "Unable to reach GitHub Releases.")
+    if not details.get("has_update") and not force:
+        return {
+            "status": "up_to_date",
+            "installed_version": details.get("current_version"),
+            "message": f"Already on latest version ({details.get('current_version')}).",
+        }
+    zip_url = str(details.get("zip_url") or "").strip()
+    if not zip_url:
+        raise AppAPIError(502, "missing_release_asset", "No downloadable release archive found.")
+
+    ok = await asyncio.to_thread(updater.perform_self_update, zip_url, Path.cwd())
+    if not ok:
+        raise AppAPIError(500, "update_failed", "Failed to download or extract the release package.")
+
+    _clear_update_cache()
+    latest_ver = str(details.get("latest_version") or constants_mod.APP_VERSION)
     return {
-        "current_version": constants_mod.APP_VERSION,
-        "has_update": has_update,
-        "latest_version": latest_tag,
-        "release_notes": release_notes,
-        "zip_url": zip_url,
+        "status": "ok",
+        "installed_version": latest_ver,
+        "message": f"Installed {latest_ver}. Stop and relaunch the server to run the updated version.",
+    }
+
+
+@router.post("/api/system/shutdown")
+async def shutdown_server(hub: WebSocketHub = Depends(get_ws_hub)):
+    """Trigger graceful server shutdown from the Web UI."""
+    hub.broadcast_threadsafe({"type": "server_shutting_down"})
+    _schedule_process_shutdown(0.25)
+    return {
+        "status": "stopping",
+        "message": "Server is shutting down cleanly.",
+    }
+
+
+@router.post("/api/system/restart")
+async def restart_server(request: Request, hub: WebSocketHub = Depends(get_ws_hub)):
+    """Restart the local web server cleanly without opening a duplicate browser tab."""
+    host = (os.environ.get("ASMR_WEB_HOST") or "127.0.0.1").strip() or "127.0.0.1"
+    raw_port = os.environ.get("ASMR_WEB_PORT")
+    try:
+        port = int(raw_port) if raw_port else (request.url.port or 8000)
+    except ValueError:
+        port = request.url.port or 8000
+    if not (1 <= port <= 65535):
+        port = 8000
+
+    hub.broadcast_threadsafe({"type": "server_restarting"})
+    _schedule_process_restart(host, port, 0.25)
+    return {
+        "status": "restarting",
+        "host": host,
+        "port": port,
+        "message": "Server is restarting cleanly...",
     }

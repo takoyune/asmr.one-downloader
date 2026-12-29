@@ -7,11 +7,13 @@ import { ConfirmDialog } from "@/components/feedback/ConfirmDialog";
 import { QueueTable } from "@/components/queue/QueueTable";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useI18n } from "@/contexts/LocaleContext";
 import { api, type QueueItem } from "@/lib/api";
 import { formatWorkCode } from "@/lib/format";
 import { wsClient } from "@/lib/ws";
 
 export function QueuePage() {
+  const { t } = useI18n();
   const [items, setItems] = useState<QueueItem[]>([]);
   const [newRjCode, setNewRjCode] = useState("");
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
@@ -162,31 +164,31 @@ export function QueuePage() {
       <div className="flex flex-wrap justify-between items-end gap-4 mb-6">
         <div>
           <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--text)]">
-            Download Queue
+            {t("queue.title")}
           </h1>
           <div className="flex flex-wrap items-center gap-3 mt-2 text-xs font-mono tabular-nums text-[var(--text-muted)]">
-            <span>TOTAL: {counts.total}</span>
-            <span>PENDING: {counts.pending}</span>
+            <span>{t("queue.total")}: {counts.total}</span>
+            <span>{t("queue.pending")}: {counts.pending}</span>
             <span className={counts.active > 0 ? "text-[var(--accent)]" : ""}>
-              ACTIVE: {counts.active}
+              {t("queue.active")}: {counts.active}
             </span>
             <span className={counts.completed > 0 ? "text-[var(--success)]" : ""}>
-              COMPLETED: {counts.completed}
+              {t("queue.completed")}: {counts.completed}
             </span>
             {counts.failed > 0 && (
-              <span className="text-[var(--error)]">FAILED: {counts.failed}</span>
+              <span className="text-[var(--error)]">{t("queue.failed")}: {counts.failed}</span>
             )}
           </div>
         </div>
 
         <div className="flex flex-wrap items-center gap-2.5">
-          <form onSubmit={handleAdd} className="flex gap-2">
+          <form onSubmit={handleAdd} className="flex gap-2 w-full sm:w-auto">
             <Input
-              aria-label="Add work codes or URLs to queue"
+              aria-label={t("queue.inputPlaceholder")}
               value={newRjCode}
               onChange={(e) => setNewRjCode(e.target.value)}
-              placeholder="Add RJ/VJ/BJ codes or URL..."
-              className="w-[210px] bg-surface border-hairline text-[var(--text)] font-mono"
+              placeholder={t("queue.inputPlaceholder")}
+              className="flex-1 sm:flex-none sm:w-80 bg-surface border-hairline text-[var(--text)] text-xs font-mono"
               disabled={isAdding}
             />
             <Button
@@ -196,7 +198,7 @@ export function QueuePage() {
               disabled={isAdding || !newRjCode.trim()}
             >
               <Plus size={16} />
-              Add
+              {t("queue.add")}
             </Button>
           </form>
 
@@ -207,7 +209,7 @@ export function QueuePage() {
             className="cursor-pointer"
           >
             <Play size={15} weight="fill" />
-            Start Queue
+            {t("queue.start")}
           </Button>
 
           <Button
@@ -218,7 +220,7 @@ export function QueuePage() {
             className="cursor-pointer"
           >
             <Pause size={15} weight="fill" />
-            Pause Queue
+            {t("queue.pause")}
           </Button>
 
           <Button
@@ -229,7 +231,7 @@ export function QueuePage() {
             disabled={items.length === 0}
           >
             <Trash size={15} />
-            Clear Queue
+            {t("queue.clear")}
           </Button>
         </div>
       </div>

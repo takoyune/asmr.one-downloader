@@ -50,8 +50,6 @@ interface PlayerContextValue {
   playbackRate: PlaybackRate;
   loopMode: LoopMode;
   streamQuality: StreamQualityMode;
-  abLoopA: number | null;
-  abLoopB: number | null;
   sleepRemainingSec: number | null;
   sleepAtTrackEnd: boolean;
   lyrics: LyricsLine[];
@@ -75,9 +73,6 @@ interface PlayerContextValue {
   setPlaybackRate: (r: PlaybackRate) => void;
   cycleLoop: () => void;
   setStreamQuality: (quality: StreamQualityMode) => void;
-  setAbLoopPointA: () => void;
-  setAbLoopPointB: () => void;
-  clearAbLoop: () => void;
   setSleepTimer: (minutes: SleepTimerOption) => void;
   clearQueue: () => void;
 }
@@ -125,9 +120,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const [loopMode, setLoopMode] = useState<LoopMode>(() => initialSnapshot?.loopMode ?? "none");
   const [streamQuality, setStreamQualityState] = useState<StreamQualityMode>(loadPlayerStreamQuality);
 
-  const [abLoopA, setAbLoopA] = useState<number | null>(null);
-  const [abLoopB, setAbLoopB] = useState<number | null>(null);
-
   const [sleepRemainingSec, setSleepRemainingSec] = useState<number | null>(null);
   const [sleepAtTrackEnd, setSleepAtTrackEnd] = useState<boolean>(false);
 
@@ -173,8 +165,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const isMutedRef = useRef(isMuted);
   const sleepAtTrackEndRef = useRef(sleepAtTrackEnd);
   const isDrawerOpenRef = useRef(isDrawerOpen);
-  const abLoopARef = useRef(abLoopA);
-  const abLoopBRef = useRef(abLoopB);
 
   playlistRef.current = playlist;
   currentIndexRef.current = currentIndex;
@@ -187,8 +177,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   isMutedRef.current = isMuted;
   sleepAtTrackEndRef.current = sleepAtTrackEnd;
   isDrawerOpenRef.current = isDrawerOpen;
-  abLoopARef.current = abLoopA;
-  abLoopBRef.current = abLoopB;
 
   const resetTrackRefreshState = useCallback((trackIds?: string[]) => {
     if (!trackIds) {
@@ -429,12 +417,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
   const trackId = currentTrack?.id ?? null;
   const effectiveStreamUrl = resolveEffectiveStreamUrl(currentTrack, streamQuality);
 
-  // Reset A-B loop when switching to a different track ID
-  useEffect(() => {
-    setAbLoopA(null);
-    setAbLoopB(null);
-  }, [trackId]);
-
   // Load and start playing when track selection or quality stream URL changes
   useEffect(() => {
     const audio = audioRef.current;
@@ -542,14 +524,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       const pendingResume = pendingResumeSecRef.current ?? unappliedResumeSecRef.current;
       if (nowSec === 0 && pendingResume !== null && pendingResume > 0) {
         updateBuffered();
-        return;
-      }
-
-      const loopA = abLoopARef.current;
-      const loopB = abLoopBRef.current;
-      if (loopA !== null && loopB !== null && loopB > loopA && nowSec >= loopB) {
-        audio.currentTime = loopA;
-        setCurrentTime(loopA);
         return;
       }
 
@@ -1079,38 +1053,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setStreamQualityState(quality);
   }, []);
 
-  const setAbLoopPointA = useCallback(() => {
-    const audio = audioRef.current;
-    const pos =
-      audio && audio.readyState > 0 && Number.isFinite(audio.currentTime)
-        ? audio.currentTime
-        : currentTimeRef.current;
-    setAbLoopA(pos);
-    if (abLoopBRef.current !== null && abLoopBRef.current <= pos) {
-      setAbLoopB(null);
-    }
-  }, []);
-
-  const setAbLoopPointB = useCallback(() => {
-    const audio = audioRef.current;
-    const pos =
-      audio && audio.readyState > 0 && Number.isFinite(audio.currentTime)
-        ? audio.currentTime
-        : currentTimeRef.current;
-    const startA = abLoopARef.current ?? 0;
-    if (pos > startA + 0.5) {
-      if (abLoopARef.current === null) {
-        setAbLoopA(0);
-      }
-      setAbLoopB(pos);
-    }
-  }, []);
-
-  const clearAbLoop = useCallback(() => {
-    setAbLoopA(null);
-    setAbLoopB(null);
-  }, []);
-
   const setSleepTimer = useCallback((minutes: SleepTimerOption) => {
     if (minutes === null) {
       setSleepRemainingSec(null);
@@ -1137,8 +1079,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
     setCurrentIndex(-1);
     setLyrics([]);
     setLyricsSourceFile(null);
-    setAbLoopA(null);
-    setAbLoopB(null);
     setSleepRemainingSec(null);
     setSleepAtTrackEnd(false);
     setIsDrawerOpen(false);
@@ -1252,8 +1192,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       playbackRate,
       loopMode,
       streamQuality,
-      abLoopA,
-      abLoopB,
       sleepRemainingSec,
       sleepAtTrackEnd,
       lyrics,
@@ -1277,9 +1215,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setPlaybackRate,
       cycleLoop,
       setStreamQuality,
-      setAbLoopPointA,
-      setAbLoopPointB,
-      clearAbLoop,
       setSleepTimer,
       clearQueue,
     }),
@@ -1296,8 +1231,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       playbackRate,
       loopMode,
       streamQuality,
-      abLoopA,
-      abLoopB,
       sleepRemainingSec,
       sleepAtTrackEnd,
       lyrics,
@@ -1320,9 +1253,6 @@ export function PlayerProvider({ children }: { children: ReactNode }) {
       setPlaybackRate,
       cycleLoop,
       setStreamQuality,
-      setAbLoopPointA,
-      setAbLoopPointB,
-      clearAbLoop,
       setSleepTimer,
       clearQueue,
     ],

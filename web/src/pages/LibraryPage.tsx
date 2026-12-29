@@ -10,6 +10,7 @@ import {
   type PlayHistoryItem,
   type WorkFileNode,
 } from "@/lib/api";
+import { resolveFacetDisplayLabel } from "@/lib/asmrQuery";
 import { formatWorkCode, parseCommaList } from "@/lib/format";
 import {
   formatResumeClock,
@@ -30,6 +31,7 @@ import {
   normalizeRelPath,
 } from "@/lib/trackUtils";
 import { wsClient } from "@/lib/ws";
+import { useI18n } from "@/contexts/LocaleContext";
 import { usePlayer } from "@/contexts/PlayerContext";
 import { useTranslation, type TranslatableWorkInput } from "@/contexts/TranslationContext";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
@@ -74,11 +76,11 @@ const SORT_FIELDS: ReadonlyArray<{ value: LibrarySortField; label: string }> = [
   { value: "rj_id", label: "Work Code" },
 ];
 
-const STATUS_FILTERS: ReadonlyArray<{ value: LibraryFilterStatus; label: string }> = [
-  { value: "all", label: "All" },
-  { value: "unheard", label: "Unheard" },
-  { value: "in_progress", label: "In Progress" },
-  { value: "heard", label: "Heard" },
+const STATUS_FILTERS: ReadonlyArray<{ value: LibraryFilterStatus; labelKey: "library.statusAll" | "library.statusUnheard" | "library.statusInProgress" | "library.statusHeard" }> = [
+  { value: "all", labelKey: "library.statusAll" },
+  { value: "unheard", labelKey: "library.statusUnheard" },
+  { value: "in_progress", labelKey: "library.statusInProgress" },
+  { value: "heard", labelKey: "library.statusHeard" },
 ];
 
 function ContinueListeningCard({
@@ -165,6 +167,7 @@ function ContinueListeningCard({
 
 export function LibraryPage() {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { locale, t } = useI18n();
   const [, setLocation] = useLocation();
   const { playQueue, streamQuality } = usePlayer();
   const {
@@ -758,7 +761,10 @@ export function LibraryPage() {
       .filter(
         (t) =>
           t.name.toLowerCase().includes(q) ||
-          (t.en && t.en.toLowerCase().includes(q)),
+          (t.en && t.en.toLowerCase().includes(q)) ||
+          (t.ja && t.ja.toLowerCase().includes(q)) ||
+          (t.zh_cn && t.zh_cn.toLowerCase().includes(q)) ||
+          (t.zh_tw && t.zh_tw.toLowerCase().includes(q)),
       )
       .slice(0, 60);
   }, [localFacets.tags, localTagFilterText]);
@@ -766,12 +772,15 @@ export function LibraryPage() {
   const localTagLabelMap = useMemo(() => {
     const map = new Map<string, string>();
     for (const tag of localFacets.tags ?? []) {
-      if (tag.en && tag.en.toLowerCase() !== tag.name.toLowerCase()) {
-        map.set(tag.name, `${tag.en} (${tag.name})`);
+      const { primary, secondary } = resolveFacetDisplayLabel(tag, locale);
+      if (secondary) {
+        map.set(tag.name, `${primary} (${secondary})`);
+      } else if (primary && primary !== tag.name) {
+        map.set(tag.name, primary);
       }
     }
     return map;
-  }, [localFacets.tags]);
+  }, [localFacets.tags, locale]);
 
   const displayCount = totalCount;
 
@@ -789,7 +798,7 @@ export function LibraryPage() {
       <div className="shrink-0 flex flex-wrap items-center justify-between gap-4 px-4 sm:px-6 md:px-8 py-4 md:py-5 border-b border-[var(--border)] bg-[var(--surface)]">
         <div>
           <h1 className="font-display text-xl font-semibold tracking-tight text-[var(--text)]">
-            Library
+            {t("library.title")}
           </h1>
           <p className="text-xs mt-0.5 font-mono tabular-nums text-[var(--text-muted)]">
             {isLoading
@@ -820,7 +829,7 @@ export function LibraryPage() {
               }`}
             >
               <Books size={14} weight={!favoritesOnly ? "fill" : "regular"} />
-              <span>All Works</span>
+              <span>{t("library.allWorks")}</span>
             </button>
             <button
               type="button"
@@ -837,7 +846,7 @@ export function LibraryPage() {
               }`}
             >
               <Star size={14} weight={favoritesOnly ? "fill" : "regular"} />
-              <span>Favorites</span>
+              <span>{t("library.favorites")}</span>
             </button>
           </div>
 
@@ -867,7 +876,7 @@ export function LibraryPage() {
                       : "text-[var(--text-muted)] hover:text-[var(--text)]"
                   }`}
                 >
-                  {opt.label}
+                  {t(opt.labelKey)}
                 </button>
               );
             })}
@@ -882,8 +891,8 @@ export function LibraryPage() {
             <Input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search title, tags, CV, circle..."
-              aria-label="Search local library"
+              placeholder={t("library.searchPlaceholder")}
+              aria-label={t("library.searchPlaceholder")}
               className="pl-8 pr-7 w-full sm:w-64 h-9 text-sm bg-[var(--bg)] border-[var(--border)] text-[var(--text)]"
             />
             {query && (
@@ -920,7 +929,7 @@ export function LibraryPage() {
             ) : (
               <Funnel size={14} weight={activeFacetFilterCount > 0 ? "fill" : "regular"} />
             )}
-            <span>{filtersOpen ? "Close Filters" : "Filters"}</span>
+            <span>{filtersOpen ? t("library.closeFilters") : t("library.filters")}</span>
             {activeFacetFilterCount > 0 && (
               <span
                 className={`px-1.5 py-0.2 rounded-full font-mono text-[10px] tabular-nums ${
@@ -1292,10 +1301,7 @@ export function LibraryPage() {
                 {filteredLocalTags.map((tag) => {
                   const isInc = selectedTags.includes(tag.name);
                   const isExc = excludedTags.includes(tag.name);
-                  const display =
-                    tag.en && tag.en.toLowerCase() !== tag.name.toLowerCase()
-                      ? tag.en
-                      : tag.name;
+                  const { primary: display } = resolveFacetDisplayLabel(tag, locale);
                   return (
                     <div
                       key={tag.name}

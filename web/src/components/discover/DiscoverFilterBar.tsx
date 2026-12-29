@@ -16,6 +16,8 @@ import {
 } from "@phosphor-icons/react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { ScrollingText } from "@/components/ui/ScrollingText";
+import { useI18n } from "@/contexts/LocaleContext";
 import type { SearchHistoryItem } from "@/lib/api";
 import {
   AGE_PRESET_OPTIONS,
@@ -27,6 +29,7 @@ import {
   type ActiveFacetChip,
   type FacetKind,
   type FacetPolarity,
+  pickTagTextForLocale,
   type SearchRecipe,
   type TagLookupEntry,
 } from "@/lib/asmrQuery";
@@ -213,7 +216,20 @@ export function DiscoverFilterBar({
   children,
 }: DiscoverFilterBarProps) {
   const [isChipsExpanded, setIsChipsExpanded] = useState(false);
+  const { locale, t } = useI18n();
   const activeModeDef = SEARCH_MODES.find((item) => item.id === mode) ?? SEARCH_MODES[0];
+  const MODE_LABEL_KEYS: Record<SearchMode, "discover.modeKeyword" | "discover.modeTag" | "discover.modeVa" | "discover.modeCircle" | "discover.modeCustom"> = {
+    keyword: "discover.modeKeyword",
+    tag: "discover.modeTag",
+    va: "discover.modeVa",
+    circle: "discover.modeCircle",
+    custom: "discover.modeCustom",
+  };
+  const WORK_TYPE_KEYS: Record<WorkTypeFilter, "common.all" | "common.audio" | "common.video"> = {
+    "": "common.all",
+    "0": "common.audio",
+    "2": "common.video",
+  };
   const COLLAPSED_CHIP_LIMIT = 8;
   const hasOverflowChips = activeChips.length > COLLAPSED_CHIP_LIMIT;
   const visibleChips =
@@ -254,7 +270,7 @@ export function DiscoverFilterBar({
                     : "bg-[var(--surface)] text-[var(--text-muted)] border-[var(--border)] hover:text-[var(--text)]"
                 }`}
               >
-                <span>{tab.label}</span>
+                <span>{t(MODE_LABEL_KEYS[tab.id])}</span>
                 {active &&
                   isFacetMode &&
                   (isTagBoxOpen ? (
@@ -283,8 +299,8 @@ export function DiscoverFilterBar({
           {isTagBoxOpen ? <X size={13} weight="bold" /> : <Tag size={13} />}
           <span>
             {isTagBoxOpen
-              ? `Close Tags${activeChips.length > 0 ? ` (${activeChips.length} selected)` : ""}`
-              : `Browse All Tags, CVs & Circles (${catalogTagCount})${activeChips.length > 0 ? ` · ${activeChips.length} selected` : ""}`}
+              ? `${t("discover.closeTags")}${activeChips.length > 0 ? ` (${activeChips.length} ${t("discover.selected")})` : ""}`
+              : `${t("discover.browseFacets")} (${catalogTagCount})${activeChips.length > 0 ? ` · ${activeChips.length} ${t("discover.selected")}` : ""}`}
           </span>
           {!isTagBoxOpen && <CaretDown size={12} />}
         </button>
@@ -297,7 +313,9 @@ export function DiscoverFilterBar({
             isChipsExpanded && hasOverflowChips ? "max-h-56 overflow-y-auto" : ""
           }`}
         >
-          <span className="text-xs font-medium text-[var(--text-muted)] px-1.5">Filters</span>
+          <span className="text-xs font-medium text-[var(--text-muted)] px-1.5">
+            {t("discover.filters")}
+          </span>
           {visibleChips.map((chip) => {
             const isInclude = chip.polarity === "include";
             const kindPrefix =
@@ -306,7 +324,10 @@ export function DiscoverFilterBar({
               chip.kind === "tag" ? tagLookup.get(chip.name.toLowerCase()) : undefined;
             const chipDisplayLabel =
               chip.kind === "tag"
-                ? cachedTagTranslations[chip.name] || tagIndexed?.en || chip.label || chip.name
+                ? pickTagTextForLocale(tagIndexed, locale) ||
+                  cachedTagTranslations[chip.name] ||
+                  chip.label ||
+                  chip.name
                 : chip.label || chip.name;
             return (
               <div
@@ -382,12 +403,17 @@ export function DiscoverFilterBar({
                 {isChipsExpanded ? (
                   <>
                     <CaretUp size={12} />
-                    <span>Show fewer</span>
+                    <span>{t("discover.showFewerChips")}</span>
                   </>
                 ) : (
                   <>
                     <CaretDown size={12} />
-                    <span>+{activeChips.length - COLLAPSED_CHIP_LIMIT} more ({activeChips.length})</span>
+                    <span>
+                      {t("discover.showMoreChips", {
+                        count: activeChips.length - COLLAPSED_CHIP_LIMIT,
+                        total: activeChips.length,
+                      })}
+                    </span>
                   </>
                 )}
               </button>
@@ -438,7 +464,7 @@ export function DiscoverFilterBar({
               onClick={onClearAllChips}
               className="text-xs font-mono text-[var(--text-muted)] hover:text-[var(--error)] underline underline-offset-2 px-1.5 cursor-pointer"
             >
-              Clear all
+              {t("common.clearAll")}
             </button>
           </div>
         </div>
@@ -521,7 +547,7 @@ export function DiscoverFilterBar({
           className="h-10 px-5 bg-[var(--accent)] hover:bg-[var(--accent)]/90 text-[var(--bg)] font-medium cursor-pointer"
         >
           <MagnifyingGlass size={15} className="mr-1.5" />
-          Search
+          {t("common.search")}
         </Button>
       </form>
 
@@ -529,7 +555,7 @@ export function DiscoverFilterBar({
       <div className="flex items-center gap-3 flex-wrap pt-1">
         <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           <SlidersHorizontal size={14} />
-          <span className="font-medium">Sort</span>
+          <span className="font-medium">{t("discover.sort")}</span>
           <select
             value={sortOption}
             onChange={(e) => onSortChange(e.target.value as SortOption)}
@@ -555,7 +581,7 @@ export function DiscoverFilterBar({
           }`}
         >
           <Subtitles size={14} />
-          <span>Subtitled Only</span>
+          <span>{t("discover.subtitledOnly")}</span>
         </button>
 
         <button
@@ -570,7 +596,7 @@ export function DiscoverFilterBar({
           title="Hide works already marked as Heard / Played"
         >
           <EyeSlash size={14} />
-          <span>Hide Heard</span>
+          <span>{t("discover.hideHeard")}</span>
         </button>
 
         <button
@@ -603,7 +629,7 @@ export function DiscoverFilterBar({
               ? "Translating..."
               : translateAllActive
                 ? "Translated (All)"
-                : "Translate All"}
+                : t("discover.translateAll")}
           </span>
           {extensionChecked && (!extensionInstalled || !extensionConfigured) && (
             <span
@@ -633,7 +659,7 @@ export function DiscoverFilterBar({
                     : "text-[var(--text-muted)] hover:text-[var(--text)]"
                 }`}
               >
-                {wt.label}
+                {t(WORK_TYPE_KEYS[wt.value])}
               </button>
             );
           })}
@@ -661,10 +687,10 @@ export function DiscoverFilterBar({
           <button
             type="button"
             onClick={onResetFilters}
-            title="Reset search and all filters"
+            title={t("common.reset")}
             className="text-xs text-[var(--text-muted)] hover:text-[var(--text)] underline underline-offset-4 cursor-pointer"
           >
-            Reset
+            {t("common.reset")}
           </button>
         )}
       </div>
@@ -806,7 +832,7 @@ export function DiscoverFilterBar({
         <div className="flex items-center gap-2 pt-1 min-w-0">
           <span className="inline-flex items-center gap-1 text-xs font-medium text-[var(--text-muted)] shrink-0">
             <ClockCounterClockwise size={13} />
-            Recent
+            {t("common.recent")}
           </span>
           <div className="flex items-center gap-1.5 overflow-x-auto flex-nowrap min-w-0 pb-0.5">
             {history.slice(0, 5).map((item) => (
@@ -814,10 +840,10 @@ export function DiscoverFilterBar({
                 key={`${item.query}-${item.searched_at}`}
                 type="button"
                 onClick={() => onHistoryClick(item.query)}
-                className="shrink-0 px-2.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer max-w-[220px] truncate"
+                className="group shrink-0 px-2.5 py-0.5 rounded-md border border-[var(--border)] bg-[var(--surface)] text-xs text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)] transition-colors cursor-pointer max-w-[220px] overflow-hidden text-left"
                 title={item.query}
               >
-                {item.query}
+                <ScrollingText text={item.query} trigger="hover" title={item.query} />
               </button>
             ))}
           </div>

@@ -19,7 +19,7 @@ from main.constants import (
     get_circle_name,
     get_localized_tag_name,
     iter_tag_alias_keys,
-    resolve_tag_english,
+    resolve_tag_translations,
 )
 from main.db import LibraryVault
 from main.library import LibraryManager
@@ -274,10 +274,14 @@ async def get_catalog_tags(
                 alias_to_key.setdefault(key, target_key)
 
     for preset in CURATED_BILINGUAL_TAGS:
+        preset_locales = resolve_tag_translations(preset["name"])
         tag_map[preset["name"]] = {
             "id": preset["id"],
             "name": preset["name"],
             "en": preset["en"],
+            "ja": preset_locales["ja"] or preset["name"],
+            "zh_cn": preset_locales["zh_cn"],
+            "zh_tw": preset_locales["zh_tw"],
             "category": preset["category"],
             "count": preset["count"],
         }
@@ -300,7 +304,8 @@ async def get_catalog_tags(
                 continue
             count = int(raw.get("count") or 0)
             i18n = raw.get("i18n") if isinstance(raw.get("i18n"), dict) else {}
-            en_name = resolve_tag_english(name, i18n)
+            locales = resolve_tag_translations(name, i18n)
+            en_name = locales["en"]
             curated = find_canonical_tag_entry(name) or (find_canonical_tag_entry(en_name) if en_name else None)
             if curated is not None:
                 c_name = curated["name"]
@@ -314,6 +319,9 @@ async def get_catalog_tags(
                 "id": raw.get("id") or (curated["id"] if curated else 0),
                 "name": name,
                 "en": en_name or (curated["en"] if curated else ""),
+                "ja": locales["ja"],
+                "zh_cn": locales["zh_cn"],
+                "zh_tw": locales["zh_tw"],
                 "category": curated["category"] if curated else "all",
                 "count": max(count, curated["count"] if curated and count == 0 else count),
             }
@@ -340,7 +348,8 @@ async def get_catalog_tags(
             if curated_local is not None and curated_local["name"] in tag_map:
                 _register_aliases(curated_local["name"], t_name, split_slash=True)
                 continue
-            resolved_en = resolve_tag_english(t_name)
+            local_locales = resolve_tag_translations(t_name)
+            resolved_en = local_locales["en"]
             if resolved_en and resolved_en.lower() in alias_to_key:
                 _register_aliases(alias_to_key[resolved_en.lower()], t_name, split_slash=True)
                 continue
@@ -348,6 +357,9 @@ async def get_catalog_tags(
                 "id": 0,
                 "name": t_name,
                 "en": resolved_en,
+                "ja": local_locales["ja"],
+                "zh_cn": local_locales["zh_cn"],
+                "zh_tw": local_locales["zh_tw"],
                 "category": "local",
                 "count": 1,
             }

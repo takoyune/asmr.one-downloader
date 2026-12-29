@@ -2,6 +2,30 @@
 
 All notable changes to this project will be documented in this file.
 
+## [v2.0.3] - 2026-12-29
+
+### Added
+- **Full Web Interface & Translation Language Support (`EN` / `日本語` / `简体中文` / `繁體中文`)**:
+  - Added typed UI i18n dictionaries ([`i18n.ts`](web/src/lib/i18n.ts)) and [`LocaleContext.tsx`](web/src/contexts/LocaleContext.tsx) with 1-click language switching in [`NavRail.tsx`](web/src/components/NavRail.tsx) (`EN | 日本語 | 简 | 繁`) and **Settings -> Languages & Formats** ([`SettingsPage.tsx`](web/src/pages/SettingsPage.tsx)).
+  - Added **Japanese (`ja`)**, **Chinese Simplified (`zh-CN`)**, and **Chinese Traditional (`zh-TW`)** to **Settings -> Translation & Extension -> Target Language**.
+  - Localized work and catalog tags across `EN`, `日本語`, `简体中文`, and `繁體中文` end-to-end ([`main/constants.py`](main/constants.py) `resolve_tag_translations`, [`main/db.py`](main/db.py), [`server/routes/works.py`](server/routes/works.py), [`asmrQuery.ts`](web/src/lib/asmrQuery.ts), [`DiscoverFacetBox.tsx`](web/src/components/discover/DiscoverFacetBox.tsx), [`DiscoverFilterBar.tsx`](web/src/components/discover/DiscoverFilterBar.tsx), [`DiscoverWorkCard.tsx`](web/src/components/discover/DiscoverWorkCard.tsx), [`LibraryPage.tsx`](web/src/pages/LibraryPage.tsx), [`LibraryTable.tsx`](web/src/components/library/LibraryTable.tsx), [`WorkMetadataCard.tsx`](web/src/components/download/WorkMetadataCard.tsx), and [`WorkInspectorModal.tsx`](web/src/components/library/WorkInspectorModal.tsx)), with per-locale extension tag caches in [`sessionMemory.ts`](web/src/lib/sessionMemory.ts).
+- **In-App Server Control (`Stop` / `Restart`) & Release Changelog**:
+  - Added `POST /api/system/shutdown` and `POST /api/system/restart` ([`server/routes/system.py`](server/routes/system.py)) with confirmation dialogs and **"Restart Server"** / **"Stop Server"** buttons in [`SystemPage.tsx`](web/src/pages/SystemPage.tsx) and [`NavRail.tsx`](web/src/components/NavRail.tsx), plus clean WebSocket reconnect/stop banners in [`ws.ts`](web/src/lib/ws.ts) and [`App.tsx`](web/src/App.tsx).
+  - Upgraded `GitHubUpdater.check_for_updates_detailed` ([`main/updater.py`](main/updater.py)) and `GET /api/system/update-check` / `POST /api/system/update/apply` so `/system` displays whether a new version is available, formats a structured **"What's Updated"** changelog across the last 5 releases, and supports one-click update installation with `.update_backup/` preservation.
+  - Wrapped work file hierarchies in a top-level **`Root`** parent folder inside [`WorkInspectorModal.tsx`](web/src/components/library/WorkInspectorModal.tsx) and [`TrackTreeSelector.tsx`](web/src/components/download/TrackTreeSelector.tsx) so all subfolders and loose files group under one main folder.
+  - Added direct **Download Translate-Web.zip** and GitHub Releases links (`takoyune/Chrome-Extensions`) inside [`SettingsPage.tsx`](web/src/pages/SettingsPage.tsx) and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md).
+
+### Changed
+- Streamlined [`README.md`](README.md), [`web/README.md`](web/README.md), and [`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md) to concise, up-to-date references for `v2.0.3`.
+- Redesigned application scrollbars in [`web/src/index.css`](web/src/index.css) with theme-matched thin studio rails (`Dark Slate` & `Warm Paper`, zero OS arrow chrome, and subtle accent active feedback).
+- Added [`ScrollingText.tsx`](web/src/components/ui/ScrollingText.tsx) so long overflowing single-line titles/tags/recent queries smoothly pan horizontally without permanent clipping, and widened [`QueuePage.tsx`](web/src/pages/QueuePage.tsx)'s quick-add code input (`w-80`) so its placeholder stays unclipped.
+
+### Removed
+- Removed the unused **A-B segment loop** transport control and state from [`PlayerBar.tsx`](web/src/components/player/PlayerBar.tsx) and [`PlayerContext.tsx`](web/src/contexts/PlayerContext.tsx).
+
+### Fixed
+- Prevented browsers from serving a stale cached `index.html` shell on startup by returning `Cache-Control: no-store, no-cache, must-revalidate` (`Pragma: no-cache`, `Expires: 0`) on HTML/unhashed SPA responses in [`server/main_server.py`](server/main_server.py) and [`web/index.html`](web/index.html), while keeping `immutable` long-term caching on hashed Vite bundles under `assets/`.
+
 ## [v2.0.2] - 2026-12-29
 
 ### Added

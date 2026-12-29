@@ -20,6 +20,14 @@ interface TrackTreeSelectorProps {
   onSelectionChange: (selected: Set<string>) => void;
 }
 
+function shiftTrackLevels(items: TrackItem[], delta: number): TrackItem[] {
+  return items.map((item) => ({
+    ...item,
+    level: item.level + delta,
+    children: item.children ? shiftTrackLevels(item.children, delta) : undefined,
+  }));
+}
+
 export function TrackTreeSelector({
   tracks,
   tree,
@@ -27,6 +35,19 @@ export function TrackTreeSelector({
   onSelectionChange,
 }: TrackTreeSelectorProps) {
   const activeTree = tree ?? tracks ?? [];
+  const wrappedTree: TrackItem[] =
+    activeTree.length > 0
+      ? [
+          {
+            id: "__root__",
+            title: "Root",
+            type: "folder",
+            save_path: "",
+            level: 0,
+            children: shiftTrackLevels(activeTree, 1),
+          },
+        ]
+      : [];
 
   const getIcon = (type: TrackItem["type"]) => {
     switch (type) {
@@ -129,7 +150,7 @@ export function TrackTreeSelector({
       </div>
       <div className="flex-1 min-h-0 overflow-y-auto p-2">
         <div className="flex flex-col gap-0.5">
-          {activeTree.map((node, idx) => renderItem(node, idx))}
+          {wrappedTree.map((node, idx) => renderItem(node, idx))}
         </div>
       </div>
     </div>

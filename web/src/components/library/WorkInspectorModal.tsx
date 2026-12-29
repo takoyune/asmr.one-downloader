@@ -42,6 +42,7 @@ import { CoverPreviewModal } from "@/components/media/CoverPreviewModal";
 import { WaveformBars } from "@/components/player/PlayerBar";
 import { Button } from "@/components/ui/button";
 import { usePlayer } from "@/contexts/PlayerContext";
+import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation, type TranslatableWorkInput } from "@/contexts/TranslationContext";
 import {
   api,
@@ -670,12 +671,17 @@ function FileTreeNodeRow({
 }) {
   const [expanded, setExpanded] = useState(true);
   const { getFieldText } = useTranslation();
-  const displayName = getFieldText(workCode, "tracks", node.name, {
-    isFilename: node.type !== "folder",
-  });
+  const isVirtualRoot = node.type === "folder" && node.rel_path === "";
+  const displayName = isVirtualRoot
+    ? "Root"
+    : getFieldText(workCode, "tracks", node.name, {
+        isFilename: node.type !== "folder",
+      });
 
   const folderKey =
-    node.type === "folder" ? normalizeFolderKey(node.rel_path || node.name) : "";
+    node.type === "folder" && !isVirtualRoot
+      ? normalizeFolderKey(node.rel_path || node.name)
+      : "";
   const normalizedLastUsed = normalizeFolderKey(lastUsedFolder);
   const isLastUsedFolder = Boolean(
     node.type === "folder" && normalizedLastUsed && folderKey && folderKey === normalizedLastUsed,
@@ -890,9 +896,10 @@ export function WorkInspectorModal({
   onTagClick,
 }: WorkInspectorModalProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
+  const { locale } = useI18n();
   const cachedTagTranslations = useMemo(
-    () => loadCachedTagTranslations(),
-    [work?.rj_id],
+    () => loadCachedTagTranslations(locale),
+    [work?.rj_id, locale],
   );
   const {
     currentTrack,
@@ -1097,6 +1104,16 @@ export function WorkInspectorModal({
     () => filterTreeByCategory(tree, activeCategory),
     [tree, activeCategory],
   );
+  const rootWrappedNode = useMemo<WorkFileNode | null>(() => {
+    if (filteredTree.length === 0) return null;
+    return {
+      name: "Root",
+      title: "Root",
+      type: "folder",
+      rel_path: "",
+      children: filteredTree,
+    };
+  }, [filteredTree]);
   const translatablePayload = useMemo<TranslatableWorkInput | null>(() => {
     if (!work) return null;
     return {
@@ -1243,7 +1260,10 @@ export function WorkInspectorModal({
       toast.info("No playable audio tracks in this folder.");
       return;
     }
-    const folderKey = normalizeFolderKey(folderNode.rel_path || folderNode.name);
+    const isVirtualRoot = folderNode.rel_path === "";
+    const folderKey = !isVirtualRoot
+      ? normalizeFolderKey(folderNode.rel_path || folderNode.name)
+      : "";
     if (folderKey) {
       setWorkVariantFolder(workCode, folderKey);
       setLastUsedFolder(folderKey);
@@ -1584,6 +1604,8 @@ export function WorkInspectorModal({
                           work.tag_items?.[idx],
                           getFieldText(workCode, "tags", tag),
                           cachedTagTranslations,
+                          undefined,
+                          locale,
                         );
                         if (onTagClick) {
                           return (
@@ -1894,28 +1916,26 @@ export function WorkInspectorModal({
                 workCode={workCode}
                 onSelectImage={(idx) => setLightboxIndex(idx)}
               />
-            ) : filteredTree.length === 0 ? (
+            ) : !rootWrappedNode ? (
               <div className="py-16 text-center text-sm text-[var(--text-muted)] border border-dashed border-hairline rounded-lg">
                 No files match the selected category.
               </div>
             ) : (
               <div className="space-y-0.5 rounded-lg border border-hairline bg-[var(--bg)]/35 p-2">
-                {filteredTree.map((node) => (
-                  <FileTreeNodeRow
-                    key={`${workCode}:${node.rel_path}`}
-                    node={node}
-                    level={0}
-                    workCode={workCode}
-                    activeAudioRelPath={activeAudioRelPath}
-                    isAudioPlaying={isPlaying}
-                    lastUsedFolder={lastUsedFolder}
-                    onPlayAudio={handlePlayAudioNode}
-                    onPlayFolder={handlePlayFolder}
-                    onOpenImage={handleOpenImageNode}
-                    onOpenVideo={(file) => setActiveVideo(file)}
-                    onOpenText={(file) => setActiveTextFile(file)}
-                  />
-                ))}
+                <FileTreeNodeRow
+                  key={`${workCode}:__root__`}
+                  node={rootWrappedNode}
+                  level={0}
+                  workCode={workCode}
+                  activeAudioRelPath={activeAudioRelPath}
+                  isAudioPlaying={isPlaying}
+                  lastUsedFolder={lastUsedFolder}
+                  onPlayAudio={handlePlayAudioNode}
+                  onPlayFolder={handlePlayFolder}
+                  onOpenImage={handleOpenImageNode}
+                  onOpenVideo={(file) => setActiveVideo(file)}
+                  onOpenText={(file) => setActiveTextFile(file)}
+                />
               </div>
             )}
           </div>

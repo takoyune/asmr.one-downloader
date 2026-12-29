@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import type { CoverPreviewTarget } from "@/components/media/CoverPreviewModal";
+import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation } from "@/contexts/TranslationContext";
 import type { PlayHistoryItem, SearchWorkItem } from "@/lib/api";
 import {
@@ -67,6 +68,7 @@ export function DiscoverWorkCard({
   onToggleFacet,
 }: DiscoverWorkCardProps) {
   const [imgError, setImgError] = useState(false);
+  const { locale } = useI18n();
   const { isWorkTranslated, isWorkTranslating, toggleWorkTranslation, getFieldText } =
     useTranslation();
 
@@ -254,6 +256,7 @@ export function DiscoverWorkCard({
                 getFieldText(work.rj_id, "tags", tag),
                 tagTranslations,
                 tagLookup,
+                locale,
               );
               const chip = activeChipMap.get(`tag:${queryName}`);
               return (

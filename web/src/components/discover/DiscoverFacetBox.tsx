@@ -9,19 +9,28 @@ import {
   Translate,
   X,
 } from "@phosphor-icons/react";
+import { ScrollingText } from "@/components/ui/ScrollingText";
+import { useI18n } from "@/contexts/LocaleContext";
 import type { CatalogCircleItem, CatalogTagItem, CatalogVaItem } from "@/lib/api";
-import type { ActiveFacetChip, FacetKind, FacetPolarity } from "@/lib/asmrQuery";
+import {
+  resolveFacetDisplayLabel,
+  type ActiveFacetChip,
+  type FacetKind,
+  type FacetPolarity,
+} from "@/lib/asmrQuery";
+import { hasJapaneseOrChinese } from "@/lib/cjk";
+import type { I18nKey } from "@/lib/i18n";
 
 export type TagBoxCategory = "all" | "ear" | "healing" | "roleplay" | "local" | "va" | "circle";
 
-export const TAG_BOX_CATEGORIES: ReadonlyArray<{ id: TagBoxCategory; label: string }> = [
-  { id: "all", label: "All Tags" },
-  { id: "ear", label: "Ear & ASMR" },
-  { id: "healing", label: "Sleep & Healing" },
-  { id: "roleplay", label: "Roleplay" },
-  { id: "local", label: "Library Tags" },
-  { id: "va", label: "Voice Actors" },
-  { id: "circle", label: "Circles" },
+export const TAG_BOX_CATEGORIES: ReadonlyArray<{ id: TagBoxCategory; labelKey: I18nKey }> = [
+  { id: "all", labelKey: "discover.facetAllTags" },
+  { id: "ear", labelKey: "discover.facetEar" },
+  { id: "healing", labelKey: "discover.facetHealing" },
+  { id: "roleplay", labelKey: "discover.facetRoleplay" },
+  { id: "local", labelKey: "discover.facetLocal" },
+  { id: "va", labelKey: "discover.facetVa" },
+  { id: "circle", labelKey: "discover.facetCircle" },
 ];
 
 function formatCompactCount(n: number): string {
@@ -76,6 +85,7 @@ export function DiscoverFacetBox({
   onToggleFacet,
   onClose,
 }: DiscoverFacetBoxProps) {
+  const { locale, t } = useI18n();
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
@@ -93,11 +103,14 @@ export function DiscoverFacetBox({
         if ((item.category || "all") !== category) return false;
       }
       if (!q) return true;
-      const cachedEn = cachedTagTranslations[item.name] || "";
+      const cached = cachedTagTranslations[item.name] || "";
       return (
         item.name.toLowerCase().includes(q) ||
         (item.en && item.en.toLowerCase().includes(q)) ||
-        cachedEn.toLowerCase().includes(q)
+        (item.ja && item.ja.toLowerCase().includes(q)) ||
+        (item.zh_cn && item.zh_cn.toLowerCase().includes(q)) ||
+        (item.zh_tw && item.zh_tw.toLowerCase().includes(q)) ||
+        cached.toLowerCase().includes(q)
       );
     });
   }, [catalogTags, cachedTagTranslations, category, filterText]);
@@ -139,7 +152,7 @@ export function DiscoverFacetBox({
                     : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--surface)]"
                 }`}
               >
-                {cat.label}
+                {t(cat.labelKey)}
               </button>
             );
           })}
@@ -304,13 +317,21 @@ export function DiscoverFacetBox({
               const chip = activeChipMap.get(`tag:${tag.name}`);
               const isInc = chip?.polarity === "include";
               const isExc = chip?.polarity === "exclude";
-              const resolvedEn = (tag.en || cachedTagTranslations[tag.name] || "").trim();
-              const primaryLabel = resolvedEn || tag.name;
-              const subLabel =
-                resolvedEn && resolvedEn.toLowerCase() !== tag.name.toLowerCase()
-                  ? tag.name
-                  : null;
-              const subLang = subLabel && /[\u3040-\u30FF]/.test(subLabel) ? "ja" : "zh-Hans";
+              const { primary: primaryLabel, secondary: subLabel } = resolveFacetDisplayLabel(
+                tag,
+                locale,
+                cachedTagTranslations,
+              );
+              const facetLabel = primaryLabel !== tag.name ? primaryLabel : undefined;
+              const subLang = !subLabel
+                ? undefined
+                : /[\u3040-\u30FF]/.test(subLabel)
+                  ? "ja"
+                  : !hasJapaneseOrChinese(subLabel)
+                    ? "en"
+                    : locale === "zh-TW"
+                      ? "zh-Hant"
+                      : "zh-Hans";
               return (
                 <div
                   key={`tag-${tag.id}-${tag.name}`}
@@ -324,9 +345,7 @@ export function DiscoverFacetBox({
                 >
                   <button
                     type="button"
-                    onClick={() =>
-                      onToggleFacet("tag", tag.name, "include", resolvedEn || undefined)
-                    }
+                    onClick={() => onToggleFacet("tag", tag.name, "include", facetLabel)}
                     title={
                       isInc
                         ? `Remove ${primaryLabel}`
@@ -340,20 +359,23 @@ export function DiscoverFacetBox({
                       ) : isExc ? (
                         <Minus size={12} weight="bold" className="text-[var(--error)] shrink-0" />
                       ) : null}
-                      <span
-                        className={`font-medium truncate ${isExc ? "line-through opacity-80" : ""}`}
-                      >
-                        {primaryLabel}
-                      </span>
+                      <div className="min-w-0 flex-1">
+                        <ScrollingText
+                          text={primaryLabel}
+                          trigger="hover"
+                          className={`font-medium ${isExc ? "line-through opacity-80" : ""}`}
+                        />
+                      </div>
                     </div>
                     {subLabel ? (
-                      <span
-                        lang={subLang}
-                        style={{ lineBreak: "strict" }}
-                        className="text-[11px] text-[var(--text-muted)] truncate leading-tight mt-0.5"
-                      >
-                        {subLabel}
-                      </span>
+                      <div className="min-w-0 mt-0.5" style={{ lineBreak: "strict" }}>
+                        <ScrollingText
+                          text={subLabel}
+                          trigger="hover"
+                          lang={subLang}
+                          className="text-[11px] text-[var(--text-muted)] leading-tight"
+                        />
+                      </div>
                     ) : null}
                   </button>
 
@@ -365,9 +387,7 @@ export function DiscoverFacetBox({
                     )}
                     <button
                       type="button"
-                      onClick={() =>
-                        onToggleFacet("tag", tag.name, "exclude", resolvedEn || undefined)
-                      }
+                      onClick={() => onToggleFacet("tag", tag.name, "exclude", facetLabel)}
                       title={
                         isExc
                           ? `Remove exclusion for ${primaryLabel}`
