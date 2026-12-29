@@ -22,6 +22,7 @@ from main.constants import (
     resolve_tag_translations,
 )
 from main.db import LibraryVault
+from main.dlsite import fetch_dlsite_work_info, normalize_dlsite_locale
 from main.library import LibraryManager
 from main.models import TrackItem
 from main.network import NetworkKernel, build_asmr_search_request
@@ -593,6 +594,40 @@ async def get_work(
     payload["is_favorite"] = db.is_favorite(source_code) or db.is_favorite(rj_id)
     payload["in_library"] = bool(_lookup_local_work(source_code, db) or _lookup_local_work(rj_id, db))
     return payload
+
+
+@router.get("/api/works/{rj_code}/dlsite")
+async def get_work_dlsite_info(
+    rj_code: str,
+    locale: str = Query(default="ja"),
+    refresh: bool = Query(default=False),
+    db: LibraryVault = Depends(get_db),
+    config: ConfigManager = Depends(get_config),
+):
+    work_code = parse_rj_id(rj_code)
+    dl_locale = normalize_dlsite_locale(locale)
+
+    if not refresh:
+        cached = db.get_dlsite_cache(work_code, dl_locale)
+        if cached is not None:
+            return cached
+
+    try:
+        info = await fetch_dlsite_work_info(
+            work_code,
+            locale=dl_locale,
+            proxy=getattr(config, "proxy", None),
+            timeout=int(getattr(config, "timeout", 20) or 20),
+        )
+    except Exception as exc:
+        logger.warning("DLsite lookup failed for %s (%s): %s", work_code, dl_locale, exc)
+        raise BadRequestError(f"Failed to contact DLsite for '{work_code}': {exc}") from exc
+
+    if info is None:
+        raise NotFoundError(f"DLsite product '{work_code}' was not found.")
+
+    db.upsert_dlsite_cache(work_code, dl_locale, info)
+    return info
 
 
 @router.get("/api/works/{rj_code}/tracks")

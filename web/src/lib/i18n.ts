@@ -98,6 +98,10 @@ export const EN_MESSAGES = {
   "discover.facetCircle": "Circles",
   "discover.showMoreChips": "+{count} more ({total})",
   "discover.showFewerChips": "Show fewer",
+  "discover.ageAll": "All",
+  "discover.ageGeneral": "General (SFW)",
+  "discover.ageR15": "R15",
+  "discover.ageAdult": "R18",
 
   // Download
   "download.title": "Download Workstation",
@@ -230,6 +234,22 @@ export const EN_MESSAGES = {
   "player.loopOne": "Loop single track",
   "player.loopAll": "Loop entire queue",
   "player.lyricsTooltip": "Queue & Synced Lyrics",
+
+  // DLsite store enrichment
+  "dlsite.storeLabel": "DLsite Official Info",
+  "dlsite.fetchAction": "Load DLsite Info",
+  "dlsite.hideAction": "Hide",
+  "dlsite.openStore": "Open on DLsite",
+  "dlsite.refresh": "Refresh DLsite info",
+  "dlsite.loading": "Fetching official DLsite metadata...",
+  "dlsite.notFound": "Not found on DLsite or unreachable right now.",
+  "dlsite.retry": "Retry",
+  "dlsite.series": "Series",
+  "dlsite.samples": "Sample Images",
+  "dlsite.cached": "Cached",
+  "dlsite.live": "Live",
+  "dlsite.showMore": "Show full synopsis",
+  "dlsite.showLess": "Collapse synopsis",
 } as const;
 
 export type I18nKey = keyof typeof EN_MESSAGES;
@@ -317,6 +337,10 @@ export const JA_MESSAGES: LocaleDictionary = {
   "discover.facetCircle": "サークル",
   "discover.showMoreChips": "他 {count} 件 (全 {total} 件)",
   "discover.showFewerChips": "折りたたむ",
+  "discover.ageAll": "すべて",
+  "discover.ageGeneral": "全年齢 (SFW)",
+  "discover.ageR15": "R15",
+  "discover.ageAdult": "R18",
 
   "download.title": "ダウンロード作業台",
   "download.subtitle": "作品情報の取得、個別トラック選択、一括インポートを行えます。",
@@ -438,6 +462,21 @@ export const JA_MESSAGES: LocaleDictionary = {
   "player.loopOne": "1曲ループ",
   "player.loopAll": "全体ループ",
   "player.lyricsTooltip": "再生キュー・同期歌詞",
+
+  "dlsite.storeLabel": "DLsite 公式作品情報",
+  "dlsite.fetchAction": "DLsite 情報を取得",
+  "dlsite.hideAction": "閉じる",
+  "dlsite.openStore": "DLsite で開く",
+  "dlsite.refresh": "DLsite 情報を再取得",
+  "dlsite.loading": "DLsite 公式メタデータを取得中...",
+  "dlsite.notFound": "DLsite に見つからないか、現在接続できません。",
+  "dlsite.retry": "再試行",
+  "dlsite.series": "シリーズ",
+  "dlsite.samples": "サンプル画像",
+  "dlsite.cached": "キャッシュ",
+  "dlsite.live": "最新",
+  "dlsite.showMore": "紹介文をすべて表示",
+  "dlsite.showLess": "紹介文を折りたたむ",
 };
 
 export const ZH_CN_MESSAGES: LocaleDictionary = {
@@ -520,6 +559,10 @@ export const ZH_CN_MESSAGES: LocaleDictionary = {
   "discover.facetCircle": "社团",
   "discover.showMoreChips": "展开其余 {count} 项 (共 {total} 项)",
   "discover.showFewerChips": "收起部分",
+  "discover.ageAll": "全部",
+  "discover.ageGeneral": "全年龄 (SFW)",
+  "discover.ageR15": "R15",
+  "discover.ageAdult": "R18",
 
   "download.title": "下载工作台",
   "download.subtitle": "获取作品信息、精准勾选文件，或批量导入下载列表。",
@@ -640,6 +683,21 @@ export const ZH_CN_MESSAGES: LocaleDictionary = {
   "player.loopOne": "单曲循环",
   "player.loopAll": "列表循环",
   "player.lyricsTooltip": "播放队列与同步歌词",
+
+  "dlsite.storeLabel": "DLsite 官方作品信息",
+  "dlsite.fetchAction": "获取 DLsite 信息",
+  "dlsite.hideAction": "收起",
+  "dlsite.openStore": "在 DLsite 打开",
+  "dlsite.refresh": "刷新 DLsite 信息",
+  "dlsite.loading": "正在获取 DLsite 官方元数据...",
+  "dlsite.notFound": "未在 DLsite 找到该作品或暂时无法连接。",
+  "dlsite.retry": "重试",
+  "dlsite.series": "系列",
+  "dlsite.samples": "预览图",
+  "dlsite.cached": "已缓存",
+  "dlsite.live": "实时",
+  "dlsite.showMore": "展开完整简介",
+  "dlsite.showLess": "收起简介",
 };
 
 export const ZH_TW_MESSAGES: LocaleDictionary = {
@@ -722,6 +780,10 @@ export const ZH_TW_MESSAGES: LocaleDictionary = {
   "discover.facetCircle": "社團",
   "discover.showMoreChips": "展開其餘 {count} 項 (共 {total} 項)",
   "discover.showFewerChips": "收起部分",
+  "discover.ageAll": "全部",
+  "discover.ageGeneral": "全年齡 (SFW)",
+  "discover.ageR15": "R15",
+  "discover.ageAdult": "R18",
 
   "download.title": "下載工作台",
   "download.subtitle": "取得作品資訊、精準勾選檔案，或批次匯入下載清單。",
@@ -842,6 +904,21 @@ export const ZH_TW_MESSAGES: LocaleDictionary = {
   "player.loopOne": "單曲循環",
   "player.loopAll": "清單循環",
   "player.lyricsTooltip": "播放佇列與同步歌詞",
+
+  "dlsite.storeLabel": "DLsite 官方作品資訊",
+  "dlsite.fetchAction": "取得 DLsite 資訊",
+  "dlsite.hideAction": "收起",
+  "dlsite.openStore": "在 DLsite 開啟",
+  "dlsite.refresh": "重新整理 DLsite 資訊",
+  "dlsite.loading": "正在取得 DLsite 官方中繼資料...",
+  "dlsite.notFound": "在 DLsite 上找不到該作品或暫時無法連線。",
+  "dlsite.retry": "重試",
+  "dlsite.series": "系列",
+  "dlsite.samples": "預覽圖",
+  "dlsite.cached": "已快取",
+  "dlsite.live": "即時",
+  "dlsite.showMore": "展開完整簡介",
+  "dlsite.showLess": "收起簡介",
 };
 
 const DICTS: Record<LocaleCode, LocaleDictionary> = {

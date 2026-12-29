@@ -1,3 +1,4 @@
+import json
 import re
 import sqlite3
 import threading
@@ -118,6 +119,15 @@ class LibraryVault:
                         track_title TEXT DEFAULT '',
                         position_sec REAL DEFAULT 0.0,
                         updated_at TIMESTAMP NOT NULL
+                    )
+                """)
+                self.conn.execute("""
+                    CREATE TABLE IF NOT EXISTS dlsite_cache (
+                        work_code TEXT NOT NULL,
+                        locale TEXT NOT NULL,
+                        payload_json TEXT NOT NULL,
+                        updated_at TIMESTAMP NOT NULL,
+                        PRIMARY KEY (work_code, locale)
                     )
                 """)
                 # Migration: add missing columns via PRAGMA table_info
@@ -836,4 +846,55 @@ class LibraryVault:
                    ORDER BY cnt DESC, name ASC"""
             ).fetchall()
         return [(str(row["name"]), int(row["cnt"])) for row in rows]
+
+    def get_dlsite_cache(
+        self,
+        work_code: str,
+        locale: str,
+        *,
+        max_age_seconds: int = 86400,
+    ) -> Optional[Dict[str, Any]]:
+        """Return a fresh cached DLsite metadata payload for (work_code, locale) if present."""
+        code_clean = str(work_code or "").strip().upper()
+        loc_clean = str(locale or "").strip()
+        if not code_clean or not loc_clean:
+            return None
+        with self._get_lock():
+            row = self.conn.execute(
+                "SELECT payload_json, updated_at FROM dlsite_cache WHERE work_code = ? AND locale = ?",
+                (code_clean, loc_clean),
+            ).fetchone()
+        if row is None:
+            return None
+        try:
+            updated_dt = datetime.fromisoformat(str(row["updated_at"]))
+            if updated_dt.tzinfo is None:
+                updated_dt = updated_dt.replace(tzinfo=timezone.utc)
+            if (datetime.now(timezone.utc) - updated_dt).total_seconds() > max_age_seconds:
+                return None
+            payload = json.loads(str(row["payload_json"]))
+            if isinstance(payload, dict):
+                payload["cached"] = True
+                return payload
+        except Exception:
+            return None
+        return None
+
+    def upsert_dlsite_cache(self, work_code: str, locale: str, payload: Dict[str, Any]) -> None:
+        """Persist DLsite metadata payload keyed by (work_code, locale)."""
+        code_clean = str(work_code or "").strip().upper()
+        loc_clean = str(locale or "").strip()
+        if not code_clean or not loc_clean or not isinstance(payload, dict):
+            return
+        now_iso = datetime.now(timezone.utc).isoformat()
+        with self._get_lock():
+            with self.conn:
+                self.conn.execute(
+                    """INSERT INTO dlsite_cache (work_code, locale, payload_json, updated_at)
+                       VALUES (?, ?, ?, ?)
+                       ON CONFLICT(work_code, locale) DO UPDATE SET
+                         payload_json = excluded.payload_json,
+                         updated_at = excluded.updated_at""",
+                    (code_clean, loc_clean, json.dumps(payload, ensure_ascii=False), now_iso),
+                )
 

@@ -32,6 +32,34 @@ export interface WorkMetadata {
   in_library?: boolean;
 }
 
+export interface DLsiteWorkInfo {
+  work_code: string;
+  locale: string;
+  site: string;
+  store_url: string;
+  title: string;
+  circle: string;
+  cv: string[];
+  series: string;
+  genres: string[];
+  age_category: string;
+  work_type: string;
+  release_date: string;
+  price: number;
+  official_price: number;
+  discount_rate: number;
+  rating: number;
+  rate_count: number;
+  dl_count: number;
+  intro: string;
+  description: string;
+  cover_url: string;
+  sample_images: string[];
+  file_size: string;
+  fetched_at: string;
+  cached?: boolean;
+}
+
 export interface TrackItem {
   id: string;
   title: string;
@@ -522,6 +550,13 @@ export const api = {
   // Works & Library
   getWorkMetadata: (rjId: string) =>
     fetchApi<WorkMetadata>(`/api/works/${encodeURIComponent(rjId)}`),
+  getWorkDLsiteInfo: (rjId: string, locale = "ja", refresh = false) =>
+    fetchApi<DLsiteWorkInfo>(
+      `/api/works/${encodeURIComponent(rjId)}/dlsite${buildQuery({
+        locale,
+        refresh: refresh ? "true" : undefined,
+      })}`,
+    ),
   getWorkTracks: (rjId: string, mode: "download" | "stream" = "download") =>
     fetchApi<TrackItem[]>(
       `/api/works/${encodeURIComponent(rjId)}/tracks${mode === "stream" ? "?mode=stream" : ""}`,

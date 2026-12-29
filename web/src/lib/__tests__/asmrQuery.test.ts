@@ -54,7 +54,7 @@ describe("asmrQuery parser and serializer", () => {
     expect(resolved.displayLabel).toBe("Hypnosis Voice");
 
     expect(formatModifierLabel("price", "0")).toBe("Free (¥0)");
-    expect(formatModifierLabel("age", "general")).toBe("All Ages");
+    expect(formatModifierLabel("age", "general")).toBe("General (SFW)");
   });
 
   it("switches tag display labels dynamically for en, ja, zh-CN, and zh-TW locales", () => {

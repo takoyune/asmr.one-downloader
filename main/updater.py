@@ -47,9 +47,9 @@ class GitHubUpdater:
         data = self._fetch_json(self.api_url)
         return data if isinstance(data, dict) else None
 
-    def fetch_recent_releases(self, limit: int = 5) -> Optional[List[Dict[str, Any]]]:
+    def fetch_recent_releases(self, limit: int = 20) -> Optional[List[Dict[str, Any]]]:
         """Fetch up to `limit` recent non-draft GitHub releases."""
-        bounded = max(1, min(int(limit), 10))
+        bounded = max(1, min(int(limit), 30))
         url = f"https://api.github.com/repos/{self.repo}/releases?per_page={bounded}"
         data = self._fetch_json(url)
         if not isinstance(data, list):
@@ -130,7 +130,7 @@ class GitHubUpdater:
     def check_for_updates_detailed(
         self,
         current_ver: str = APP_VERSION,
-        limit: int = 5,
+        limit: int = 20,
     ) -> Dict[str, Any]:
         """Return rich update status plus recent release notes for the Web UI."""
         recent_raw = self.fetch_recent_releases(limit=limit)

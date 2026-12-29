@@ -438,7 +438,7 @@ export function SettingsPage() {
       ...settings,
       ...resolvedNumbers,
       proxy: settings.proxy?.trim() ? settings.proxy.trim() : null,
-      dns: settings.dns?.trim() ? settings.dns.trim() : null,
+      dns: settings.dns?.trim() ?? "",
       audio_language_priority: parseListInput(audioLangDraft),
       tag_language_priority: parseListInput(tagLangDraft),
       format_priority: parseListInput(formatDraft),

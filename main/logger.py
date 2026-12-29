@@ -8,6 +8,14 @@ class InterceptHandler(logging.Handler):
     Intercepts standard logging messages toward your Loguru sinks.
     """
     def emit(self, record):
+        msg = record.getMessage()
+        if (
+            record.name == "uvicorn.access"
+            and record.levelno < logging.WARNING
+            and "/api/system/logs" in msg
+        ):
+            return
+
         # Get corresponding Loguru level if it exists
         try:
             level = logger.level(record.levelname).name
@@ -21,7 +29,7 @@ class InterceptHandler(logging.Handler):
             depth += 1
 
         logger.opt(depth=depth, exception=record.exc_info).log(
-            level, record.getMessage()
+            level, msg
         )
 
 def setup_logger(verbose: bool = False):

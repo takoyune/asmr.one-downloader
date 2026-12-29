@@ -1387,8 +1387,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.3"
-    assert app.version == "2.0.3"
+    assert APP_VERSION == "v2.0.4"
+    assert app.version == "2.0.4"
 
     vault = _create_memory_vault()
     vault.register(
@@ -1689,6 +1689,172 @@ def test_system_update_check_releases_list_and_graceful_shutdown(monkeypatch):
     finally:
         app.dependency_overrides.pop(sys_route.get_ws_hub, None)
         sys_route._clear_update_cache()
+
+
+def test_dlsite_parser_cache_and_endpoint(monkeypatch):
+    import server.routes.works as works_route
+    from main.dlsite import normalize_dlsite_locale, parse_dlsite_product_payload
+    from server.main_server import app
+
+    assert normalize_dlsite_locale("en") == "en_US"
+    assert normalize_dlsite_locale("ja") == "ja_JP"
+    assert normalize_dlsite_locale("zh-CN") == "zh_CN"
+    assert normalize_dlsite_locale("zh-TW") == "zh_TW"
+
+    parsed = parse_dlsite_product_payload(
+        "RJ0123456",
+        site="maniax",
+        locale="en",
+        product_json=[
+            {
+                "work_name": "<b>Ear Cleaning <script>alert(1)</script>Session</b>",
+                "maker_name": "Studio Test",
+                "series_name": "Sleep Series",
+                "age_category_string": "R18",
+                "work_type_string": "Voice / ASMR",
+                "regist_date": "2026-03-14 00:00:00",
+                "price": 1320,
+                "official_price": 1650,
+                "discount_rate": 20,
+                "rate_average_2dp": 4.92,
+                "rate_count": 48,
+                "dl_count": 1200,
+                "intro_s": "Warm <i>binaural</i> whisper.",
+                "genres": [{"name": "Ear Cleaning"}, {"name": "Whispering"}],
+                "cregit": {"voice_by": [{"name": "CV Alpha"}]},
+                "image_main": {"url": "//img.dlsite.jp/modpub/images2/work/doujin/RJ0123000/RJ0123456_img_main.jpg"},
+                "image_samples": [
+                    {"url": "//img.dlsite.jp/modpub/images2/work/doujin/RJ0123000/RJ0123456_img_smp1.jpg"},
+                    {"url": "javascript:alert(1)"},
+                    {"url": "https://evil.example.com/bad.jpg"},
+                ],
+            }
+        ],
+        ajax_json={"RJ0123456": {"price": 990, "discount_rate": 40}},
+    )
+    assert parsed is not None
+    assert parsed["locale"] == "en_US"
+    assert parsed["title"] == "Ear Cleaning alert(1)Session"
+    assert parsed["intro"] == "Warm binaural whisper."
+    assert parsed["series"] == "Sleep Series"
+    assert parsed["price"] == 990
+    assert parsed["discount_rate"] == 40
+    assert parsed["genres"] == ["Ear Cleaning", "Whispering"]
+    assert parsed["cv"] == ["CV Alpha"]
+    assert parsed["cover_url"] == "https://img.dlsite.jp/modpub/images2/work/doujin/RJ0123000/RJ0123456_img_main.jpg"
+    assert parsed["sample_images"] == [
+        "https://img.dlsite.jp/modpub/images2/work/doujin/RJ0123000/RJ0123456_img_smp1.jpg"
+    ]
+
+    vault = _create_memory_vault()
+    calls = []
+
+    async def fake_fetch_dlsite(work_code: str, *, locale=None, proxy=None, timeout=20):
+        calls.append((work_code, locale))
+        if work_code == "RJ999999":
+            return None
+        return {
+            **parsed,
+            "work_code": work_code,
+            "locale": normalize_dlsite_locale(locale),
+            "cached": False,
+        }
+
+    monkeypatch.setattr(works_route, "fetch_dlsite_work_info", fake_fetch_dlsite)
+    app.dependency_overrides[get_db] = lambda: vault
+    try:
+        client = TestClient(app)
+
+        first = client.get("/api/works/RJ0123456/dlsite", params={"locale": "zh-CN"})
+        assert first.status_code == 200
+        assert first.json()["locale"] == "zh_CN"
+        assert first.json()["cached"] is False
+        assert len(calls) == 1
+
+        # Second call hits SQLite dlsite_cache
+        second = client.get("/api/works/RJ0123456/dlsite", params={"locale": "zh-CN"})
+        assert second.status_code == 200
+        assert second.json()["cached"] is True
+        assert len(calls) == 1
+
+        # refresh=true bypasses cache
+        third = client.get("/api/works/RJ0123456/dlsite", params={"locale": "zh-CN", "refresh": "true"})
+        assert third.status_code == 200
+        assert third.json()["cached"] is False
+        assert len(calls) == 2
+
+        # Missing product returns structured 404 not_found
+        missing = client.get("/api/works/RJ999999/dlsite")
+        assert missing.status_code == 404
+        assert missing.json()["error"]["code"] == "not_found"
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        vault.close()
+
+
+def test_settings_null_dns_save_and_mirror_up_status(tmp_path, monkeypatch):
+    import main.config as config_mod
+    from main.config import ConfigManager
+    from main.network import NetworkDiagnostics
+    from server.main_server import app
+
+    monkeypatch.setattr(config_mod, "CONFIG_FILE", tmp_path / "config.json")
+    cfg = ConfigManager()
+
+    async def fake_latencies(proxy=None, dns=None):
+        return [
+            ("https://api.asmr-300.com", 0.155, None, None),
+            ("https://api.asmr-200.com", float("inf"), "Timeout", None),
+        ]
+
+    monkeypatch.setattr(NetworkDiagnostics, "get_all_latencies", fake_latencies)
+    app.dependency_overrides[get_config] = lambda: cfg
+    try:
+        client = TestClient(app)
+
+        # Issue #12: saving preferences with dns=None succeeds cleanly instead of 422
+        payload = client.get("/api/settings").json()
+        payload["dns"] = None
+        save_resp = client.post("/api/settings", json=payload)
+        assert save_resp.status_code == 200
+        assert save_resp.json()["dns"] == ""
+
+        # Issue #10: healthy live probe reports UP instead of UNKNOWN even when UptimeRobot is None
+        mirrors = client.get("/api/mirrors")
+        assert mirrors.status_code == 200
+        rows = {m["url"]: m for m in mirrors.json()}
+        assert rows["https://api.asmr-300.com"]["status"] == "UP"
+        assert rows["https://api.asmr-300.com"]["latency_ms"] == 155
+        assert rows["https://api.asmr-200.com"]["status"] == "DOWN"
+        assert rows["https://api.asmr-200.com"]["error"] == "Timeout"
+    finally:
+        app.dependency_overrides.pop(get_config, None)
+
+
+def test_system_logs_filter_finds_errors_across_large_log(tmp_path, monkeypatch):
+    import main.constants as constants_mod
+    from server.main_server import app
+
+    fake_log = tmp_path / "singularity.log"
+    lines = [
+        "2026-12-29 18:00:00 | ERROR    | main:10 - Boom error",
+        "Traceback (most recent call last):",
+        "  File 'main/app.py', line 42, in run",
+    ]
+    # Append >150 KB of INFO lines after the error (beyond old 100 KB tail cap)
+    lines.extend([f"2026-12-29 18:01:00 | INFO     | worker:{i} - {'x' * 120}" for i in range(1200)])
+    fake_log.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    monkeypatch.setattr(constants_mod, "LOG_FILE", fake_log)
+
+    client = TestClient(app)
+    resp = client.get("/api/system/logs", params={"lines": 50, "level": "ERROR"})
+    assert resp.status_code == 200
+    out = resp.json()["lines"]
+    assert len(out) == 3
+    assert "Boom error" in out[0]
+    assert "Traceback" in out[1]
+
+
 
 
 

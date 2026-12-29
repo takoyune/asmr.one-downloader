@@ -92,6 +92,16 @@ export const WORK_TYPES: ReadonlyArray<{ value: WorkTypeFilter; label: string }>
   { value: "2", label: "Video" },
 ];
 
+const AGE_QUICK_FILTERS: ReadonlyArray<{
+  value: string;
+  labelKey: "discover.ageAll" | "discover.ageGeneral" | "discover.ageR15" | "discover.ageAdult";
+}> = [
+  { value: "", labelKey: "discover.ageAll" },
+  { value: "general", labelKey: "discover.ageGeneral" },
+  { value: "r15", labelKey: "discover.ageR15" },
+  { value: "adult", labelKey: "discover.ageAdult" },
+];
+
 interface DiscoverFilterBarProps {
   mode: SearchMode;
   onModeChange: (mode: SearchMode) => void;
@@ -660,6 +670,36 @@ export function DiscoverFilterBar({
                 }`}
               >
                 {t(WORK_TYPE_KEYS[wt.value])}
+              </button>
+            );
+          })}
+        </div>
+
+        <div
+          className="inline-flex rounded-md border border-[var(--border)] bg-[var(--surface)] overflow-hidden"
+          role="group"
+          aria-label="Age rating filter"
+        >
+          {AGE_QUICK_FILTERS.map((ageOpt, idx) => {
+            const active = scalarValues.age === ageOpt.value;
+            return (
+              <button
+                key={ageOpt.value || "all"}
+                type="button"
+                aria-pressed={active}
+                onClick={() => onSetScalarModifier("age", ageOpt.value)}
+                title={
+                  ageOpt.value ? `Filter by $age:${ageOpt.value}$` : "Show all works (no age filter)"
+                }
+                className={`h-8 px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                  idx > 0 ? "border-l border-[var(--border)]" : ""
+                } ${
+                  active
+                    ? "bg-[var(--accent)] text-[var(--bg)]"
+                    : "text-[var(--text-muted)] hover:text-[var(--text)]"
+                }`}
+              >
+                {t(ageOpt.labelKey)}
               </button>
             );
           })}

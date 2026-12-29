@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE Downloader</h1>
   <p><strong>A full-stack Web Workstation &amp; asynchronous Terminal Downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bilingual-tagged, and auto-updatable.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.3-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.4-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-requirements)
@@ -21,7 +21,7 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview
 
-> **v2.0.3 — Full-Stack Web Workstation with 4-Language UI & Tag Localization (`EN` / `日本語` / `简体中文` / `繁體中文`)!**
+> **v2.0.4 — Full-Stack Web Workstation with DLsite Official Store Enrichment, 4-Language UI & Tag Localization, and Scalable Release Diagnostics!**
 
 | Discover & Query Composer | Download & Live Queue |
 |:---:|:---:|
@@ -60,10 +60,11 @@ Read **[`WHATS_NEW_V2.0.md`](WHATS_NEW_V2.0.md)** for the complete release break
 - **Discover, Library & Inspector UI** — Browse ASMR.ONE online mirrors with high-resolution Cover Lightbox previews, **Heard / Played** tracking, multi-folder queue selection, SQLite `Unheard / In Progress / Heard` filtering, **Continue Listening** resume strip, synced `.lrc`/`.vtt`/`.srt` lyrics, and **Last Used** variant-folder memory.
 - **ASMR.ONE Query Composer & Bilingual Tags** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `$-...$` exclusion filters visually, apply curated **Search Recipes**, browse **Circles (`$circle:`)**, and translate 110+ curated JA/ZH-to-EN tags automatically.
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> Extension Bridge, Localization & System Control (`v2.0.3`)
-- **4-Language Web UI & Dynamic Tags (`EN` / `日本語` / `简体中文` / `繁體中文`)** — Switch the entire Web UI and catalog/library/inspector tags in one click (`EN | 日本語 | 简 | 繁`) while keeping canonical `$tagw:` search syntax intact.
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite Enrichment, Localization & System Diagnostics (`v2.0.4`)
+- **DLsite Official Store Metadata (`RJ` / `VJ` / `BJ`)** — Inspect localized DLsite titles, series, sale prices/discounts, synopsis descriptions, sample image galleries with lightbox view, and direct store links inside both Work Inspector and Download Cards (also supports pasting `dlsite.com/.../product_id/...` URLs directly).
+- **4-Language Web UI, Age Quick Filter & Dynamic Tags (`EN` / `日本語` / `简体中文` / `繁體中文`)** — Switch the entire Web UI and catalog/library/inspector tags in one click (`EN | 日本語 | 简 | 繁`) while keeping canonical `$tagw:` search syntax intact, plus 1-click **All / General (SFW) / R15 / R18** age rating pills on Discover.
 - **Translate Web Chrome Bridge** — Configure providers, toggle CJK-only filtering, target `en` / `ja` / `zh-CN` / `zh-TW`, download `Translate-Web.zip` directly from **Settings**, and translate full pages or individual works ([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).
-- **In-App Server Controls, Local Facets & Log Export** — Restart/Stop the server or install updates from a structured **"What's Updated"** view inside `/system`, filter local Library works by bilingual tags/CVs/Circles, wrap files under a top-level **`Root`** folder, export redacted bug-report logs, and serve SPA HTML with `no-store` caching so launches always load the latest UI.
+- **In-App Server Controls, Release History & Live Log Viewer** — Restart/Stop the server, browse up to 20 releases in a scrollable master-detail **"What's Updated"** view, check accurate live **UP / DOWN** mirror status, and inspect clean filtered logs in the Live `singularity.log` Viewer.
 - **One-Click Windows Auto-Updater** — Run **`update.bat`** (or `python main.py update`) to pull the newest GitHub release or git tag safely while snapshotting `config.json` and `history.db` into `.update_backup\`.
 - **Cross-Platform Hardening & CI** — Silences Windows `WinError 10054` disconnect tracebacks, validates mirror hosts against SSRF, and passes all Ubuntu + Windows Python `3.10`–`3.12` and React/TypeScript checks in CI.
 

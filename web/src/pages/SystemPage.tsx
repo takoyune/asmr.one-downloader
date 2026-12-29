@@ -88,20 +88,22 @@ function parseReleaseNotes(markdown: string): ReleaseNoteBlock[] {
   return blocks;
 }
 
-function getLogLineClass(line: string): string {
-  if (/\|\s*(ERROR|CRITICAL)\s*\|/i.test(line)) {
-    return "text-[var(--error)]";
-  }
-  if (/\|\s*WARNING\s*\|/i.test(line)) {
-    return "text-[var(--accent)]";
-  }
-  if (/\|\s*DEBUG\s*\|/i.test(line)) {
-    return "text-[var(--text-muted)]";
-  }
-  if (/\|\s*INFO\s*\|/i.test(line)) {
-    return "text-[var(--text)]";
-  }
-  return "text-[var(--text)]";
+function computeLogLineClasses(lines: string[]): string[] {
+  let activeClass = "text-[var(--text)]";
+  return lines.map((line) => {
+    if (/^\d{4}-\d{2}-\d{2}\s+\d{2}:\d{2}:\d{2}|^\d{2}:\d{2}:\d{2}\s+\|/.test(line)) {
+      if (/\|\s*(ERROR|CRITICAL)\s*\|/i.test(line)) {
+        activeClass = "text-[var(--error)]";
+      } else if (/\|\s*WARNING\s*\|/i.test(line)) {
+        activeClass = "text-[var(--accent)]";
+      } else if (/\|\s*DEBUG\s*\|/i.test(line)) {
+        activeClass = "text-[var(--text-muted)]";
+      } else {
+        activeClass = "text-[var(--text)]";
+      }
+    }
+    return activeClass;
+  });
 }
 
 export function SystemPage() {
@@ -137,6 +139,7 @@ export function SystemPage() {
   const [autoScrollLogs, setAutoScrollLogs] = useState(true);
   const [isExportingLogs, setIsExportingLogs] = useState(false);
   const logContainerRef = useRef<HTMLDivElement | null>(null);
+  const logsReqIdRef = useRef(0);
 
   // Confirm Dialog
   const [confirmState, setConfirmState] = useState<{
@@ -188,14 +191,20 @@ export function SystemPage() {
 
   const fetchLogs = useCallback(
     async (silent = false) => {
+      const reqId = ++logsReqIdRef.current;
       if (!silent) setIsLoadingLogs(true);
       try {
         const res = await api.getSystemLogs(logCount, logLevel);
+        if (reqId !== logsReqIdRef.current) return;
         setLogLines(res.lines ?? []);
       } catch {
-        if (!silent) toast.error("Failed to fetch system logs.");
+        if (!silent && reqId === logsReqIdRef.current) {
+          toast.error("Failed to fetch system logs.");
+        }
       } finally {
-        if (!silent) setIsLoadingLogs(false);
+        if (!silent && reqId === logsReqIdRef.current) {
+          setIsLoadingLogs(false);
+        }
       }
     },
     [logCount, logLevel],
@@ -450,6 +459,8 @@ export function SystemPage() {
       ? parseReleaseNotes(updateResult.release_notes)
       : [];
 
+  const logLineClasses = computeLogLineClasses(logLines);
+
   return (
     <div className="flex flex-col h-full p-6 md:p-8 overflow-y-auto">
       <div className="flex flex-wrap items-end justify-between gap-4 mb-6">
@@ -585,7 +596,7 @@ export function SystemPage() {
                     </div>
                     {updateResult.has_update && (
                       <div className="text-xs font-normal text-[var(--text-muted)] mt-0.5">
-                        Installed {updateResult.current_version} -&gt; Latest{" "}
+                        Installed {updateResult.current_version} → Latest{" "}
                         {updateResult.latest_version}
                       </div>
                     )}
@@ -632,108 +643,190 @@ export function SystemPage() {
 
               {/* Recent Releases Selector + Formatted What's Updated List */}
               {(releasesList.length > 0 || activeReleaseBlocks.length > 0) && (
-                <div className="p-4 rounded-lg border border-hairline bg-[var(--bg)] space-y-3">
+                <div className="rounded-lg border border-hairline bg-[var(--bg)] overflow-hidden">
                   {releasesList.length > 0 && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-hairline">
-                      <span className="text-xs font-medium text-[var(--text-muted)]">
-                        {t("system.whatsUpdated")}
+                    <div className="md:hidden px-4 py-3 border-b border-hairline flex items-center justify-between gap-3">
+                      <span className="text-xs font-medium text-[var(--text-muted)] shrink-0">
+                        {t("system.whatsUpdated")} ({releasesList.length})
                       </span>
-                      <div className="flex flex-wrap items-center gap-1.5">
+                      <select
+                        value={activeRelease?.tag ?? ""}
+                        onChange={(e) => setSelectedReleaseTag(e.target.value)}
+                        aria-label={t("system.whatsUpdated")}
+                        className="h-8 max-w-[65%] rounded-md border border-hairline bg-[var(--surface)] px-2.5 text-xs font-mono tabular-nums text-[var(--text)] cursor-pointer"
+                      >
                         {releasesList.map((rel) => {
-                          const selected =
-                            (activeRelease?.tag ?? "") === rel.tag;
+                          const statusSuffix = rel.is_current
+                            ? " (current)"
+                            : rel.is_newer
+                              ? " (new)"
+                              : "";
+                          const dateSuffix = rel.published_at
+                            ? ` · ${rel.published_at.slice(0, 10)}`
+                            : "";
                           return (
-                            <button
-                              key={rel.tag}
-                              type="button"
-                              onClick={() => setSelectedReleaseTag(rel.tag)}
-                              className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded border text-xs font-mono cursor-pointer transition-colors ${
-                                selected
-                                  ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
-                                  : "border-hairline bg-[var(--surface)] text-[var(--text-muted)] hover:text-[var(--text)]"
-                              }`}
-                            >
-                              <span>{rel.tag}</span>
-                              {rel.is_newer && (
-                                <span className="px-1 rounded bg-[var(--accent)] text-[var(--bg)] text-[10px] font-sans font-semibold">
-                                  NEW
-                                </span>
-                              )}
-                              {rel.is_current && (
-                                <span className="text-[10px] text-[var(--success)]">
-                                  current
-                                </span>
-                              )}
-                            </button>
+                            <option key={rel.tag} value={rel.tag}>
+                              {`${rel.tag}${statusSuffix}${dateSuffix}`}
+                            </option>
                           );
                         })}
-                      </div>
+                      </select>
                     </div>
                   )}
 
-                  {activeRelease && (
-                    <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
-                      <span className="font-semibold text-[var(--text)]">
-                        {activeRelease.name}
-                      </span>
-                      {activeRelease.published_at && (
-                        <span className="font-mono text-[var(--text-muted)] tabular-nums">
-                          {activeRelease.published_at.slice(0, 10)}
-                        </span>
+                  <div
+                    className={
+                      releasesList.length > 0
+                        ? "grid grid-cols-1 md:grid-cols-[240px_minmax(0,1fr)]"
+                        : "flex flex-col"
+                    }
+                  >
+                    {releasesList.length > 0 && (
+                      <div className="hidden md:flex md:flex-col md:border-r border-hairline bg-[var(--surface)]/30">
+                        <div className="h-9 px-3 border-b border-hairline flex items-center justify-between">
+                          <span className="text-xs font-medium text-[var(--text-muted)]">
+                            {t("system.whatsUpdated")}
+                          </span>
+                          <span className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
+                            {releasesList.length}
+                          </span>
+                        </div>
+                        <div
+                          role="listbox"
+                          aria-label={t("system.whatsUpdated")}
+                          className="max-h-72 overflow-y-auto p-1.5 space-y-1"
+                        >
+                          {releasesList.map((rel) => {
+                            const selected = (activeRelease?.tag ?? "") === rel.tag;
+                            const dotColor = rel.is_newer
+                              ? "bg-[var(--accent)]"
+                              : rel.is_current
+                                ? "bg-[var(--success)]"
+                                : "bg-[var(--text-muted)]/35";
+                            return (
+                              <button
+                                key={rel.tag}
+                                type="button"
+                                role="option"
+                                aria-selected={selected}
+                                onClick={() => setSelectedReleaseTag(rel.tag)}
+                                className={`h-9 w-full px-2.5 rounded-md border flex items-center justify-between gap-2 text-left cursor-pointer transition-colors ${
+                                  selected
+                                    ? "bg-[var(--surface)] border-hairline text-[var(--text)]"
+                                    : "border-transparent text-[var(--text-muted)] hover:bg-[var(--surface)]/60 hover:text-[var(--text)]"
+                                }`}
+                              >
+                                <span className="flex items-center gap-2 min-w-0">
+                                  <span
+                                    aria-hidden="true"
+                                    className={`w-1.5 h-1.5 rounded-full shrink-0 ${dotColor}`}
+                                  />
+                                  <span
+                                    className={`font-mono text-xs tabular-nums truncate ${
+                                      selected ? "font-medium text-[var(--text)]" : ""
+                                    }`}
+                                  >
+                                    {rel.tag}
+                                  </span>
+                                </span>
+                                <span className="shrink-0 font-mono text-[11px] tabular-nums">
+                                  {rel.is_current ? (
+                                    <span className="text-[var(--success)]">current</span>
+                                  ) : rel.is_newer ? (
+                                    <span className="text-[var(--accent)]">new</span>
+                                  ) : rel.published_at ? (
+                                    <span className="text-[var(--text-muted)]">
+                                      {rel.published_at.slice(0, 10)}
+                                    </span>
+                                  ) : null}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    <div className="flex flex-col min-w-0">
+                      {activeRelease && (
+                        <div className="min-h-9 px-4 py-2 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+                          <span className="text-xs font-medium text-[var(--text)] truncate">
+                            {activeRelease.name}
+                          </span>
+                          <div className="flex items-center gap-3 shrink-0">
+                            {activeRelease.published_at && (
+                              <span className="font-mono text-xs tabular-nums text-[var(--text-muted)]">
+                                {activeRelease.published_at.slice(0, 10)}
+                              </span>
+                            )}
+                            {activeRelease.url && (
+                              <a
+                                href={activeRelease.url}
+                                target="_blank"
+                                rel="noreferrer"
+                                aria-label={`Open ${activeRelease.tag} on GitHub`}
+                                title={`Open ${activeRelease.tag} on GitHub`}
+                                className="inline-flex items-center text-[var(--text-muted)] hover:text-[var(--accent)] transition-colors"
+                              >
+                                <ArrowSquareOut size={13} />
+                              </a>
+                            )}
+                          </div>
+                        </div>
+                      )}
+
+                      {activeReleaseBlocks.length > 0 ? (
+                        <div className="p-4 space-y-2 max-h-72 overflow-y-auto text-xs leading-relaxed">
+                          {activeReleaseBlocks.map((block, idx) => {
+                            if (block.kind === "heading") {
+                              return (
+                                <div
+                                  key={idx}
+                                  className="pt-2 first:pt-0 text-xs font-medium text-[var(--accent)]"
+                                >
+                                  {block.body}
+                                </div>
+                              );
+                            }
+                            if (block.kind === "bullet") {
+                              return (
+                                <div
+                                  key={idx}
+                                  className="flex items-start gap-2.5 text-[var(--text-muted)]"
+                                >
+                                  <span
+                                    aria-hidden="true"
+                                    className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"
+                                  />
+                                  <span>
+                                    {block.title ? (
+                                      <>
+                                        <strong className="text-[var(--text)] font-medium">
+                                          {block.title}:
+                                        </strong>{" "}
+                                        {block.body}
+                                      </>
+                                    ) : (
+                                      block.body
+                                    )}
+                                  </span>
+                                </div>
+                              );
+                            }
+                            return (
+                              <p key={idx} className="text-[var(--text-muted)]">
+                                {block.body}
+                              </p>
+                            );
+                          })}
+                        </div>
+                      ) : (
+                        <div className="p-4 text-xs text-[var(--text-muted)]">
+                          No changelog notes provided for this release.
+                        </div>
                       )}
                     </div>
-                  )}
-
-                  {activeReleaseBlocks.length > 0 ? (
-                    <div className="space-y-1.5 max-h-60 overflow-y-auto pr-1 text-xs leading-relaxed">
-                      {activeReleaseBlocks.map((block, idx) => {
-                        if (block.kind === "heading") {
-                          return (
-                            <div
-                              key={idx}
-                              className="pt-1.5 first:pt-0 text-[11px] font-mono uppercase tracking-wider text-[var(--accent)]"
-                            >
-                              {block.body}
-                            </div>
-                          );
-                        }
-                        if (block.kind === "bullet") {
-                          return (
-                            <div
-                              key={idx}
-                              className="flex items-start gap-2 text-[var(--text-muted)]"
-                            >
-                              <span
-                                aria-hidden="true"
-                                className="mt-1.5 w-1.5 h-1.5 rounded-full bg-[var(--accent)] shrink-0"
-                              />
-                              <span>
-                                {block.title ? (
-                                  <>
-                                    <strong className="text-[var(--text)] font-medium">
-                                      {block.title}:
-                                    </strong>{" "}
-                                    {block.body}
-                                  </>
-                                ) : (
-                                  block.body
-                                )}
-                              </span>
-                            </div>
-                          );
-                        }
-                        return (
-                          <p key={idx} className="text-[var(--text-muted)]">
-                            {block.body}
-                          </p>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    <p className="text-xs text-[var(--text-muted)]">
-                      No changelog bullets provided for this release.
-                    </p>
-                  )}
+                  </div>
                 </div>
               )}
             </div>
@@ -841,7 +934,11 @@ export function SystemPage() {
                         Status:{" "}
                         <span
                           className={
-                            m.status === "UP" ? "text-[var(--success)]" : "text-[var(--error)]"
+                            m.status === "UP"
+                              ? "text-[var(--success)]"
+                              : m.status === "DOWN" || Boolean(m.error)
+                                ? "text-[var(--error)]"
+                                : "text-[var(--text-muted)]"
                           }
                         >
                           {m.status}
@@ -1039,7 +1136,10 @@ export function SystemPage() {
                 disabled={isLoadingLogs}
                 className="cursor-pointer"
               >
-                <ArrowsClockwise size={14} />
+                <ArrowsClockwise
+                  size={14}
+                  className={isLoadingLogs && !shouldReduceMotion ? "animate-spin" : ""}
+                />
                 Refresh
               </Button>
             </div>
@@ -1047,6 +1147,14 @@ export function SystemPage() {
 
           <div
             ref={logContainerRef}
+            onScroll={() => {
+              const el = logContainerRef.current;
+              if (!el || !autoScrollLogs) return;
+              const distanceFromBottom = el.scrollHeight - el.scrollTop - el.clientHeight;
+              if (distanceFromBottom > 36) {
+                setAutoScrollLogs(false);
+              }
+            }}
             className="h-80 overflow-y-auto rounded-md border border-hairline bg-[var(--bg)] p-3 font-mono text-xs tabular-nums leading-relaxed space-y-0.5"
           >
             {logLines.length === 0 ? (
@@ -1055,7 +1163,10 @@ export function SystemPage() {
               </div>
             ) : (
               logLines.map((line, idx) => (
-                <div key={idx} className={`${getLogLineClass(line)} break-all`}>
+                <div
+                  key={idx}
+                  className={`${logLineClasses[idx]} whitespace-pre-wrap [overflow-wrap:anywhere]`}
+                >
                   {line}
                 </div>
               ))

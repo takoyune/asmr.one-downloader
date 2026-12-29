@@ -9,6 +9,7 @@ import {
 } from "@phosphor-icons/react";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import { CoverPreviewModal } from "@/components/media/CoverPreviewModal";
+import { DLsiteInfoPanel } from "@/components/media/DLsiteInfoPanel";
 import { Card, CardContent } from "@/components/ui/card";
 import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation } from "@/contexts/TranslationContext";
@@ -216,6 +217,8 @@ export function WorkMetadataCard({ metadata }: WorkMetadataCardProps) {
               </span>
             )}
           </div>
+
+          <DLsiteInfoPanel workCode={workCode} compact />
         </div>
       </CardContent>
     </Card>

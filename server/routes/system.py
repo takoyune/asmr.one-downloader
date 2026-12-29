@@ -55,6 +55,8 @@ async def update_settings(
     hub: WebSocketHub = Depends(get_ws_hub),
 ):
     update_data = settings.model_dump(exclude_unset=True)
+    if "dns" in update_data and update_data["dns"] is None:
+        update_data["dns"] = ""
     if "output_dir" in update_data and not str(update_data["output_dir"] or "").strip():
         raise RequestValidationError(
             [{"loc": ("body", "output_dir"), "msg": "output_dir cannot be empty", "type": "value_error"}]
@@ -156,7 +158,7 @@ async def get_mirrors(config: ConfigManager = Depends(get_config)):
             "url": r[0],
             "latency_ms": int(r[1] * 1000) if r[1] != float("inf") else -1,
             "error": r[2],
-            "status": r[3] or "UNKNOWN",
+            "status": "UP" if (r[2] is None and r[1] != float("inf")) else (r[3] or "DOWN"),
         }
         for r in results
     ]
@@ -270,7 +272,11 @@ def _read_log_tail(max_lines: int = 250, level: str = "ALL") -> List[str]:
     except OSError:
         return []
 
-    window_bytes = max(65536, max_lines * 512)
+    window_bytes = (
+        5 * 1024 * 1024
+        if level_pattern is not None
+        else max(65536, max_lines * 512)
+    )
     tail: deque[str] = deque(maxlen=max_lines)
     include_continuation = False
 
@@ -487,7 +493,7 @@ async def check_for_updates(refresh: bool = Query(default=False)):
                     return cached_payload
 
     updater = GitHubUpdater()
-    payload = await asyncio.to_thread(updater.check_for_updates_detailed, current_ver, 5)
+    payload = await asyncio.to_thread(updater.check_for_updates_detailed, current_ver, 20)
     if payload.get("reachable"):
         with _update_cache_lock:
             _update_cache_entry = (time.monotonic(), current_ver, payload)

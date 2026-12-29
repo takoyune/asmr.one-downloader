@@ -2,9 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [v2.0.4] - 2026-12-29
+
+### Added
+- **DLsite Official Metadata & Store Enrichment (`RJ` / `VJ` / `BJ`)**:
+  - Added [`main/dlsite.py`](main/dlsite.py) async client (`fetch_dlsite_work_info`) supporting localized storefront lookup (`en_US`, `ja_JP`, `zh_CN`, `zh_TW`), `dlsite_cache` persistence in [`main/db.py`](main/db.py), and `GET /api/works/{rj_code}/dlsite` in [`server/routes/works.py`](server/routes/works.py).
+  - Added reusable [`DLsiteInfoPanel.tsx`](web/src/components/media/DLsiteInfoPanel.tsx) inside [`WorkInspectorModal.tsx`](web/src/components/library/WorkInspectorModal.tsx) and [`WorkMetadataCard.tsx`](web/src/components/download/WorkMetadataCard.tsx) showing localized title, series, sale price/discount, genres, plain-text synopsis, lightbox sample images, and **Open on DLsite** link, plus `dlsite.com/.../product_id/...` URL parsing in [`RjCodeInput.tsx`](web/src/components/download/RjCodeInput.tsx).
+- **Direct Age Rating Quick Filter (Issue #11)**:
+  - Promoted a localized **All / General (SFW) / R15 / R18** segmented filter (`$age:general$`, `$age:r15$`, `$age:adult$`) directly onto the main Filter & Sort strip in [`DiscoverFilterBar.tsx`](web/src/components/discover/DiscoverFilterBar.tsx).
+
+### Fixed
+- **Preference Save 422 Error (Issue #12)**: Coerced `null` `dns` inputs to `""` in [`ConfigSchema`](main/config.py), [`update_settings`](server/routes/system.py), and [`SettingsPage.tsx`](web/src/pages/SettingsPage.tsx) so saving preferences with an empty DNS field succeeds cleanly instead of returning HTTP `422`.
+- **Mirror Status Display `UNKNOWN` (Issue #10)**: Updated `GET /api/mirrors` in [`server/routes/system.py`](server/routes/system.py) to report `"UP"` when a live mirror latency probe succeeds (and `"DOWN"` on failure) instead of falling back to red `"UNKNOWN"` when UptimeRobot metadata is unavailable, and refined neutral vs error status colors in [`SystemPage.tsx`](web/src/pages/SystemPage.tsx).
+- **Live `singularity.log` Viewer Fixes**: Suppressed self-polling `/api/system/logs` access log feedback loops in [`main/logger.py`](main/logger.py), expanded filtered log scan windows across up to `5 MB` in [`server/routes/system.py`](server/routes/system.py), and updated [`SystemPage.tsx`](web/src/pages/SystemPage.tsx) with request-ID ordering, inherited multi-line traceback severity coloring, whitespace/word-safe wrapping, and automatic Follow-Tail pause when scrolling up.
 
 ### Changed
+- Redesigned the release notes version selector in [`SystemPage.tsx`](web/src/pages/SystemPage.tsx) into a scalable master-detail scrollable version list (with a compact mobile `<select>` picker) and expanded `/api/system/update-check` in [`main/updater.py`](main/updater.py) and [`server/routes/system.py`](server/routes/system.py) to fetch up to `20` recent releases cleanly.
 - Upgraded Dark Slate <-> Warm Paper theme switching in [`ThemeContext.tsx`](web/src/contexts/ThemeContext.tsx), [`web/src/index.css`](web/src/index.css), and [`NavRail.tsx`](web/src/components/NavRail.tsx) using the View Transitions API radial crossfade (`theme-snap` guard + `cubic-bezier(0.22, 1, 0.36, 1)`) and a synchronized `theme-morph` CSS fallback, respecting `prefers-reduced-motion`.
 - Refreshed all four README Web Workstation preview screenshots under [`docs/screenshots/`](docs/screenshots/) (`web-discover.png`, `web-download.png`, `web-tools.png`, `web-extension.png`) to match the `v2.0.3` UI.
 

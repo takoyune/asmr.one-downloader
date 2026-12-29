@@ -39,6 +39,7 @@ import { useReducedMotion } from "framer-motion";
 import { toast } from "sonner";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import { CoverPreviewModal } from "@/components/media/CoverPreviewModal";
+import { DLsiteInfoPanel } from "@/components/media/DLsiteInfoPanel";
 import { WaveformBars } from "@/components/player/PlayerBar";
 import { Button } from "@/components/ui/button";
 import { usePlayer } from "@/contexts/PlayerContext";
@@ -933,6 +934,9 @@ export function WorkInspectorModal({
   const [activeCategory, setActiveCategory] = useState<InspectorCategory>("all");
   const [coverError, setCoverError] = useState(false);
   const [coverPreviewOpen, setCoverPreviewOpen] = useState(false);
+  const [dlsitePreviewTarget, setDlsitePreviewTarget] = useState<{ title: string; url: string } | null>(
+    null,
+  );
   const [favoritePending, setFavoritePending] = useState(false);
   const [playedPending, setPlayedPending] = useState(false);
   const [openingFolder, setOpeningFolder] = useState(false);
@@ -1193,7 +1197,7 @@ export function WorkInspectorModal({
         return;
       }
 
-      if (coverPreviewOpen) {
+      if (coverPreviewOpen || dlsitePreviewTarget !== null) {
         return;
       }
 
@@ -1220,6 +1224,7 @@ export function WorkInspectorModal({
   }, [
     workRjId,
     coverPreviewOpen,
+    dlsitePreviewTarget,
     lightboxIndex,
     imageFiles.length,
     activeVideo,
@@ -1652,6 +1657,11 @@ export function WorkInspectorModal({
                   ) : null}
                 </div>
 
+                <DLsiteInfoPanel
+                  workCode={workCode}
+                  onPreviewImage={(url, label) => setDlsitePreviewTarget({ title: label, url })}
+                />
+
                 {/* Action Strip */}
                 <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline">
                   <Button
@@ -1943,6 +1953,17 @@ export function WorkInspectorModal({
       </div>
 
       {/* Sub-Viewer Overlays */}
+      {dlsitePreviewTarget ? (
+        <CoverPreviewModal
+          target={{
+            rjId: workCode,
+            title: dlsitePreviewTarget.title,
+            coverUrl: dlsitePreviewTarget.url,
+          }}
+          onClose={() => setDlsitePreviewTarget(null)}
+        />
+      ) : null}
+
       {coverPreviewOpen && showCover ? (
         <CoverPreviewModal
           target={{ rjId: workCode, title: work.title, coverUrl: work.cover_url || "" }}

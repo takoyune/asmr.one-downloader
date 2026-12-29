@@ -91,8 +91,8 @@ export const DURATION_PRESET_OPTIONS: ReadonlyArray<{ value: string; label: stri
 ];
 
 export const AGE_PRESET_OPTIONS: ReadonlyArray<{ value: string; label: string }> = [
-  { value: "", label: "All ages" },
-  { value: "general", label: "General (All Ages)" },
+  { value: "", label: "All" },
+  { value: "general", label: "General (SFW)" },
   { value: "r15", label: "R15" },
   { value: "adult", label: "R18 / Adult" },
 ];
@@ -107,7 +107,7 @@ export const LANG_PRESET_OPTIONS: ReadonlyArray<{ value: string; label: string }
 ];
 
 const AGE_LABELS: Record<string, string> = {
-  general: "All Ages",
+  general: "General (SFW)",
   r15: "R15",
   adult: "R18",
 };

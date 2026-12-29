@@ -10,7 +10,7 @@ interface RjCodeInputProps {
 }
 
 const DIRECT_CODE_REGEX = /^((?:RJ|VJ|BJ)?\d{6,})$/i;
-const URL_CODE_REGEX = /(?:^|\/work\/)((?:RJ|VJ|BJ)?\d{6,})(?=[/?#\s]|$)/i;
+const URL_CODE_REGEX = /(?:^|\/work\/|product_id\/)((?:RJ|VJ|BJ)?\d{6,})(?=[./?#\s]|$)/i;
 
 export function extractWorkCode(raw: string): string | null {
   const trimmed = raw.trim();
@@ -43,7 +43,7 @@ export function RjCodeInput({ onFetch, isLoading }: RjCodeInputProps) {
 
     const extracted = extractWorkCode(candidate);
     if (!extracted) {
-      setError("Enter an RJ/VJ/BJ code (6+ digits) or asmr.one/work/RJ... URL.");
+      setError("Enter an RJ/VJ/BJ code (6+ digits) or an asmr.one / dlsite.com work URL.");
       if (!shouldReduceMotion) {
         setShake(true);
         window.setTimeout(() => setShake(false), 400);
@@ -90,8 +90,8 @@ export function RjCodeInput({ onFetch, isLoading }: RjCodeInputProps) {
           }}
           onPaste={handlePaste}
           onKeyDown={handleKeyDown}
-          placeholder="RJ01234567, VJ012345, BJ012345, or https://asmr.one/work/RJ01234567"
-          aria-label="Work code or asmr.one URL"
+          placeholder="RJ01234567, VJ012345, BJ012345, or asmr.one / dlsite.com URL"
+          aria-label="Work code or asmr.one / dlsite.com URL"
           className="pl-10 pr-32 h-11 text-sm font-mono tabular-nums bg-[var(--bg)] border-[var(--border)] focus-visible:ring-[var(--accent)]"
           disabled={isLoading}
         />

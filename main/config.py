@@ -2,7 +2,7 @@ import json
 import logging
 from pathlib import Path
 from typing import List, Optional
-from pydantic import BaseModel, Field, ValidationError
+from pydantic import BaseModel, Field, ValidationError, field_validator
 
 from main.constants import HOSTNAME_MIRRORS, CONFIG_FILE
 
@@ -42,6 +42,13 @@ class ConfigSchema(BaseModel):
     translate_cjk_only: bool = Field(default=True)
     translate_fields: List[str] = Field(default_factory=lambda: ["title", "circle", "tracks"])
     translate_auto_page: bool = Field(default=False)
+
+    @field_validator("dns", mode="before")
+    @classmethod
+    def coerce_none_dns(cls, v: object) -> str:
+        if v is None:
+            return ""
+        return str(v).strip()
 
 class ConfigManager:
     """Manages application configuration."""
