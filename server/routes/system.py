@@ -150,18 +150,25 @@ def get_stats(db: LibraryVault = Depends(get_db)):
     }
 
 
-@router.get("/api/mirrors")
-async def get_mirrors(config: ConfigManager = Depends(get_config)):
-    results = await NetworkDiagnostics.get_all_latencies(config.proxy, getattr(config, "dns", None))
+def _serialize_mirror_results(
+    results: List[Tuple[str, float, Optional[str], Optional[str]]],
+) -> List[Dict[str, Any]]:
     return [
         {
             "url": r[0],
             "latency_ms": int(r[1] * 1000) if r[1] != float("inf") else -1,
             "error": r[2],
-            "status": "UP" if (r[2] is None and r[1] != float("inf")) else (r[3] or "DOWN"),
+            # Trust our live probe for reachability; never mask local failures with UptimeRobot's "UP".
+            "status": "UP" if (r[2] is None and r[1] != float("inf")) else "DOWN",
         }
         for r in results
     ]
+
+
+@router.get("/api/mirrors")
+async def get_mirrors(config: ConfigManager = Depends(get_config)):
+    results = await NetworkDiagnostics.get_all_latencies(config.proxy, getattr(config, "dns", None))
+    return _serialize_mirror_results(results)
 
 
 @router.post("/api/mirrors/select-fastest")
@@ -169,8 +176,11 @@ async def select_fastest_mirror(
     config: ConfigManager = Depends(get_config),
     hub: WebSocketHub = Depends(get_ws_hub),
 ):
-    fastest = await NetworkDiagnostics.test_mirrors(config.proxy, getattr(config, "dns", None))
-    if fastest:
+    results = await NetworkDiagnostics.get_all_latencies(config.proxy, getattr(config, "dns", None))
+    serialized_mirrors = _serialize_mirror_results(results)
+    valid = [r for r in results if r[2] is None and r[1] != float("inf")]
+    if valid:
+        fastest = valid[0][0]
         prev_mirror = config.mirror
         config.mirror = fastest
         try:
@@ -179,8 +189,12 @@ async def select_fastest_mirror(
             config.mirror = prev_mirror
             raise AppAPIError(500, "config_save_failed", f"Failed to write config.json: {exc}")
         hub.broadcast_threadsafe({"type": "settings_updated", "mirror": fastest})
-        return {"status": "ok", "fastest": fastest}
-    return {"status": "error", "message": "All mirrors failed"}
+        return {"status": "ok", "fastest": fastest, "mirrors": serialized_mirrors}
+    return {
+        "status": "error",
+        "message": "All mirrors failed",
+        "mirrors": serialized_mirrors,
+    }
 
 
 @router.post("/api/system/db/repair")

@@ -1387,8 +1387,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.4"
-    assert app.version == "2.0.4"
+    assert APP_VERSION == "v2.0.5"
+    assert app.version == "2.0.5"
 
     vault = _create_memory_vault()
     vault.register(
@@ -1804,7 +1804,7 @@ def test_settings_null_dns_save_and_mirror_up_status(tmp_path, monkeypatch):
     async def fake_latencies(proxy=None, dns=None):
         return [
             ("https://api.asmr-300.com", 0.155, None, None),
-            ("https://api.asmr-200.com", float("inf"), "Timeout", None),
+            ("https://api.asmr-200.com", float("inf"), "Timeout", "UP"),
         ]
 
     monkeypatch.setattr(NetworkDiagnostics, "get_all_latencies", fake_latencies)
@@ -1819,7 +1819,7 @@ def test_settings_null_dns_save_and_mirror_up_status(tmp_path, monkeypatch):
         assert save_resp.status_code == 200
         assert save_resp.json()["dns"] == ""
 
-        # Issue #10: healthy live probe reports UP instead of UNKNOWN even when UptimeRobot is None
+        # Issue #10: healthy live probe reports UP without UNKNOWN; local failure reports DOWN even if UptimeRobot says UP
         mirrors = client.get("/api/mirrors")
         assert mirrors.status_code == 200
         rows = {m["url"]: m for m in mirrors.json()}
@@ -1827,6 +1827,21 @@ def test_settings_null_dns_save_and_mirror_up_status(tmp_path, monkeypatch):
         assert rows["https://api.asmr-300.com"]["latency_ms"] == 155
         assert rows["https://api.asmr-200.com"]["status"] == "DOWN"
         assert rows["https://api.asmr-200.com"]["error"] == "Timeout"
+
+        # Issue #10 follow-up: Find Fastest refreshes mirror rows even when all mirrors fail
+        async def all_down_latencies(proxy=None, dns=None):
+            return [
+                ("https://api.asmr-300.com", float("inf"), "Timeout", None),
+                ("https://api.asmr-200.com", float("inf"), "Connection Refused", "UP"),
+            ]
+
+        monkeypatch.setattr(NetworkDiagnostics, "get_all_latencies", all_down_latencies)
+        select_down = client.post("/api/mirrors/select-fastest")
+        assert select_down.status_code == 200
+        select_payload = select_down.json()
+        assert select_payload["status"] == "error"
+        assert [m["status"] for m in select_payload["mirrors"]] == ["DOWN", "DOWN"]
+        assert select_payload["mirrors"][1]["error"] == "Connection Refused"
     finally:
         app.dependency_overrides.pop(get_config, None)
 

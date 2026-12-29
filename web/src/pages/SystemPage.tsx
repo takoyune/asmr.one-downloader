@@ -277,14 +277,20 @@ export function SystemPage() {
     toast.info("Testing mirrors...");
     try {
       const res = await api.selectFastestMirror();
+      if (res.mirrors) {
+        setMirrors(res.mirrors);
+      }
       if (res.status === "ok") {
         toast.success(`Selected fastest mirror: ${res.fastest}`);
-        await fetchMirrors();
       } else {
         toast.error(res.message || "Failed to select fastest mirror.");
       }
+      if (!res.mirrors) {
+        await fetchMirrors();
+      }
     } catch {
       toast.error("Error testing mirrors.");
+      void fetchMirrors();
     } finally {
       setIsTestingMirrors(false);
     }
@@ -948,14 +954,14 @@ export function SystemPage() {
                     </div>
                     <span
                       className={`font-mono text-xs font-semibold tabular-nums shrink-0 ${
-                        m.latency_ms > 0 && m.latency_ms < 500
+                        m.latency_ms >= 0 && m.latency_ms < 500
                           ? "text-[var(--success)]"
-                          : m.latency_ms > 0
+                          : m.latency_ms >= 0
                             ? "text-[var(--accent)]"
                             : "text-[var(--error)]"
                       }`}
                     >
-                      {m.latency_ms > 0 ? `${m.latency_ms} ms` : "FAIL"}
+                      {m.latency_ms >= 0 ? `${m.latency_ms} ms` : "FAIL"}
                     </span>
                   </div>
                 ))}

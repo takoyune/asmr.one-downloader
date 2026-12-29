@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE 다운로더</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a>을 위한 풀스택 Web 워크스테이션 &amp; 비동기 터미널 다운로더 — 영구적, 재개 가능, 4개 국어 UI·태그 번역, 자동 업데이트 지원.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.4-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.5-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-요구-사항)
@@ -21,7 +21,7 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기
 
-> **v2.0.4 — DLsite 공식 스토어 메타데이터 연동, 4개 국어 UI·태그 번역, 연령 등급 빠른 필터 및 실시간 진단 로그를 지원하는 풀스택 Web 워크스테이션!**
+> **v2.0.5 — DLsite 공식 스토어 메타데이터 연동, 4개 국어 UI·태그 번역, 연령 등급 빠른 필터 및 실시간 진단 로그를 지원하는 풀스택 Web 워크스테이션!**
 
 | Discover 및 쿼리 빌더 | 다운로드 및 실시간 대기열 |
 |:---:|:---:|
@@ -39,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기](#-미리보기) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트 (v2.0.4)](#-대규모-업데이트-web-워크스테이션-공개-v204) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 업데이트](#-이전-주요-업데이트) |
+| [<img src="docs/assets/icons/camera.svg" width="20" align="top"> 미리보기](#-미리보기) | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트 (v2.0.5)](#-대규모-업데이트-web-워크스테이션-공개-v205) | [<img src="docs/assets/icons/lock.svg" width="20" align="top"> 이전 업데이트](#-이전-주요-업데이트) |
 | [<img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 주요 기능](#-주요-기능) | [<img src="docs/assets/icons/package.svg" width="20" align="top"> 요구 사항](#-요구-사항) | [<img src="docs/assets/icons/rocket.svg" width="20" align="top"> 설치](#-설치) |
 | [<img src="docs/assets/icons/play.svg" width="20" align="top"> 앱 실행](#-앱-실행) | [<img src="docs/assets/icons/monitor.svg" width="20" align="top"> 대화형 메뉴](#-사용법--대화형-메뉴) | [<img src="docs/assets/icons/wrench.svg" width="20" align="top"> CLI 플래그](#-사용법--cli-플래그) |
 | [<img src="docs/assets/icons/settings.svg" width="20" align="top"> 설정](#-설정) | [<img src="docs/assets/icons/archive.svg" width="20" align="top"> 데이터 및 파일](#-데이터-및-파일) | [<img src="docs/assets/icons/folder.svg" width="20" align="top"> 프로젝트 구조](#-프로젝트-구조) |
@@ -50,7 +50,7 @@
 
 ---
 
-## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트: Web 워크스테이션 공개 (`v2.0.4`)
+## <img src="docs/assets/icons/sparkles.svg" width="20" align="top"> 대규모 업데이트: Web 워크스테이션 공개 (`v2.0.5`)
 
 **v2.0 시리즈는 완전한 풀스택 Web 워크스테이션(`FastAPI` + `React` + `TypeScript` + `SQLite`)을 정식 탑재했습니다!** **`launch-web.bat`**(또는 `python main.py web`)으로 `http://127.0.0.1:8000` 데스크톱 Web 스튜디오를 실행하고, **`update.bat`**으로 언제든 안전하게 최신 버전으로 업데이트하세요.
 
@@ -60,7 +60,7 @@
 - **Discover, 라이브러리 & 인스펙터 UI** — ASMR.ONE 온라인 미러 탐색, 고해상도 커버 라이트박스 확대 보기, **청취 완료 (Heard)** 표시, 다중 폴더 선택 대기열 추가, SQLite `미청취 / 청취 중 / 청취 완료` 필터, **이어서 듣기 (Continue Listening)**, 로컬 태그/성우/서클 필터 드로어, 최상위 **`Root`** 폴더 계층, 실시간 `.lrc`/`.vtt`/`.srt` 가사 표시 및 작품별 **마지막 사용 폴더** 기억을 지원합니다.
 - **ASMR.ONE 쿼리 빌더 & 다국어 태그** — `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:` 및 제외 구문 `$-...$`를 시각적으로 조합하며, 기본 **Search Recipes**, **서클 (`$circle:`)** 목록, 110개 이상의 일·중·영 태그 매핑을 제공합니다.
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite 연동, 확장 브리지, 4개 국어 지원 및 시스템 진단 (`v2.0.4`)
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite 연동, 확장 브리지, 4개 국어 지원 및 시스템 진단 (`v2.0.5`)
 - **DLsite 공식 스토어 상세 정보 (`RJ` / `VJ` / `BJ`)** — 작품 인스펙터 및 다운로드 카드에서 DLsite 공식 다국어 제목, 시리즈, 할인 가격, 소개글, 샘플 이미지 라이트박스 갤러리 및 스토어 바로가기 링크를 확인할 수 있습니다(`dlsite.com/.../product_id/...` URL 직접 붙여넣기 지원).
 - **4개 국어 Web UI, 연령 등급 빠른 필터 & 동적 태그 번역 (`EN` / `日本語` / `简体中文` / `繁體中文`)** — 사이드바 또는 설정에서 UI와 태그 언어를 원클릭 전환하며, Discover 필터 바에 **전체 / 전연령 (SFW) / R15 / R18** 원클릭 필터를 추가했습니다.
 - **Translate Web Chrome 확장 연동** — Web UI 설정에서 번역 제공자 설정, 한·중·일 텍스트만 번역 토글, 대상 언어(`en` / `ja` / `zh-CN` / `zh-TW`) 선택, `Translate-Web.zip` 직접 다운로드 및 페이지 전체/개별 작품 번역을 실행할 수 있습니다([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).

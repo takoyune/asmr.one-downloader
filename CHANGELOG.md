@@ -2,7 +2,10 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [v2.0.5] - 2026-12-29
+
+### Fixed
+- **Mirror Status Refresh on Network Loss (Issue #10 follow-up)**: Fixed [`handleTestMirrors`](web/src/pages/SystemPage.tsx) skipping mirror table updates when **Find Fastest** fails (`All mirrors failed`), updated [`get_mirrors`](server/routes/system.py) and [`select_fastest_mirror`](server/routes/system.py) to return live probe results atomically and never mask local probe errors with external UptimeRobot `"UP"` status.
 
 ### Changed
 - Added [`.gitattributes`](.gitattributes) with GitHub Linguist overrides (`linguist-detectable=false` on UI page/component bundles and locale dictionaries in `web/`) so **Python** remains the primary repository language on GitHub.

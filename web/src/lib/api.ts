@@ -715,7 +715,7 @@ export const api = {
   getStats: () => fetchApi<StatsData>(`/api/stats`),
   getMirrors: () => fetchApi<MirrorData[]>(`/api/mirrors`),
   selectFastestMirror: () =>
-    fetchApi<{ status: string; fastest?: string; message?: string }>(
+    fetchApi<{ status: string; fastest?: string; message?: string; mirrors?: MirrorData[] }>(
       `/api/mirrors/select-fastest`,
       { method: "POST" },
     ),
