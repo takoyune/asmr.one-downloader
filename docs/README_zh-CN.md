@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE 下载器</h1>
   <p><strong>面向 <a href="https://asmr.one">ASMR.ONE</a> 的全栈 Web 工作台与异步终端下载器 — 持久化、可断点续传、四语界面与动态标签翻译、支持一键更新。</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.5-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.6-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-要求)
@@ -21,7 +21,7 @@
 
 ## <img src="assets/icons/camera.svg" width="20" align="top"> 预览
 
-> **v2.0.5 — 全栈 Web 工作台现已集成 DLsite 官方商店信息增强、四语界面与动态标签翻译、年龄分级快捷筛选及实时诊断日志！**
+> **v2.0.6 — 全栈 Web 工作台现已集成 DLsite 官方商店信息增强、四语界面与动态标签翻译、年龄分级快捷筛选及实时诊断日志！**
 
 | Discover 与查询构建器 | 下载与实时队列 |
 |:---:|:---:|
@@ -39,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="assets/icons/camera.svg" width="20" align="top"> 预览](#-预览) | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 重大更新 (v2.0.5)](#-重大更新-web-工作台正式发布-v205) | [<img src="assets/icons/lock.svg" width="20" align="top"> 历史更新](#-历史重大更新) |
+| [<img src="assets/icons/camera.svg" width="20" align="top"> 预览](#-预览) | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 重大更新 (v2.0.6)](#-重大更新-web-工作台正式发布-v206) | [<img src="assets/icons/lock.svg" width="20" align="top"> 历史更新](#-历史重大更新) |
 | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 特性](#-特性) | [<img src="assets/icons/package.svg" width="20" align="top"> 要求](#-要求) | [<img src="assets/icons/rocket.svg" width="20" align="top"> 安装](#-安装) |
 | [<img src="assets/icons/play.svg" width="20" align="top"> 运行应用](#-运行应用) | [<img src="assets/icons/monitor.svg" width="20" align="top"> 交互菜单](#-使用--交互式菜单) | [<img src="assets/icons/wrench.svg" width="20" align="top"> CLI 标志](#-使用--cli-标志) |
 | [<img src="assets/icons/settings.svg" width="20" align="top"> 配置](#-配置) | [<img src="assets/icons/archive.svg" width="20" align="top"> 数据与文件](#-数据与文件) | [<img src="assets/icons/folder.svg" width="20" align="top"> 项目结构](#-项目结构) |
@@ -50,7 +50,7 @@
 
 ---
 
-## <img src="assets/icons/sparkles.svg" width="20" align="top"> 重大更新: Web 工作台正式发布 (`v2.0.5`)
+## <img src="assets/icons/sparkles.svg" width="20" align="top"> 重大更新: Web 工作台正式发布 (`v2.0.6`)
 
 **v2.0 系列正式将完整的全栈 Web 工作台（`FastAPI` + `React` + `TypeScript` + `SQLite`）带到 GitHub！** 运行 **`launch-web.bat`**（或 `python main.py web`）即可在 `http://127.0.0.1:8000` 打开桌面 Web 工作室，随时运行 **`update.bat`** 安全升级。
 
@@ -60,7 +60,7 @@
 - **Discover、媒体库与作品检查器 UI** — 浏览 ASMR.ONE 在线镜像、高分辨率封面灯箱大图预览、**已听 (Heard)** 标记、多目录选择入队、SQLite 级别 `未听 / 收听中 / 已听` 筛选、**继续收听**快捷栏、本地标签/声优/社团抽屉筛选、顶层 **`Root`** 总目录折叠树、同步 `.lrc`/`.vtt`/`.srt` 歌词以及单作品 **Last Used** 音轨版本记忆。
 - **ASMR.ONE 查询构建器与多语标签** — 可视化拼接 `$tag:`、`$tagw:`、`$va:`、`$circle:`、`$rate:`、`$sell:`、`$duration:`、`$age:`、`$lang:`、`$price:` 与 `$-...$` 排除筛选，内置 **Search Recipes**、**社团 (`$circle:`)** 浏览及 110+ 条日/中/英对照标签解析。
 
-### <img src="assets/icons/globe.svg" width="20" align="top"> DLsite 商店增强、四语本地化与系统诊断 (`v2.0.5`)
+### <img src="assets/icons/globe.svg" width="20" align="top"> DLsite 商店增强、四语本地化与系统诊断 (`v2.0.6`)
 - **DLsite 官方商店元数据 (`RJ` / `VJ` / `BJ`)** — 在作品检查器与下载预览卡片中展示 DLsite 官方本地化标题、系列、折扣售价、纯文本简介、样图灯箱画廊与官方直达链接（支持直接粘贴 `dlsite.com/.../product_id/...` 网址解析）。
 - **四语界面、年龄分级快捷筛选与动态标签翻译（`EN` / `日本語` / `简体中文` / `繁體中文`）** — 在侧边栏或设置中一键切换全界面与标签语言，并在 Discover 筛选栏新增 **全部 / 全年龄 (SFW) / R15 / R18** 一键快捷切换。
 - **Translate Web Chrome 扩展桥接** — 直接在 Web UI 中配置翻译引擎、切换仅翻译中日文、选择目标语言（`en` / `ja` / `zh-CN` / `zh-TW`）、直接下载 `Translate-Web.zip`，并执行整页或单作品翻译（[`docs/EXTENSION_BRIDGE.md`](EXTENSION_BRIDGE.md)）。

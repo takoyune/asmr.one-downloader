@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE ダウンローダー</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a> 用のフルスタック Web ワークステーション &amp; 非同期ターミナルダウンローダー — 永続的、再開可能、4言語/多言語タグ対応、自動アップデート対応。</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.5-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.6-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-要件)
@@ -21,7 +21,7 @@
 
 ## <img src="assets/icons/camera.svg" width="20" align="top"> プレビュー
 
-> **v2.0.5 — DLsite 公式ストア情報連携・4言語 UI & タグ翻訳・年齢レーティング即時フィルタ・ライブ診断ログ対応フルスタック Web ワークステーション！**
+> **v2.0.6 — DLsite 公式ストア情報連携・4言語 UI & タグ翻訳・年齢レーティング即時フィルタ・ライブ診断ログ対応フルスタック Web ワークステーション！**
 
 | Discover & クエリビルダー | ダウンロード & ライブキュー |
 |:---:|:---:|
@@ -39,7 +39,7 @@
 
 | | | |
 |:---:|:---:|:---:|
-| [<img src="assets/icons/camera.svg" width="20" align="top"> プレビュー](#-プレビュー) | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 大型アップデート (v2.0.5)](#-大型アップデート-web-ワークステーション公開-v205) | [<img src="assets/icons/lock.svg" width="20" align="top"> 過去のアップデート](#-過去の主要なアップデート) |
+| [<img src="assets/icons/camera.svg" width="20" align="top"> プレビュー](#-プレビュー) | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 大型アップデート (v2.0.6)](#-大型アップデート-web-ワークステーション公開-v206) | [<img src="assets/icons/lock.svg" width="20" align="top"> 過去のアップデート](#-過去の主要なアップデート) |
 | [<img src="assets/icons/sparkles.svg" width="20" align="top"> 特徴](#-特徴) | [<img src="assets/icons/package.svg" width="20" align="top"> 要件](#-要件) | [<img src="assets/icons/rocket.svg" width="20" align="top"> インストール](#-インストール) |
 | [<img src="assets/icons/play.svg" width="20" align="top"> アプリの実行](#-アプリの実行) | [<img src="assets/icons/monitor.svg" width="20" align="top"> インタラクティブメニュー](#-使い方--インタラクティブメニュー) | [<img src="assets/icons/wrench.svg" width="20" align="top"> CLIフラグ](#-使い方--cliフラグ) |
 | [<img src="assets/icons/settings.svg" width="20" align="top"> 設定](#-設定) | [<img src="assets/icons/archive.svg" width="20" align="top"> データとファイル](#-データとファイル) | [<img src="assets/icons/folder.svg" width="20" align="top"> プロジェクト構造](#-プロジェクト構造) |
@@ -50,7 +50,7 @@
 
 ---
 
-## <img src="assets/icons/sparkles.svg" width="20" align="top"> 大型アップデート: Web ワークステーション公開 (`v2.0.5`)
+## <img src="assets/icons/sparkles.svg" width="20" align="top"> 大型アップデート: Web ワークステーション公開 (`v2.0.6`)
 
 **v2.0 系ではフルスタック Web ワークステーション（`FastAPI` + `React` + `TypeScript` + `SQLite`）を正式搭載しました！** **`launch-web.bat`**（または `python main.py web`）で `http://127.0.0.1:8000` のデスクトップ Web スタジオを起動し、**`update.bat`** でいつでも安全に最新バージョンへ更新できます。
 
@@ -60,7 +60,7 @@
 - **Discover、ライブラリ & インスペクター UI** — ASMR.ONE オンライン検索、高解像度カバー画像ライトボックス、**視聴済み (Heard)** 記録、複数フォルダの選択キュー追加、SQLite ベースの `未視聴 / 再生中 / 視聴済み` フィルタリング、**続きを再生 (Continue Listening)**、検索可能なローカルタグ/声優/サークル絞り込み、最上位 **`Root`** フォルダ階層、同期 `.lrc`/`.vtt`/`.srt` 歌詞表示、作品ごとの **最後に使用したフォルダ** メモリを搭載しています。
 - **ASMR.ONE クエリビルダー & 多言語タグ** — `$tag:`、`$tagw:`、`$va:`、`$circle:`、`$rate:`、`$sell:`、`$duration:`、`$age:`、`$lang:`、`$price:`、および除外構文 `$-...$` を視覚的に組み立てられます。プリセット **検索レシピ**、**サークル (`$circle:`)** 一覧、110 以上の日・中・英カタログタグ解決に対応しています。
 
-### <img src="assets/icons/globe.svg" width="20" align="top"> DLsite 連携、Chrome 拡張、4言語対応 & システム管理 (`v2.0.5`)
+### <img src="assets/icons/globe.svg" width="20" align="top"> DLsite 連携、Chrome 拡張、4言語対応 & システム管理 (`v2.0.6`)
 - **DLsite 公式ストア詳細 (`RJ` / `VJ` / `BJ`)** — 作品インスペクターおよびダウンロードカード内に DLsite 公式のローカライズ済みタイトル、シリーズ、割引・価格、作品紹介文、サンプル画像ギャラリー（拡大プレビュー対応）、公式ストアリンクを表示します（`dlsite.com/.../product_id/...` URL の直接貼り付けにも対応）。
 - **4言語 UI・年齢レーティング即時フィルタ & 動的タグ翻訳（`EN` / `日本語` / `简体中文` / `繁體中文`）** — サイドバー（`EN | 日本語 | 简 | 繁`）または設定から Web UI とタグ表記をワンクリック切り替え可能。Discover 検索バーに **すべて / 全年齢 (SFW) / R15 / R18** の即時フィルタを追加しました。
 - **Translate Web Chrome 連携** — Web UI 内の設定から翻訳プロバイダー構成、CJK のみ翻訳の切り替え、翻訳先言語（`en` / `ja` / `zh-CN` / `zh-TW`）の選択、`Translate-Web.zip` の直接ダウンロード、ページ全体／作品単位の翻訳が可能です（[`docs/EXTENSION_BRIDGE.md`](EXTENSION_BRIDGE.md)）。

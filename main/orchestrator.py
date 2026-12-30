@@ -1,6 +1,8 @@
 from __future__ import annotations
 import re
 import sys
+import time
+import random
 import shutil
 import asyncio
 import logging
@@ -29,6 +31,23 @@ class _PermanentHttpError(Exception):
         super().__init__(f"HTTP {status}")
 
 
+class _RateLimitError(Exception):
+    """Upstream HTTP 429 rate-limit response carrying optional Retry-After delay."""
+    def __init__(self, retry_after: Optional[float] = None, detail: str = "HTTP 429") -> None:
+        self.retry_after = retry_after
+        super().__init__(detail)
+
+
+def _parse_retry_after(header_value: Optional[str]) -> Optional[float]:
+    if not header_value:
+        return None
+    try:
+        seconds = float(header_value.strip())
+    except (TypeError, ValueError):
+        return None
+    return max(2.0, min(seconds, 120.0))
+
+
 def _cleanup_incomplete_part(part_path: Path, expected_size: int) -> None:
     try:
         if part_path.exists() and part_path.stat().st_size != expected_size:
@@ -49,6 +68,34 @@ class Orchestrator:
 
         self.active_streams = 0
         self.aria2 = Aria2Engine(config)
+        self._rate_limit_until: float = 0.0
+        self._aria2_cooldown_until: float = 0.0
+        self._rate_limit_streak: int = 0
+
+    @staticmethod
+    def _is_aria2_rate_limit(err: Exception) -> bool:
+        msg = str(err).lower()
+        return "429" in msg or "too many requests" in msg or "code 22" in msg
+
+    def _register_rate_limit(
+        self,
+        retry_after: Optional[float] = None,
+        *,
+        from_aria2: bool = False,
+    ) -> float:
+        self._rate_limit_streak += 1
+        backoff = min(5.0 * (2 ** min(self._rate_limit_streak - 1, 4)), 60.0)
+        delay = float(retry_after) if retry_after is not None else backoff + random.uniform(0.25, 1.5)
+        now = time.monotonic()
+        self._rate_limit_until = max(self._rate_limit_until, now + delay)
+        # Cool down multi-connection bursts (aria2/segmented) so concurrent workers recover cleanly.
+        self._aria2_cooldown_until = max(self._aria2_cooldown_until, now + max(delay, 60.0))
+        return delay
+
+    async def _wait_rate_limit_cooldown(self) -> None:
+        remaining = self._rate_limit_until - time.monotonic()
+        if remaining > 0:
+            await asyncio.sleep(remaining)
 
     @contextlib.asynccontextmanager
     async def stream_context(self):
@@ -340,10 +387,15 @@ class Orchestrator:
             prog.remove_task(file_task)
             return
 
-        # Attempt high-speed aria2 download if enabled and available
-        if getattr(self.config, 'use_aria2', True) and self.aria2.is_available():
+        # Attempt high-speed aria2 download if enabled, available, and not in 429 cooldown
+        if (
+            getattr(self.config, 'use_aria2', True)
+            and self.aria2.is_available()
+            and time.monotonic() >= self._aria2_cooldown_until
+        ):
             aria2_bytes = 0
             try:
+                await self._wait_rate_limit_cooldown()
                 logging.debug(f"[{meta.rj_id}] Downloading {track.title} via aria2 engine")
                 self.log_ui(f"[cyan][aria2c][/cyan] {track.title}")
                 def on_advance(chunk_len: int):
@@ -354,13 +406,19 @@ class Orchestrator:
                     self.stats.bytes_downloaded += chunk_len
 
                 effective_mbps = self._get_active_bandwidth_limit()
-                dl_kwargs = {
+                max_conc = max(1, int(getattr(self.config, 'max_concurrent', 1) or 1))
+                dl_kwargs: dict[str, Any] = {
                     "url": track.url,
                     "dest_path": path,
                     "progress_callback": on_advance,
                 }
+                if max_conc > 1:
+                    eff_conns = max(2, int(getattr(self.config, 'aria2_connections', 16) or 16) // max_conc)
+                    eff_split = max(2, int(getattr(self.config, 'aria2_split', 16) or 16) // max_conc)
+                    dl_kwargs["connections"] = eff_conns
+                    dl_kwargs["split"] = eff_split
                 if effective_mbps > 0:
-                    dl_kwargs["max_download_limit_mbps"] = effective_mbps / max(1, self.config.max_concurrent)
+                    dl_kwargs["max_download_limit_mbps"] = effective_mbps / max_conc
 
                 async with self.sem:
                     await self.aria2.download(**dl_kwargs)
@@ -370,6 +428,7 @@ class Orchestrator:
                     if actual_size != track.size:
                         raise RuntimeError(f"Aria2 file size mismatch: expected {track.size}, got {actual_size}")
                 
+                self._rate_limit_streak = 0
                 await self._finalize_download(track, path, meta, cover)
                 prog.remove_task(file_task)
                 return
@@ -377,12 +436,20 @@ class Orchestrator:
                 if aria2_bytes > 0:
                     self.stats.bytes_downloaded = max(0, self.stats.bytes_downloaded - aria2_bytes)
                 prog.update_task(file_task, completed=0)
-                logging.warning(f"Aria2 download failed for {track.title}: {e}. Falling back to native downloader.")
+                if self._is_aria2_rate_limit(e):
+                    cooldown = self._register_rate_limit(from_aria2=True)
+                    logging.warning(
+                        f"Aria2 rate-limited/failed for {track.title}: {e}. "
+                        f"Cooling down {cooldown:.1f}s before single-stream fallback."
+                    )
+                else:
+                    logging.warning(f"Aria2 download failed for {track.title}: {e}. Falling back to native downloader.")
 
         tmp_path = Path(str(path) + ".tmp")
 
         for attempt in range(20):
             try:
+                await self._wait_rate_limit_cooldown()
                 if self._is_already_downloaded(meta.rj_id, path, track.size):
                     if attempt == 0:
                         self.stats.skipped += 1
@@ -401,7 +468,11 @@ class Orchestrator:
                     prog.update_task(file_task, completed=existing_size)
                 
                 threshold_bytes = getattr(self.config, 'segmented_download_threshold_mb', 50) * 1024 * 1024
-                use_segmented = track.size >= threshold_bytes and track.size > 0
+                use_segmented = (
+                    track.size >= threshold_bytes
+                    and track.size > 0
+                    and time.monotonic() >= self._aria2_cooldown_until
+                )
                 
                 if use_segmented:
                     logging.debug(f"[{meta.rj_id}] Using segmented chunk downloading for {track.title} ({track.size} bytes)")
@@ -420,6 +491,9 @@ class Orchestrator:
                             if resp.status in (403, 404, 410):
                                 self._record_permanent_failure(track, f"HTTP {resp.status}", prog, file_task)
                                 return
+                            if resp.status == 429:
+                                retry_after = _parse_retry_after(getattr(resp, "headers", {}).get("Retry-After"))
+                                raise _RateLimitError(retry_after, f"HTTP 429 for {track.title}")
                             if resp.status not in [200, 206]:
                                 if attempt == 19:
                                     self._record_permanent_failure(track, f"HTTP {resp.status}", prog, file_task)
@@ -459,6 +533,7 @@ class Orchestrator:
                 else:
                     raise Exception(f"Temp file missing after download for {track.title}")
                 
+                self._rate_limit_streak = 0
                 await self._finalize_download(track, path, meta, cover)
                 prog.remove_task(file_task)
                 return
@@ -466,6 +541,15 @@ class Orchestrator:
             except _PermanentHttpError as e:
                 self._record_permanent_failure(track, f"HTTP {e.status}", prog, file_task)
                 return
+            except _RateLimitError as e:
+                delay = self._register_rate_limit(e.retry_after)
+                logging.warning(
+                    f"Attempt {attempt+1}/20 rate-limited (HTTP 429) for {track.title}; cooling down {delay:.1f}s"
+                )
+                if attempt == 19:
+                    self._record_permanent_failure(track, f"RateLimited: {e}", prog, file_task)
+                    return
+                await self._wait_rate_limit_cooldown()
             except Exception as e:
                 logging.warning(f"Attempt {attempt+1}/20 failed for {track.title}: {e}")
                 if attempt == 19:
@@ -515,6 +599,12 @@ class Orchestrator:
                     async with await self.kernel.stream(track.url, headers) as resp:
                         if resp.status in (403, 404, 410):
                             raise _PermanentHttpError(resp.status)
+                        if resp.status == 429:
+                            retry_after = _parse_retry_after(getattr(resp, "headers", {}).get("Retry-After"))
+                            raise _RateLimitError(
+                                retry_after,
+                                f"Segment {part_index} expected HTTP 206 Partial Content, got 429",
+                            )
                         if resp.status != 206:
                             raise Exception(f"Segment {part_index} expected HTTP 206 Partial Content, got {resp.status}")
                             

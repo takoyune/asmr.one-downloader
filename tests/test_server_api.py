@@ -1387,8 +1387,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.5"
-    assert app.version == "2.0.5"
+    assert APP_VERSION == "v2.0.6"
+    assert app.version == "2.0.6"
 
     vault = _create_memory_vault()
     vault.register(
@@ -1868,6 +1868,36 @@ def test_system_logs_filter_finds_errors_across_large_log(tmp_path, monkeypatch)
     assert len(out) == 3
     assert "Boom error" in out[0]
     assert "Traceback" in out[1]
+
+
+def test_dlsite_geo_blocked_detection_and_endpoint_message(monkeypatch):
+    import server.routes.works as works_route
+    from main.dlsite import DLsiteGeoBlockedError, is_dlsite_geo_blocked_html
+    from server.main_server import app
+
+    assert is_dlsite_geo_blocked_html(
+        '<div class="error_container"><div class="error_box_inner">'
+        "This product is not available in your country or region.</div></div>"
+    ) is True
+    assert is_dlsite_geo_blocked_html('<div itemprop="description">Normal text</div>') is False
+
+    vault = _create_memory_vault()
+
+    async def fake_geo_blocked(work_code: str, *, locale=None, proxy=None, timeout=20):
+        raise DLsiteGeoBlockedError(work_code)
+
+    monkeypatch.setattr(works_route, "fetch_dlsite_work_info", fake_geo_blocked)
+    app.dependency_overrides[get_db] = lambda: vault
+    try:
+        client = TestClient(app)
+        resp = client.get("/api/works/RJ01670872/dlsite", params={"locale": "en"})
+        assert resp.status_code == 404
+        body = resp.json()
+        assert body["error"]["code"] == "not_found"
+        assert "geo-restricted" in body["error"]["message"].lower()
+    finally:
+        app.dependency_overrides.pop(get_db, None)
+        vault.close()
 
 
 

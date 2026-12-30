@@ -39,6 +39,26 @@ _SAMPLE_IMAGE_RE = re.compile(
 )
 
 
+_ERROR_CONTAINER_RE = re.compile(r'class=["\'][^"\']*\berror_container\b', re.IGNORECASE)
+_GEO_BLOCK_PHRASE_RE = re.compile(
+    r"(not available in your country or region|not available in your region|現在お住まいの地域からはご利用いただけません|お住まいの地域からは購入|ご指定の地域)",
+    re.IGNORECASE,
+)
+
+
+class DLsiteGeoBlockedError(Exception):
+    """Raised when DLsite serves an HTTP 200 geo-restriction / error container page."""
+
+
+def is_dlsite_geo_blocked_html(raw_html: Optional[str]) -> bool:
+    """Return True when DLsite HTML indicates a geo-restricted or unavailable page."""
+    if not raw_html:
+        return False
+    return bool(_ERROR_CONTAINER_RE.search(raw_html) and (
+        _GEO_BLOCK_PHRASE_RE.search(raw_html) or "error_box_inner" in raw_html
+    )) or bool(_GEO_BLOCK_PHRASE_RE.search(raw_html))
+
+
 def normalize_dlsite_locale(raw_locale: Optional[str]) -> str:
     """Map UI or ISO locale tags to DLsite's supported locale codes."""
     key = (raw_locale or "").strip().lower().replace("_", "-")
@@ -282,7 +302,9 @@ async def fetch_dlsite_work_info(
     cookies = {"adultchecked": "1", "locale": dl_locale}
 
     async with aiohttp.ClientSession(timeout=client_timeout, headers=headers, cookies=cookies) as session:
-        for site in dlsite_sites_for_code(work_code):
+        sites = dlsite_sites_for_code(work_code)
+        saw_geo_block = False
+        for site in sites:
             product_url = f"https://www.dlsite.com/{site}/api/=/product.json?workno={work_code}&locale={dl_locale}"
             ajax_url = (
                 f"https://www.dlsite.com/{site}/product/info/ajax"
@@ -292,11 +314,21 @@ async def fetch_dlsite_work_info(
                 _fetch_json(session, product_url, proxy),
                 _fetch_json(session, ajax_url, proxy),
             )
+            page_url = build_dlsite_store_url(work_code, site=site, locale=dl_locale)
             if not product_json and not ajax_json:
+                # DLsite returns HTTP 200 with div.error_container on geo-restricted works.
+                if site == sites[0]:
+                    probe_html = await _fetch_text(session, page_url, proxy)
+                    if is_dlsite_geo_blocked_html(probe_html):
+                        saw_geo_block = True
                 continue
 
-            page_url = build_dlsite_store_url(work_code, site=site, locale=dl_locale)
             page_html = await _fetch_text(session, page_url, proxy)
+            if is_dlsite_geo_blocked_html(page_html):
+                saw_geo_block = True
+                if not product_json and not ajax_json:
+                    continue
+
             parsed = parse_dlsite_product_payload(
                 work_code,
                 site=site,
@@ -307,4 +339,6 @@ async def fetch_dlsite_work_info(
             )
             if parsed is not None:
                 return parsed
+        if saw_geo_block:
+            raise DLsiteGeoBlockedError(work_code)
     return None

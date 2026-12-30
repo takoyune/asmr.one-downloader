@@ -22,7 +22,7 @@ from main.constants import (
     resolve_tag_translations,
 )
 from main.db import LibraryVault
-from main.dlsite import fetch_dlsite_work_info, normalize_dlsite_locale
+from main.dlsite import DLsiteGeoBlockedError, fetch_dlsite_work_info, normalize_dlsite_locale
 from main.library import LibraryManager
 from main.models import TrackItem
 from main.network import NetworkKernel, build_asmr_search_request
@@ -619,6 +619,10 @@ async def get_work_dlsite_info(
             proxy=getattr(config, "proxy", None),
             timeout=int(getattr(config, "timeout", 20) or 20),
         )
+    except DLsiteGeoBlockedError as exc:
+        raise NotFoundError(
+            f"DLsite product '{work_code}' is geo-restricted or unavailable in your current region."
+        ) from exc
     except Exception as exc:
         logger.warning("DLsite lookup failed for %s (%s): %s", work_code, dl_locale, exc)
         raise BadRequestError(f"Failed to contact DLsite for '{work_code}': {exc}") from exc

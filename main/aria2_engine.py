@@ -22,13 +22,17 @@ class Aria2Engine:
         url: str,
         dest_path: Path,
         headers: Optional[Dict[str, str]] = None,
-        max_download_limit_mbps: Optional[float] = None
+        max_download_limit_mbps: Optional[float] = None,
+        connections: Optional[int] = None,
+        split: Optional[int] = None,
     ) -> List[str]:
         """Construct aria2c CLI invocation arguments."""
+        eff_connections = max(1, int(connections if connections is not None else self.config.aria2_connections))
+        eff_split = max(1, int(split if split is not None else self.config.aria2_split))
         cmd = [
             "aria2c",
-            f"-x{self.config.aria2_connections}",
-            f"-s{self.config.aria2_split}",
+            f"-x{eff_connections}",
+            f"-s{eff_split}",
             f"-k{self.config.aria2_min_split_size}",
             "-j1",
             "--file-allocation=none",
@@ -78,7 +82,9 @@ class Aria2Engine:
         dest_path: Path,
         headers: Optional[Dict[str, str]] = None,
         progress_callback: Optional[Callable[[int], None]] = None,
-        max_download_limit_mbps: Optional[float] = None
+        max_download_limit_mbps: Optional[float] = None,
+        connections: Optional[int] = None,
+        split: Optional[int] = None,
     ) -> bool:
         """Execute aria2c subprocess to download file with progress reporting."""
         if not self.is_available():
@@ -87,7 +93,14 @@ class Aria2Engine:
             raise RuntimeError("aria2c does not support SOCKS proxies; falling back to native downloader")
             
         dest_path.parent.mkdir(parents=True, exist_ok=True)
-        cmd = self.build_command(url, dest_path, headers, max_download_limit_mbps=max_download_limit_mbps)
+        cmd = self.build_command(
+            url,
+            dest_path,
+            headers,
+            max_download_limit_mbps=max_download_limit_mbps,
+            connections=connections,
+            split=split,
+        )
         
         safe_cmd = [
             f"--all-proxy=***" if arg.startswith("--all-proxy=") else arg
@@ -96,7 +109,7 @@ class Aria2Engine:
         logging.debug(f"Executing aria2c: {' '.join(safe_cmd)}")
         proc = await asyncio.create_subprocess_exec(
             *cmd,
-            stdout=asyncio.subprocess.DEVNULL,
+            stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE
         )
         
@@ -118,7 +131,7 @@ class Aria2Engine:
                     except OSError:
                         pass
 
-            _, stderr = await proc.communicate()
+            stdout, stderr = await proc.communicate()
         finally:
             if proc.returncode is None:
                 try:
@@ -135,7 +148,13 @@ class Aria2Engine:
                 pass
 
         if proc.returncode != 0:
-            err_msg = stderr.decode('utf-8', errors='ignore').strip() if stderr else "Unknown error"
+            err_parts = [
+                stream.decode('utf-8', errors='ignore').strip()
+                for stream in (stderr, stdout)
+                if stream
+            ]
+            combined = " | ".join(part.splitlines()[-1] for part in err_parts if part.strip())
+            err_msg = combined or "Unknown error"
             logging.error(f"aria2c error (code {proc.returncode}): {err_msg}")
             aria2_ctrl = Path(f"{dest_path}.aria2")
             for cleanup_target in (dest_path, aria2_ctrl):

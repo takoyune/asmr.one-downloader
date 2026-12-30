@@ -226,4 +226,101 @@ def test_aria2_build_command_bandwidth_limit():
     assert not any(arg.startswith("--max-download-limit=") for arg in cmd_unlimited)
 
 
+@pytest.mark.asyncio
+async def test_orchestrator_aria2_429_cooldown_and_single_stream_recovery(tmp_path):
+    from main.orchestrator import Orchestrator
+    from main.app import TrackItem, WorkMetadata
+    from main.db import LibraryVault
+
+    cfg = ConfigManager(
+        ConfigSchema(
+            output_dir=str(tmp_path),
+            use_aria2=True,
+            max_concurrent=4,
+            aria2_connections=16,
+            aria2_split=16,
+            segmented_download_threshold_mb=5,
+        )
+    )
+    db = MagicMock(spec=LibraryVault)
+    db.file_state_get.return_value = None
+
+    # Mock kernel.stream: first returns HTTP 429 with Retry-After, then HTTP 200 full body
+    kernel = MagicMock()
+    resp_429 = AsyncMock()
+    resp_429.status = 429
+    resp_429.headers = {"Retry-After": "3"}
+
+    payload_bytes = b"z" * (6 * 1024 * 1024)
+    resp_200 = AsyncMock()
+    resp_200.status = 200
+    resp_200.headers = {}
+
+    async def async_iter_chunks(chunk_size):
+        yield payload_bytes
+
+    resp_200.content.iter_chunked = async_iter_chunks
+
+    class StreamContext:
+        def __init__(self, resp):
+            self.resp = resp
+
+        async def __aenter__(self):
+            return self.resp
+
+        async def __aexit__(self, *args):
+            pass
+
+    responses = [StreamContext(resp_429), StreamContext(resp_200)]
+    kernel.stream = AsyncMock(side_effect=lambda *args, **kwargs: responses.pop(0))
+
+    orc = Orchestrator(kernel, cfg, db)
+    target_file = tmp_path / "RJ01603537" / "large.wav"
+    track = TrackItem(
+        id="track_429",
+        title="large.wav",
+        type="file",
+        url="https://large.kiko-play-niptan.one/large.wav",
+        size=len(payload_bytes),
+        save_path=target_file,
+    )
+    meta = WorkMetadata(
+        rj_id="RJ01603537",
+        title="Work",
+        circle="Circle",
+        cv=[],
+        tags=[],
+        price=0,
+        dl_count=0,
+        source_url="",
+        rating=0.0,
+        release_date="2026-01-01",
+        cover_url="",
+    )
+    prog = MagicMock()
+    prog.add_task.return_value = "file_task_429"
+
+    seen_conns = []
+
+    async def fake_aria2_download(*args, **kwargs):
+        seen_conns.append((kwargs.get("connections"), kwargs.get("split")))
+        raise RuntimeError("aria2c failed with code 22: status=429")
+
+    with patch("main.aria2_engine.Aria2Engine.is_available", return_value=True), \
+         patch("main.aria2_engine.Aria2Engine.download", side_effect=fake_aria2_download), \
+         patch("asyncio.sleep", new_callable=AsyncMock) as mock_sleep:
+        await orc.download_file(track, meta, prog, "main_task", tmp_path / "cover.jpg")
+
+        # Connections scaled for max_concurrent=4 (16 // 4 = 4) and cooldown set after code 22
+        assert seen_conns == [(4, 4)]
+        assert orc._aria2_cooldown_until > 0
+        # Cooldown forced single-stream fallback (2 requests, not 4 parallel segmented workers)
+        assert kernel.stream.call_count == 2
+        mock_sleep.assert_awaited()
+        assert target_file.exists() and target_file.stat().st_size == len(payload_bytes)
+        db.file_state_update.assert_called_with(
+            "RJ01603537", str(target_file), len(payload_bytes), len(payload_bytes), "completed"
+        )
+
+
 

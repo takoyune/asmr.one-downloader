@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE Downloader</h1>
   <p><strong>A full-stack Web Workstation &amp; asynchronous Terminal Downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bilingual-tagged, and auto-updatable.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.5-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.6-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-requirements)
@@ -21,7 +21,7 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview
 
-> **v2.0.5 — Full-Stack Web Workstation with DLsite Official Store Enrichment, 4-Language UI & Tag Localization, and Live Mirror & Log Diagnostics!**
+> **v2.0.6 — Full-Stack Web Workstation with DLsite Store Enrichment, 4-Language UI & Tag Localization, CDN 429 Backoff, and Live Diagnostics**
 
 | Discover & Query Composer | Download & Live Queue |
 |:---:|:---:|
@@ -60,7 +60,7 @@ Read **[`docs/WHATS_NEW_V2.0.md`](docs/WHATS_NEW_V2.0.md)** for the complete rel
 - **Discover, Library & Inspector UI** — Browse ASMR.ONE online mirrors with high-resolution Cover Lightbox previews, **Heard / Played** tracking, multi-folder queue selection, SQLite `Unheard / In Progress / Heard` filtering, **Continue Listening** resume strip, synced `.lrc`/`.vtt`/`.srt` lyrics, and **Last Used** variant-folder memory.
 - **ASMR.ONE Query Composer & Bilingual Tags** — Build `$tag:`, `$tagw:`, `$va:`, `$circle:`, `$rate:`, `$sell:`, `$duration:`, `$age:`, `$lang:`, `$price:`, and `$-...$` exclusion filters visually, apply curated **Search Recipes**, browse **Circles (`$circle:`)**, and translate 110+ curated JA/ZH-to-EN tags automatically.
 
-### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite Enrichment, Localization & System Diagnostics (`v2.0.5`)
+### <img src="docs/assets/icons/globe.svg" width="20" align="top"> DLsite Enrichment, Localization & System Diagnostics (`v2.0.6`)
 - **DLsite Official Store Metadata (`RJ` / `VJ` / `BJ`)** — Inspect localized DLsite titles, series, sale prices/discounts, synopsis descriptions, sample image galleries with lightbox view, and direct store links inside both Work Inspector and Download Cards (also supports pasting `dlsite.com/.../product_id/...` URLs directly).
 - **4-Language Web UI, Age Quick Filter & Dynamic Tags (`EN` / `日本語` / `简体中文` / `繁體中文`)** — Switch the entire Web UI and catalog/library/inspector tags in one click (`EN | 日本語 | 简 | 繁`) while keeping canonical `$tagw:` search syntax intact, plus 1-click **All / General (SFW) / R15 / R18** age rating pills on Discover.
 - **Translate Web Chrome Bridge** — Configure providers, toggle CJK-only filtering, target `en` / `ja` / `zh-CN` / `zh-TW`, download `Translate-Web.zip` directly from **Settings**, and translate full pages or individual works ([`docs/EXTENSION_BRIDGE.md`](docs/EXTENSION_BRIDGE.md)).

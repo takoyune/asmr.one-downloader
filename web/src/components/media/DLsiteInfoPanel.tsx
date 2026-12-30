@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowClockwise,
   ArrowSquareOut,
@@ -49,32 +49,41 @@ export function DLsiteInfoPanel({
   const [internalPreview, setInternalPreview] = useState<{ url: string; label: string } | null>(
     null,
   );
+  const reqIdRef = useRef(0);
 
   const requestKey = `${workCode}:${locale}`;
 
   const fetchInfo = useCallback(
     async (refresh = false) => {
       if (!workCode) return;
+      const reqId = ++reqIdRef.current;
       setLoading(true);
       setError(null);
       try {
         const res = await api.getWorkDLsiteInfo(workCode, locale, refresh);
+        if (reqId !== reqIdRef.current) return;
         setInfo(res);
-        setLoadedKey(requestKey);
       } catch (err) {
+        if (reqId !== reqIdRef.current) return;
         const msg =
           err instanceof ApiError
             ? err.message
             : t("dlsite.notFound");
         setError(msg || t("dlsite.notFound"));
       } finally {
-        setLoading(false);
+        if (reqId === reqIdRef.current) {
+          // Mark settled even on 404/geo-block so useEffect does not retry in a tight loop.
+          setLoadedKey(requestKey);
+          setLoading(false);
+        }
       }
     },
     [workCode, locale, requestKey, t],
   );
 
   useEffect(() => {
+    reqIdRef.current += 1;
+    setLoading(false);
     setInfo(null);
     setLoadedKey("");
     setError(null);

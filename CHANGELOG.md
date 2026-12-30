@@ -2,9 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [v2.0.6] - 2026-12-30
+
+### Fixed
+- [`DLsiteInfoPanel.tsx`](web/src/components/media/DLsiteInfoPanel.tsx) no longer loops `GET /api/works/{rj_code}/dlsite` after a `404` error (`loadedKey` now settles in `finally` with stale-request checks), and [`main/dlsite.py`](main/dlsite.py) / [`server/routes/works.py`](server/routes/works.py) detect HTTP 200 `error_container` region-block pages (`DLsiteGeoBlockedError`) for **Issue #15**.
+- Scaled per-worker `aria2c` `-x` / `-s` connections across concurrent downloads, captured `stdout` + `stderr` in [`main/aria2_engine.py`](main/aria2_engine.py) so `status=429` errors show up instead of `"Unknown error"`, and added shared CDN rate-limit cooldowns (`Retry-After` + exponential backoff) with single-stream fallback in [`main/orchestrator.py`](main/orchestrator.py) for **Issue #13**.
 
 ### Changed
+- Updated [`asmr.bat`](asmr.bat) to locate `venv\Scripts\python.exe` automatically (falling back to `python` in PATH) so double-clicking runs without activating the virtual environment first (**Issue #14**).
 - Moved [`WHATS_NEW_V1.6.md`](docs/WHATS_NEW_V1.6.md), [`WHATS_NEW_V2.0.md`](docs/WHATS_NEW_V2.0.md), and localized READMEs (`README_ja.md`, `README_ko.md`, `README_zh-CN.md`, `README_zh-TW.md`) into `docs/` and updated cross-references across [`README.md`](README.md) and [`.github/SUPPORT.md`](.github/SUPPORT.md) to keep the repository root clean.
 
 ## [v2.0.5] - 2026-12-29
