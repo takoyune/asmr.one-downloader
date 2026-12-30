@@ -53,9 +53,18 @@ function cleanInlineMarkdown(raw: string): string {
 
 function parseReleaseNotes(markdown: string): ReleaseNoteBlock[] {
   const blocks: ReleaseNoteBlock[] = [];
+  let inFencedBlock = false;
   for (const rawLine of markdown.split(/\r?\n/)) {
     const trimmed = rawLine.trim();
+    if (/^(?:```|~~~)/.test(trimmed)) {
+      inFencedBlock = !inFencedBlock;
+      continue;
+    }
+    if (inFencedBlock) continue;
     if (!trimmed || trimmed === "---") continue;
+    if (/^!\[[^\]]*\]\([^)]+\)$/.test(trimmed) || /^<img\b/i.test(trimmed)) {
+      continue;
+    }
     if (/^#{1,4}\s+/.test(trimmed)) {
       const headingText = cleanInlineMarkdown(trimmed.replace(/^#{1,4}\s+/, ""));
       if (headingText) {

@@ -119,7 +119,7 @@ tests/           — pytest test suite
    python -m compileall main.py main/
    ```
 
-5. **Update documentation** if you changed CLI flags, config options, or behavior. Update `README.md` and the relevant multilingual variants if the change is user-facing.
+5. **Update documentation** if you changed CLI flags, config options, or behavior. Update `README.md` and the relevant multilingual variants if the change is user-facing. Keep `CHANGELOG.md` and GitHub release/update notes **text-only** (plain headings and bullet points—no Mermaid diagrams, fenced code blocks, or images).
 
 6. **Commit your changes** with a clear message (see [Commit Style](#commit-style)).
 

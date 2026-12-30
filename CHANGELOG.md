@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Enforce text-only release/update notes in [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) and ignore fenced diagram/code blocks and image tags inside `parseReleaseNotes` in [`SystemPage.tsx`](web/src/pages/SystemPage.tsx).
+
 ## [v2.0.6] - 2026-12-30
 
 ### Fixed
