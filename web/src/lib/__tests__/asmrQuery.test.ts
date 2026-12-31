@@ -72,7 +72,7 @@ describe("asmrQuery parser and serializer", () => {
 
     expect(resolveFacetDisplayLabel(sampleTag, "en")).toEqual({
       primary: "Ear Cleaning",
-      secondary: "耳かき",
+      secondary: null,
     });
     expect(resolveFacetDisplayLabel(sampleTag, "ja").primary).toBe("耳かき");
     expect(resolveFacetDisplayLabel(sampleTag, "zh-CN").primary).toBe("掏耳");

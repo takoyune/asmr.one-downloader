@@ -6,7 +6,7 @@ from typing import Optional, List, Any, Dict, Tuple
 from rich.console import Console
 from rich.theme import Theme
 
-APP_VERSION = "v2.0.6"
+APP_VERSION = "v2.0.7"
 GITHUB_REPO = "takoyune/asmr.one-downloader"
 
 WORK_CODE_PATTERN = re.compile(r"(?P<code>(?:(?P<prefix>RJ|VJ|BJ))?(?P<id>[\d]{6,}))", re.IGNORECASE)
@@ -129,6 +129,29 @@ CURATED_BILINGUAL_TAGS: List[Dict[str, Any]] = [
     {"id": 110, "name": "吸血鬼", "en": "Vampire", "category": "roleplay", "count": 2100, "aliases": ("吸血鬼",)},
     {"id": 111, "name": "職場/OL", "en": "Office / OL", "category": "roleplay", "count": 3400, "aliases": ("职场", "職場", "办公室", "辦公室", "ol")},
     {"id": 112, "name": "颓废/背德", "ja": "退廃/背徳", "zh_cn": "颓废/背德", "zh_tw": "頹廢/背德", "en": "Decadent / Immoral", "category": "other", "count": 2859, "aliases": ("退廃/背徳/インモラル", "退廃", "背徳", "インモラル", "颓废", "背德")},
+    {"id": 113, "name": "乙女向", "ja": "乙女向け", "zh_cn": "乙女向", "zh_tw": "乙女向", "en": "Otome / Female-Oriented", "category": "roleplay", "count": 2234, "aliases": ("乙女向け", "乙女")},
+    {"id": 114, "name": "大叔", "ja": "おやじ", "zh_cn": "大叔", "zh_tw": "大叔", "en": "Middle-Aged Man / Ojisan", "category": "roleplay", "count": 64, "aliases": ("おやじ", "オヤジ", "おじさん")},
+    {"id": 115, "name": "無理矢理", "ja": "無理矢理", "zh_cn": "强行", "zh_tw": "強行", "en": "Forced / Against Will", "category": "other", "count": 31, "aliases": ("無理やり", "强行")},
+    {"id": 116, "name": "変態", "ja": "変態", "zh_cn": "变态", "zh_tw": "變態", "en": "Perverted", "category": "other", "count": 19, "aliases": ("变态", "變態")},
+    {"id": 117, "name": "恥辱", "ja": "恥辱", "zh_cn": "耻辱", "zh_tw": "恥辱", "en": "Humiliation / Shame", "category": "other", "count": 13, "aliases": ("耻辱",)},
+    {"id": 118, "name": "TRPGシナリオ", "ja": "TRPGシナリオ", "zh_cn": "TRPG剧本", "zh_tw": "TRPG劇本", "en": "TRPG Scenario", "category": "other", "count": 11, "aliases": ("TRPG剧本", "TRPG劇本")},
+    {"id": 119, "name": "アブノーマル", "ja": "アブノーマル", "zh_cn": "异常癖好", "zh_tw": "異常癖好", "en": "Abnormal / Kinky", "category": "other", "count": 9, "aliases": ("异常癖好",)},
+    {"id": 120, "name": "男無", "ja": "男無", "zh_cn": "无男性", "zh_tw": "無男性", "en": "No Males", "category": "other", "count": 8, "aliases": ("无男性", "無男性")},
+    {"id": 121, "name": "年下攻", "ja": "年下攻め", "zh_cn": "年下攻", "zh_tw": "年下攻", "en": "Younger Top / Dominant", "category": "roleplay", "count": 8, "aliases": ("年下攻め",)},
+    {"id": 122, "name": "素材集", "ja": "素材集", "zh_cn": "素材集", "zh_tw": "素材集", "en": "Asset / Material Pack", "category": "other", "count": 7, "aliases": ("素材",)},
+    {"id": 123, "name": "しっぽ", "ja": "しっぽ", "zh_cn": "尾巴", "zh_tw": "尾巴", "en": "Tail", "category": "other", "count": 6, "aliases": ("尻尾", "尾巴")},
+    {"id": 124, "name": "铁路", "ja": "鉄道", "zh_cn": "铁路", "zh_tw": "鐵路", "en": "Railway / Train", "category": "other", "count": 5, "aliases": ("鉄道", "鐵路")},
+    {"id": 125, "name": "自我启发", "ja": "自己啓発", "zh_cn": "自我启发", "zh_tw": "自我啟發", "en": "Self-Improvement", "category": "healing", "count": 3, "aliases": ("自己啓発", "自我啟發")},
+    {"id": 126, "name": "有声书", "ja": "オーディオブック", "zh_cn": "有声书", "zh_tw": "有聲書", "en": "Audiobook", "category": "other", "count": 3, "aliases": ("オーディオブック", "有聲書")},
+    {"id": 127, "name": "同性愛者", "ja": "同性愛者", "zh_cn": "同性恋者", "zh_tw": "同性戀者", "en": "Same-Sex / LGBTQ+", "category": "roleplay", "count": 3, "aliases": ("同性恋者", "同性戀者")},
+    {"id": 128, "name": "電波", "ja": "電波", "zh_cn": "电波系", "zh_tw": "電波系", "en": "Denpa / Quirky", "category": "other", "count": 2, "aliases": ("电波", "电波系", "電波系")},
+    {"id": 129, "name": "羽根", "ja": "羽根", "zh_cn": "羽毛", "zh_tw": "羽毛", "en": "Feathers / Wings", "category": "other", "count": 2, "aliases": ("羽毛", "羽")},
+    {"id": 130, "name": "占卜", "ja": "占い", "zh_cn": "占卜", "zh_tw": "占卜", "en": "Fortune-Telling", "category": "other", "count": 2, "aliases": ("占い",)},
+    {"id": 131, "name": "出会い", "ja": "出会い", "zh_cn": "邂逅", "zh_tw": "邂逅", "en": "Chance Encounter", "category": "roleplay", "count": 2, "aliases": ("邂逅", "相遇")},
+    {"id": 132, "name": "ヤキモチ", "ja": "ヤキモチ", "zh_cn": "吃醋", "zh_tw": "吃醋", "en": "Jealousy", "category": "roleplay", "count": 2, "aliases": ("焼き餅", "嫉妬", "吃醋")},
+    {"id": 133, "name": "ベタ/コテコテ", "ja": "ベタ/コテコテ", "zh_cn": "经典/老套", "zh_tw": "經典/老套", "en": "Classic / Cliché", "category": "other", "count": 2, "aliases": ("ベタ", "コテコテ", "经典", "老套")},
+    {"id": 134, "name": "芸能", "ja": "芸能", "zh_cn": "演艺/娱乐", "zh_tw": "演藝/娛樂", "en": "Entertainment / Showbiz", "category": "other", "count": 1, "aliases": ("演艺", "演藝", "娱乐")},
+    {"id": 135, "name": "儿童绘本", "ja": "児童絵本", "zh_cn": "儿童绘本", "zh_tw": "兒童繪本", "en": "Children's Picture Book", "category": "other", "count": 1, "aliases": ("児童絵本", "兒童繪本")},
 ]
 
 

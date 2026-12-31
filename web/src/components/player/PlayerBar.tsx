@@ -235,10 +235,10 @@ export function PlayerBar() {
   return (
     <footer
       aria-label="Audio Transport Bar"
-      className="fixed bottom-0 left-0 md:left-60 right-0 z-40 min-h-20 sm:h-20 py-2 sm:py-0 bg-surface/95 backdrop-blur-md border-t border-hairline shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] px-3 sm:px-4 lg:px-6 flex flex-wrap sm:flex-nowrap items-center justify-between gap-2 sm:gap-4 select-none"
+      className="fixed bottom-0 left-0 md:left-60 right-0 z-40 min-h-20 sm:h-20 py-2 sm:py-0 bg-surface/95 backdrop-blur-md border-t border-hairline shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] px-3 sm:px-4 lg:px-6 flex flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] items-center gap-2 sm:gap-4 select-none"
     >
       {/* Left: Cover + Track Info + Active Waveform */}
-      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full sm:w-[30%] sm:max-w-xs">
+      <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
         <button
           type="button"
           onClick={() => setIsDrawerOpen(!isDrawerOpen)}
@@ -286,7 +286,7 @@ export function PlayerBar() {
       </div>
 
       {/* Center: Tactile Transport Controls + Scrubbing Timeline */}
-      <div className="w-full sm:w-auto sm:flex-1 sm:max-w-xl flex flex-col items-center justify-center gap-1.5 min-w-0">
+      <div className="w-full flex flex-col items-center justify-center gap-1.5 min-w-0">
         <div className="flex items-center gap-1 sm:gap-1.5">
           <button
             type="button"
@@ -400,7 +400,7 @@ export function PlayerBar() {
       </div>
 
       {/* Right: Stream Quality, Speed, Loop, Sleep Timer, Drawer Toggle, Volume */}
-      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1 sm:gap-1.5 shrink-0">
+      <div className="w-full sm:w-auto flex items-center justify-between sm:justify-end gap-1 sm:gap-1.5 min-w-0">
         {isOnlineStream && hasLowQualityOption ? (
           <button
             type="button"

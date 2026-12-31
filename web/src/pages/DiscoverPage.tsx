@@ -3,8 +3,6 @@ import {
   ArrowUp,
   ArrowsClockwise,
   CaretDown,
-  CaretLeft,
-  CaretRight,
   CaretUp,
   Compass,
   DownloadSimple,
@@ -30,6 +28,7 @@ import {
 } from "@/components/download/TrackTreeSelector";
 import { WorkInspectorModal } from "@/components/library/WorkInspectorModal";
 import { CoverPreviewModal, type CoverPreviewTarget } from "@/components/media/CoverPreviewModal";
+import { PaginationFooter } from "@/components/PaginationFooter";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -1212,36 +1211,13 @@ export function DiscoverPage() {
       )}
 
       {/* Pagination Footer */}
-      <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 md:px-8 py-3 border-t border-[var(--border)] bg-[var(--surface)]">
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isLoading || page <= 1}
-          onClick={() => void executeSearch(page - 1)}
-          className="cursor-pointer border-[var(--border)]"
-        >
-          <CaretLeft size={14} className="mr-1" />
-          {t("common.prev")}
-        </Button>
-
-        <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
-          Page <span className="text-[var(--text)] font-semibold">{page}</span> / {totalPages}
-          <span className="ml-2">({totalCount.toLocaleString()} total)</span>
-        </div>
-
-        <Button
-          type="button"
-          variant="outline"
-          size="sm"
-          disabled={isLoading || page >= totalPages}
-          onClick={() => void executeSearch(page + 1)}
-          className="cursor-pointer border-[var(--border)]"
-        >
-          {t("common.next")}
-          <CaretRight size={14} className="ml-1" />
-        </Button>
-      </div>
+      <PaginationFooter
+        page={page}
+        totalPages={totalPages}
+        totalCount={totalCount}
+        isLoading={isLoading}
+        onPageChange={(nextPage) => void executeSearch(nextPage)}
+      />
 
       {/* Selective Track Tree Modal */}
       <Dialog

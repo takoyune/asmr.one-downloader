@@ -38,14 +38,24 @@ import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import { LibraryGrid } from "@/components/library/LibraryGrid";
 import { LibraryTable } from "@/components/library/LibraryTable";
 import { WorkInspectorModal } from "@/components/library/WorkInspectorModal";
+import { PaginationFooter } from "@/components/PaginationFooter";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import {
   ArrowUp,
   MagnifyingGlass,
   ArrowsClockwise,
   Check,
+  CheckSquare,
   CircleNotch,
   SquaresFour,
   Rows,
@@ -55,14 +65,13 @@ import {
   Minus,
   Table,
   Books,
-  CaretLeft,
-  CaretRight,
   ClockCounterClockwise,
   Play,
   Star,
   SortAscending,
   SortDescending,
   Translate,
+  Trash,
   X,
 } from "@phosphor-icons/react";
 
@@ -207,6 +216,11 @@ export function LibraryPage() {
   const [selectedWork, setSelectedWork] = useState<LibraryItem | null>(null);
   const [historyList, setHistoryList] = useState<PlayHistoryItem[]>([]);
   const [resumingCode, setResumingCode] = useState<string | null>(null);
+  const [selectionMode, setSelectionMode] = useState(false);
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [batchDialogOpen, setBatchDialogOpen] = useState(false);
+  const [batchDeleteFiles, setBatchDeleteFiles] = useState(false);
+  const [isBatchDeleting, setIsBatchDeleting] = useState(false);
 
   const fetchReqIdRef = useRef(0);
   const resumingCodeRef = useRef<string | null>(null);
@@ -293,6 +307,7 @@ export function LibraryPage() {
         const nextItems = data.items ?? [];
         setItems(nextItems);
         setTotalCount(data.total ?? nextItems.length);
+        setSelectedIds(new Set());
       } catch (err) {
         if (reqId !== fetchReqIdRef.current) return;
         toast.error(err instanceof Error ? err.message : "Failed to load local library.");
@@ -547,7 +562,78 @@ export function LibraryPage() {
     setItems((prev) => prev.filter((entry) => entry.rj_id !== rjId));
     setTotalCount((c) => Math.max(0, c - 1));
     setSelectedWork((prev) => (prev && prev.rj_id === rjId ? null : prev));
+    setSelectedIds((prev) => {
+      if (!prev.has(rjId)) return prev;
+      const next = new Set(prev);
+      next.delete(rjId);
+      return next;
+    });
     void fetchLocalFacets();
+  };
+
+  const handleToggleSelect = (rjId: string) => {
+    setSelectedIds((prev) => {
+      const next = new Set(prev);
+      if (next.has(rjId)) {
+        next.delete(rjId);
+      } else {
+        next.add(rjId);
+      }
+      return next;
+    });
+  };
+
+  const handleToggleSelectAllOnPage = () => {
+    setSelectedIds((prev) => {
+      const pageIds = visibleItems.map((entry) => entry.rj_id);
+      const allSelected = pageIds.length > 0 && pageIds.every((id) => prev.has(id));
+      return allSelected ? new Set() : new Set(pageIds);
+    });
+  };
+
+  const handleExitSelectionMode = () => {
+    setSelectionMode(false);
+    setSelectedIds(new Set());
+    setBatchDialogOpen(false);
+    setBatchDeleteFiles(false);
+  };
+
+  const handleConfirmBatchDelete = async () => {
+    const rjIds = Array.from(selectedIds);
+    if (rjIds.length === 0 || isBatchDeleting) return;
+    setIsBatchDeleting(true);
+    try {
+      const res = await api.batchDeleteLocalWorks(rjIds, batchDeleteFiles);
+      const deletedSet = new Set(res.deleted);
+      if (deletedSet.size > 0) {
+        setItems((prev) => prev.filter((entry) => !deletedSet.has(entry.rj_id)));
+        setTotalCount((c) => Math.max(0, c - deletedSet.size));
+        setSelectedWork((prev) => (prev && deletedSet.has(prev.rj_id) ? null : prev));
+        void fetchLocalFacets();
+        void fetchHistory();
+      }
+      if (res.failed.length === 0) {
+        toast.success(
+          `Removed ${res.deleted.length} work${res.deleted.length === 1 ? "" : "s"}${
+            batchDeleteFiles ? " and deleted files from disk" : ""
+          }.`,
+        );
+        handleExitSelectionMode();
+      } else {
+        const remaining = new Set(res.failed.map((f) => f.rj_id));
+        setSelectedIds(remaining);
+        toast.warning(
+          `Removed ${res.deleted.length} work${res.deleted.length === 1 ? "" : "s"}; ${
+            res.failed.length
+          } failed (${res.failed[0].error}).`,
+        );
+        setBatchDialogOpen(false);
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to delete selected works.");
+    } finally {
+      setIsBatchDeleting(false);
+    }
   };
 
   const handleOpenFolder = async (item: LibraryItem) => {
@@ -1010,6 +1096,22 @@ export function LibraryPage() {
             </button>
           </div>
 
+          {/* Batch Select Mode Toggle */}
+          <button
+            type="button"
+            onClick={() => (selectionMode ? handleExitSelectionMode() : setSelectionMode(true))}
+            aria-pressed={selectionMode}
+            title={selectionMode ? "Exit batch selection mode" : "Select multiple works"}
+            className={`inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border text-xs font-medium transition-colors cursor-pointer ${
+              selectionMode
+                ? "border-[var(--accent)] bg-[var(--accent)] text-[var(--bg)]"
+                : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:text-[var(--text)] hover:border-[var(--accent)]/50"
+            }`}
+          >
+            <CheckSquare size={14} weight={selectionMode ? "fill" : "regular"} />
+            <span>{selectionMode ? "Done" : "Select"}</span>
+          </button>
+
           {/* Translate All Toggle */}
           <button
             type="button"
@@ -1383,6 +1485,64 @@ export function LibraryPage() {
           </section>
         )}
 
+        {selectionMode && (
+          <div className="mb-4 flex flex-wrap items-center justify-between gap-2 px-3 py-2.5 rounded-lg border border-[var(--accent)]/50 bg-[var(--surface)]">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
+              <span className="font-mono tabular-nums font-semibold text-[var(--accent)]">
+                {selectedIds.size} selected
+              </span>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                disabled={visibleItems.length === 0}
+                onClick={handleToggleSelectAllOnPage}
+                className="cursor-pointer border-[var(--border)]"
+              >
+                {visibleItems.length > 0 && visibleItems.every((entry) => selectedIds.has(entry.rj_id))
+                  ? "Deselect page"
+                  : `Select page (${visibleItems.length})`}
+              </Button>
+              {selectedIds.size > 0 && (
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="xs"
+                  onClick={() => setSelectedIds(new Set())}
+                  className="cursor-pointer text-[var(--text-muted)] hover:text-[var(--text)]"
+                >
+                  Clear
+                </Button>
+              )}
+            </div>
+            <div className="flex items-center gap-2">
+              <Button
+                type="button"
+                variant="destructive"
+                size="xs"
+                disabled={selectedIds.size === 0 || isBatchDeleting}
+                onClick={() => {
+                  setBatchDeleteFiles(false);
+                  setBatchDialogOpen(true);
+                }}
+                className="cursor-pointer"
+              >
+                <Trash size={13} className="mr-1" />
+                Delete Selected
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={handleExitSelectionMode}
+                className="cursor-pointer border-[var(--border)]"
+              >
+                Cancel
+              </Button>
+            </div>
+          </div>
+        )}
+
         <AnimatePresence mode="wait">
           {isLoading ? (
             <motion.div
@@ -1412,6 +1572,9 @@ export function LibraryPage() {
                 onToggleFavorite={handleToggleFavorite}
                 onTogglePlayed={handleTogglePlayed}
                 emptyMessage={emptyMessage}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onToggleSelect={handleToggleSelect}
               />
             </motion.div>
           ) : (
@@ -1430,6 +1593,10 @@ export function LibraryPage() {
                 onOpenFolder={(item) => void handleOpenFolder(item)}
                 onTagClick={handleOpenTagInDiscover}
                 emptyMessage={emptyMessage}
+                selectionMode={selectionMode}
+                selectedIds={selectedIds}
+                onToggleSelect={handleToggleSelect}
+                onToggleSelectAll={handleToggleSelectAllOnPage}
               />
             </motion.div>
           )}
@@ -1452,36 +1619,68 @@ export function LibraryPage() {
 
       {/* Pagination Footer */}
       {totalCount > PAGE_SIZE && (
-        <div className="shrink-0 flex items-center justify-between px-4 sm:px-6 md:px-8 py-3 border-t border-[var(--border)] bg-[var(--surface)]">
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isLoading || page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            className="cursor-pointer border-[var(--border)]"
-          >
-            <CaretLeft size={14} className="mr-1" />
-            Prev
-          </Button>
-          <div className="text-xs font-mono tabular-nums text-[var(--text-muted)]">
-            Page <span className="text-[var(--text)] font-semibold">{page}</span> /{" "}
-            {Math.max(1, Math.ceil(totalCount / PAGE_SIZE))}
-            <span className="ml-2">({totalCount.toLocaleString()} total)</span>
-          </div>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            disabled={isLoading || page >= Math.ceil(totalCount / PAGE_SIZE)}
-            onClick={() => setPage((p) => p + 1)}
-            className="cursor-pointer border-[var(--border)]"
-          >
-            Next
-            <CaretRight size={14} className="ml-1" />
-          </Button>
-        </div>
+        <PaginationFooter
+          page={page}
+          totalPages={Math.max(1, Math.ceil(totalCount / PAGE_SIZE))}
+          totalCount={totalCount}
+          isLoading={isLoading}
+          onPageChange={(nextPage) => setPage(nextPage)}
+        />
       )}
+
+      {/* Batch Delete Confirmation Dialog */}
+      <Dialog
+        open={batchDialogOpen}
+        onOpenChange={(open) => {
+          if (!isBatchDeleting) setBatchDialogOpen(open);
+        }}
+      >
+        <DialogContent className="bg-[var(--surface)] border-[var(--border)] text-[var(--text)] sm:max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Remove {selectedIds.size} selected work{selectedIds.size === 1 ? "" : "s"}?
+            </DialogTitle>
+            <DialogDescription className="text-[var(--text-muted)]">
+              This removes the selected entries from your local library database.
+            </DialogDescription>
+          </DialogHeader>
+          <label className="flex items-start gap-2.5 text-xs text-[var(--text)] cursor-pointer select-none py-2">
+            <input
+              type="checkbox"
+              checked={batchDeleteFiles}
+              disabled={isBatchDeleting}
+              onChange={(e) => setBatchDeleteFiles(e.target.checked)}
+              className="mt-0.5 accent-[var(--accent)]"
+            />
+            <span>
+              Also delete downloaded files from disk
+              <span className="block text-[var(--text-muted)] mt-0.5">
+                Only folders inside your configured output directory can be deleted.
+              </span>
+            </span>
+          </label>
+          <DialogFooter className="gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              disabled={isBatchDeleting}
+              onClick={() => setBatchDialogOpen(false)}
+              className="cursor-pointer border-[var(--border)]"
+            >
+              Cancel
+            </Button>
+            <Button
+              type="button"
+              variant="destructive"
+              disabled={isBatchDeleting || selectedIds.size === 0}
+              onClick={() => void handleConfirmBatchDelete()}
+              className="cursor-pointer"
+            >
+              {isBatchDeleting ? "Deleting..." : `Remove (${selectedIds.size})`}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       {/* Multi-Media Work Inspector */}
       <WorkInspectorModal

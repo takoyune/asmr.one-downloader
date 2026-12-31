@@ -40,6 +40,7 @@ from server.deps import (
 )
 from server.errors import BadRequestError, ForbiddenError, NotFoundError
 from server.media_utils import build_online_stream_tree
+from server.schemas import BatchDeleteWorksRequest
 from server.ws_hub import WebSocketHub
 
 logger = logging.getLogger(__name__)
@@ -97,7 +98,21 @@ async def _fetch_work_meta(
     kernel: NetworkKernel,
 ) -> Tuple[str, dict, str, str]:
     rj_id = parse_rj_id(rj_code)
-    meta_raw = await kernel.fetch(f"/api/workInfo/{rj_id}")
+    candidates = [rj_id]
+    match = re.match(r"^(RJ|VJ|BJ)(\d+)$", rj_id)
+    if match:
+        prefix, digits = match.group(1), match.group(2)
+        if len(digits) == 7:
+            candidates.append(f"{prefix}0{digits}")
+        elif len(digits) == 8 and digits.startswith("0"):
+            candidates.append(f"{prefix}{digits[1:]}")
+        candidates.append(digits)
+
+    meta_raw = None
+    for candidate in candidates:
+        meta_raw = await kernel.fetch(f"/api/workInfo/{candidate}")
+        if meta_raw:
+            break
     if not meta_raw:
         raise NotFoundError(f"Work '{rj_id}' not found")
     source_code = get_source_code(meta_raw, rj_id)
@@ -692,13 +707,13 @@ async def get_work_preview(
     return {"streams": streams}
 
 
-@router.delete("/api/works/{rj_code}")
-def delete_local_work(
+def _remove_local_work(
     rj_code: str,
-    delete_files: bool = Query(default=False),
-    db: LibraryVault = Depends(get_db),
-    config: ConfigManager = Depends(get_config),
-):
+    delete_files: bool,
+    db: LibraryVault,
+    config: ConfigManager,
+) -> str:
+    """Remove a single local library entry and optionally its folder inside output_dir."""
     rj_id = parse_rj_id(rj_code)
     row = _lookup_local_work(rj_id, db)
     if row is None:
@@ -714,8 +729,49 @@ def delete_local_work(
             shutil.rmtree(local_path)
 
     db.delete_work(stored_id)
-    invalidate_catalog_caches()
+    return stored_id
 
+
+@router.post("/api/works/batch-delete")
+def batch_delete_local_works(
+    req: BatchDeleteWorksRequest,
+    db: LibraryVault = Depends(get_db),
+    config: ConfigManager = Depends(get_config),
+):
+    deleted: List[str] = []
+    failed: List[Dict[str, str]] = []
+    seen = set()
+    for raw_id in req.rj_ids:
+        key = raw_id.strip().upper()
+        if not key or key in seen:
+            continue
+        seen.add(key)
+        try:
+            stored_id = _remove_local_work(key, req.delete_files, db, config)
+            deleted.append(stored_id)
+        except (BadRequestError, ForbiddenError, NotFoundError) as exc:
+            failed.append({"rj_id": key, "error": exc.message})
+
+    if deleted:
+        invalidate_catalog_caches()
+
+    return {
+        "status": "ok",
+        "deleted": deleted,
+        "failed": failed,
+        "deleted_files": bool(req.delete_files),
+    }
+
+
+@router.delete("/api/works/{rj_code}")
+def delete_local_work(
+    rj_code: str,
+    delete_files: bool = Query(default=False),
+    db: LibraryVault = Depends(get_db),
+    config: ConfigManager = Depends(get_config),
+):
+    stored_id = _remove_local_work(rj_code, delete_files, db, config)
+    invalidate_catalog_caches()
     return {"status": "ok", "rj_id": stored_id, "deleted_files": bool(delete_files)}
 
 

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import {
+  Check,
   CircleNotch,
   HardDrive,
   Headphones,
@@ -24,6 +25,9 @@ interface LibraryGridProps {
   onToggleFavorite: (item: LibraryItem, e: React.MouseEvent) => void;
   onTogglePlayed?: (item: LibraryItem, e: React.MouseEvent) => void;
   emptyMessage?: string;
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (rjId: string) => void;
 }
 
 const CONTAINER_VARIANTS = {
@@ -48,6 +52,9 @@ function WorkCard({
   onToggleFavorite,
   onTogglePlayed,
   shouldReduceMotion,
+  selectionMode = false,
+  isSelected = false,
+  onToggleSelect,
 }: {
   item: LibraryItem;
   playProgress?: PlayHistoryItem;
@@ -55,6 +62,9 @@ function WorkCard({
   onToggleFavorite: (item: LibraryItem, e: React.MouseEvent) => void;
   onTogglePlayed?: (item: LibraryItem, e: React.MouseEvent) => void;
   shouldReduceMotion: boolean;
+  selectionMode?: boolean;
+  isSelected?: boolean;
+  onToggleSelect?: (rjId: string) => void;
 }) {
   const [hovered, setHovered] = useState(false);
   const [imgError, setImgError] = useState(false);
@@ -78,14 +88,23 @@ function WorkCard({
       variants={shouldReduceMotion ? undefined : CARD_VARIANTS}
       onMouseEnter={() => setHovered(true)}
       onMouseLeave={() => setHovered(false)}
-      className="relative rounded-xl overflow-hidden group border border-[var(--border)] bg-[var(--surface)]"
+      className={`relative rounded-xl overflow-hidden group border bg-[var(--surface)] transition-colors ${
+        isSelected
+          ? "border-[var(--accent)] ring-2 ring-[var(--accent)]/60"
+          : "border-[var(--border)]"
+      }`}
       style={{ aspectRatio: "3/4" }}
     >
-      {/* Main interactive surface for inspecting the work */}
+      {/* Main interactive surface for inspecting or selecting the work */}
       <button
         type="button"
-        onClick={() => onSelectWork(item)}
-        aria-label={`Inspect ${workCode}: ${displayTitle}`}
+        onClick={() => (selectionMode && onToggleSelect ? onToggleSelect(item.rj_id) : onSelectWork(item))}
+        aria-pressed={selectionMode ? isSelected : undefined}
+        aria-label={
+          selectionMode
+            ? `${isSelected ? "Deselect" : "Select"} ${workCode}: ${displayTitle}`
+            : `Inspect ${workCode}: ${displayTitle}`
+        }
         className="relative w-full h-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
       >
         {coverSrc ? (
@@ -203,9 +222,29 @@ function WorkCard({
         </button>
       </div>
 
+      {/* Top-right selection checkbox in batch mode */}
+      {selectionMode && onToggleSelect && (
+        <button
+          type="button"
+          onClick={(e) => {
+            e.stopPropagation();
+            onToggleSelect(item.rj_id);
+          }}
+          aria-label={isSelected ? `Deselect ${workCode}` : `Select ${workCode}`}
+          aria-pressed={isSelected}
+          className={`absolute top-2 right-2 sm:top-2.5 sm:right-2.5 z-40 w-7 h-7 sm:w-8 sm:h-8 rounded-lg border flex items-center justify-center cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] ${
+            isSelected
+              ? "border-[var(--accent)] bg-[var(--accent)] text-[#14171C]"
+              : "border-white/30 bg-[#14171C]/80 text-transparent hover:border-[var(--accent)]"
+          }`}
+        >
+          <Check size={15} weight="bold" />
+        </button>
+      )}
+
       {/* Hover Metadata Overlay */}
       <AnimatePresence>
-        {hovered && (
+        {hovered && !selectionMode && (
           <motion.div
             initial={shouldReduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
@@ -258,6 +297,9 @@ export function LibraryGrid({
   onToggleFavorite,
   onTogglePlayed,
   emptyMessage = "Library is empty. Scan your download folder to populate it.",
+  selectionMode = false,
+  selectedIds,
+  onToggleSelect,
 }: LibraryGridProps) {
   const shouldReduceMotion = useReducedMotion() ?? false;
 
@@ -286,6 +328,9 @@ export function LibraryGrid({
           onToggleFavorite={onToggleFavorite}
           onTogglePlayed={onTogglePlayed}
           shouldReduceMotion={shouldReduceMotion}
+          selectionMode={selectionMode}
+          isSelected={Boolean(selectedIds?.has(item.rj_id))}
+          onToggleSelect={onToggleSelect}
         />
       ))}
     </motion.div>

@@ -9,6 +9,7 @@ import {
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
 import {
+  Check,
   CircleNotch,
   FolderOpen,
   HardDrive,
@@ -40,6 +41,10 @@ interface LibraryTableProps {
   onOpenFolder?: (item: LibraryItem, e: React.MouseEvent) => void;
   onTagClick?: (tagName: string, displayLabel?: string) => void;
   emptyMessage?: string;
+  selectionMode?: boolean;
+  selectedIds?: Set<string>;
+  onToggleSelect?: (rjId: string) => void;
+  onToggleSelectAll?: () => void;
 }
 
 export function LibraryTable({
@@ -51,6 +56,10 @@ export function LibraryTable({
   onOpenFolder,
   onTagClick,
   emptyMessage = "Library is empty.",
+  selectionMode = false,
+  selectedIds,
+  onToggleSelect,
+  onToggleSelectAll,
 }: LibraryTableProps) {
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const { locale } = useI18n();
@@ -70,11 +79,31 @@ export function LibraryTable({
     );
   }
 
+  const allSelected =
+    selectionMode && items.length > 0 && items.every((entry) => selectedIds?.has(entry.rj_id));
+
   return (
     <div className="border border-[var(--border)] rounded-lg overflow-hidden bg-[var(--surface)]">
       <Table>
         <TableHeader className="bg-[var(--bg)]">
           <TableRow className="border-b border-[var(--border)]">
+            {selectionMode && (
+              <TableHead className="w-[44px] text-center">
+                <button
+                  type="button"
+                  onClick={() => onToggleSelectAll?.()}
+                  aria-label={allSelected ? "Deselect all works on page" : "Select all works on page"}
+                  aria-pressed={allSelected}
+                  className={`w-5 h-5 rounded border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                    allSelected
+                      ? "border-[var(--accent)] bg-[var(--accent)] text-[#14171C]"
+                      : "border-[var(--border)] bg-[var(--bg)] text-transparent hover:border-[var(--accent)]"
+                  }`}
+                >
+                  <Check size={12} weight="bold" />
+                </button>
+              </TableHead>
+            )}
             <TableHead className="w-[136px] text-center text-[var(--text)] font-medium">
               <span className="sr-only">Quick actions</span>
               <Star size={14} className="inline-block text-[var(--text-muted)]" />
@@ -93,6 +122,7 @@ export function LibraryTable({
           {items.map((item) => {
             const workCode = formatWorkCode(item.rj_id);
             const isExpanded = expandedId === item.rj_id;
+            const isSelected = Boolean(selectionMode && selectedIds?.has(item.rj_id));
             const isFav = Boolean(item.is_favorite);
             const playProgress = historyMap?.get(workCode);
             const resumable = isResumableHistoryItem(playProgress);
@@ -114,9 +144,13 @@ export function LibraryTable({
                   tabIndex={0}
                   aria-expanded={isExpanded}
                   className={`border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg)]/60 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-[var(--accent)] ${
-                    isExpanded ? "bg-[var(--bg)]/40" : ""
+                    isSelected ? "bg-[var(--accent)]/10" : isExpanded ? "bg-[var(--bg)]/40" : ""
                   }`}
-                  onClick={() => toggleRow(item.rj_id)}
+                  onClick={() =>
+                    selectionMode && onToggleSelect
+                      ? onToggleSelect(item.rj_id)
+                      : toggleRow(item.rj_id)
+                  }
                   onKeyDown={(e) => {
                     if (e.key !== "Enter" && e.key !== " ") return;
                     const targetEl = e.target as HTMLElement | null;
@@ -128,9 +162,30 @@ export function LibraryTable({
                       return;
                     }
                     e.preventDefault();
-                    toggleRow(item.rj_id);
+                    if (selectionMode && onToggleSelect) {
+                      onToggleSelect(item.rj_id);
+                    } else {
+                      toggleRow(item.rj_id);
+                    }
                   }}
                 >
+                  {selectionMode && (
+                    <TableCell className="text-center" onClick={(e) => e.stopPropagation()}>
+                      <button
+                        type="button"
+                        onClick={() => onToggleSelect?.(item.rj_id)}
+                        aria-label={isSelected ? `Deselect ${workCode}` : `Select ${workCode}`}
+                        aria-pressed={isSelected}
+                        className={`w-5 h-5 rounded border inline-flex items-center justify-center cursor-pointer transition-colors ${
+                          isSelected
+                            ? "border-[var(--accent)] bg-[var(--accent)] text-[#14171C]"
+                            : "border-[var(--border)] bg-[var(--bg)] text-transparent hover:border-[var(--accent)]"
+                        }`}
+                      >
+                        <Check size={12} weight="bold" />
+                      </button>
+                    </TableCell>
+                  )}
                   <TableCell
                     className="text-center"
                     onClick={(e) => e.stopPropagation()}
@@ -272,7 +327,7 @@ export function LibraryTable({
                 </TableRow>
                 {isExpanded && (
                   <TableRow className="bg-[var(--bg)]/35 border-b border-[var(--border)]">
-                    <TableCell colSpan={7} className="p-0">
+                    <TableCell colSpan={selectionMode ? 8 : 7} className="p-0">
                       <div className="p-4 flex flex-col gap-2.5 border-l-2 border-[var(--accent)] ml-2">
                         <div className="flex items-center justify-between gap-2">
                           <div className="flex items-center gap-2 text-xs text-[var(--text)] font-medium">

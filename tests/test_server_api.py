@@ -812,6 +812,85 @@ def test_delete_work_and_transcoder_path_containment(tmp_path):
         vault.close()
 
 
+def test_batch_delete_local_works_partial_and_containment(tmp_path):
+    vault = _create_memory_vault()
+    out_dir = tmp_path / "out"
+    work_a = out_dir / "RJ111111"
+    work_b = out_dir / "RJ222222"
+    outside_dir = tmp_path / "outside"
+    work_a.mkdir(parents=True)
+    work_b.mkdir(parents=True)
+    outside_dir.mkdir(parents=True)
+    (work_a / "01.mp3").write_bytes(b"AAA")
+    (work_b / "01.mp3").write_bytes(b"BBB")
+
+    vault.register(_make_work_meta("RJ111111"), 3, work_a)
+    vault.register(_make_work_meta("RJ222222"), 3, work_b)
+    vault.register(_make_work_meta("RJ333333"), 3, outside_dir)
+    cfg = ConfigManager(ConfigSchema(output_dir=str(out_dir)))
+
+    app.dependency_overrides[get_db] = lambda: vault
+    app.dependency_overrides[get_config] = lambda: cfg
+    try:
+        client = TestClient(app)
+
+        # Empty list rejected by Pydantic validation
+        empty_resp = client.post("/api/works/batch-delete", json={"rj_ids": []})
+        assert empty_resp.status_code == 422
+
+        # Mixed valid, duplicate, missing, invalid, and out-of-root works
+        resp = client.post(
+            "/api/works/batch-delete",
+            json={
+                "rj_ids": ["RJ111111", "rj111111", "RJ222222", "RJ333333", "RJ404404", "BAD_ID"],
+                "delete_files": True,
+            },
+        )
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["status"] == "ok"
+        assert body["deleted_files"] is True
+        assert set(body["deleted"]) == {"RJ111111", "RJ222222"}
+        failed_ids = {item["rj_id"] for item in body["failed"]}
+        assert failed_ids == {"RJ333333", "RJ404404", "BAD_ID"}
+
+        assert not work_a.exists()
+        assert not work_b.exists()
+        assert outside_dir.exists()
+        assert vault.get_work("RJ111111") is None
+        assert vault.get_work("RJ222222") is None
+        assert vault.get_work("RJ333333") is not None
+    finally:
+        app.dependency_overrides.clear()
+        vault.close()
+
+
+def test_stream_tree_falls_back_to_zero_padded_8_digit_rj():
+    seen_paths = []
+
+    class _FakeKernel:
+        async def fetch(self, path: str):
+            seen_paths.append(path)
+            if path == "/api/workInfo/RJ01238178":
+                return {"id": 1238178, "source_id": "RJ01238178", "title": "Sample"}
+            if path == "/api/tracks/1238178?v=2":
+                return [{"type": "audio", "title": "01.wav", "mediaStreamUrl": "https://cdn/01.wav"}]
+            return None
+
+    app.dependency_overrides[get_kernel] = lambda: _FakeKernel()
+    try:
+        client = TestClient(app)
+        resp = client.get("/api/works/RJ1238178/stream-tree")
+        assert resp.status_code == 200
+        body = resp.json()
+        assert body["rj_id"] == "RJ01238178"
+        assert len(body["tree"]) == 1
+        assert "/api/workInfo/RJ1238178" in seen_paths
+        assert "/api/workInfo/RJ01238178" in seen_paths
+    finally:
+        app.dependency_overrides.clear()
+
+
 def test_queue_pause_priority_remove_and_spa_static_serving(tmp_path, monkeypatch):
     vault = _create_memory_vault()
     dist_dir = tmp_path / "dist"
@@ -1387,8 +1466,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.6"
-    assert app.version == "2.0.6"
+    assert APP_VERSION == "v2.0.7"
+    assert app.version == "2.0.7"
 
     vault = _create_memory_vault()
     vault.register(

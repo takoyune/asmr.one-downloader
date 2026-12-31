@@ -77,8 +77,23 @@ export function DiscoverWorkCard({
   }, [work.cover_url, work.rj_id]);
 
   const showCover = Boolean(work.cover_url) && !imgError;
-  const visibleTags = work.tags.slice(0, 6);
-  const extraTags = Math.max(0, work.tags.length - visibleTags.length);
+  const resolvedTags = work.tags.map((tag, idx) => {
+    const rawItem = work.tag_items?.[idx];
+    const { queryName, displayLabel } = resolveWorkTagLabel(
+      tag,
+      rawItem,
+      getFieldText(work.rj_id, "tags", tag),
+      tagTranslations,
+      tagLookup,
+      locale,
+    );
+    const chip = activeChipMap.get(`tag:${queryName}`);
+    const rank = chip?.polarity === "include" ? 0 : chip?.polarity === "exclude" ? 1 : 2;
+    return { queryName, displayLabel, chip, rank, idx };
+  });
+  resolvedTags.sort((a, b) => a.rank - b.rank || a.idx - b.idx);
+  const visibleTags = resolvedTags.slice(0, 6);
+  const extraTags = Math.max(0, resolvedTags.length - visibleTags.length);
   const translated = isWorkTranslated(work.rj_id);
   const translating = isWorkTranslating(work.rj_id);
   const resumable = isResumableHistoryItem(playProgress);
@@ -207,7 +222,7 @@ export function DiscoverWorkCard({
               <button
                 type="button"
                 onClick={() => onToggleFacet("circle", work.circle)}
-                className="truncate text-left hover:text-[var(--accent)] transition-colors cursor-pointer"
+                className="self-start max-w-full truncate text-left hover:text-[var(--accent)] transition-colors cursor-pointer"
                 title={`Filter by circle: ${displayCircle}`}
               >
                 {displayCircle}
@@ -248,46 +263,34 @@ export function DiscoverWorkCard({
       <div className="px-3.5 py-2.5 flex-1 flex flex-col justify-between gap-2.5">
         {visibleTags.length > 0 ? (
           <div className="flex items-center gap-1.5 flex-wrap">
-            {visibleTags.map((tag, idx) => {
-              const rawItem = work.tag_items?.[idx];
-              const { queryName, displayLabel } = resolveWorkTagLabel(
-                tag,
-                rawItem,
-                getFieldText(work.rj_id, "tags", tag),
-                tagTranslations,
-                tagLookup,
-                locale,
-              );
-              const chip = activeChipMap.get(`tag:${queryName}`);
-              return (
-                <button
-                  key={`${queryName}-${idx}`}
-                  type="button"
-                  onClick={() =>
-                    onToggleFacet(
-                      "tag",
-                      queryName,
-                      undefined,
-                      displayLabel !== queryName ? displayLabel : undefined,
-                    )
-                  }
-                  title={
-                    chip
-                      ? `Remove tag filter ${displayLabel}`
-                      : `Filter by tag ${displayLabel}`
-                  }
-                  className={`px-2 py-0.5 rounded border text-[11px] transition-colors cursor-pointer ${
-                    chip?.polarity === "include"
-                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] font-medium"
-                      : chip?.polarity === "exclude"
-                        ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] line-through"
-                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text)]"
-                  }`}
-                >
-                  {displayLabel}
-                </button>
-              );
-            })}
+            {visibleTags.map(({ queryName, displayLabel, chip, idx }) => (
+              <button
+                key={`${queryName}-${idx}`}
+                type="button"
+                onClick={() =>
+                  onToggleFacet(
+                    "tag",
+                    queryName,
+                    undefined,
+                    displayLabel !== queryName ? displayLabel : undefined,
+                  )
+                }
+                title={
+                  chip
+                    ? `Remove tag filter ${displayLabel}`
+                    : `Filter by tag ${displayLabel}`
+                }
+                className={`px-2 py-0.5 rounded border text-[11px] transition-colors cursor-pointer ${
+                  chip?.polarity === "include"
+                    ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] font-medium"
+                    : chip?.polarity === "exclude"
+                      ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] line-through"
+                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text)]"
+                }`}
+              >
+                {displayLabel}
+              </button>
+            ))}
             {extraTags > 0 && (
               <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
                 +{extraTags}

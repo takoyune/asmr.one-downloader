@@ -597,6 +597,16 @@ export const api = {
       `/api/works/${encodeURIComponent(rjId)}?delete_files=${deleteFiles}`,
       { method: "DELETE" },
     ),
+  batchDeleteLocalWorks: (rjIds: string[], deleteFiles = false) =>
+    fetchApi<{
+      status: string;
+      deleted: string[];
+      failed: Array<{ rj_id: string; error: string }>;
+      deleted_files: boolean;
+    }>(`/api/works/batch-delete`, {
+      method: "POST",
+      body: JSON.stringify({ rj_ids: rjIds, delete_files: deleteFiles }),
+    }),
 
   // Multi-Media Files & Streaming (Local + Online Proxy)
   getWorkFiles: (rjId: string) =>

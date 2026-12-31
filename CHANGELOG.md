@@ -2,9 +2,22 @@
 
 All notable changes to this project will be documented in this file.
 
-## [Unreleased]
+## [v2.0.7] - 2026-12-31
+
+### Added
+- Added English/Japanese/Chinese translations for the remaining 23 live ASMR.ONE catalog tags missing upstream English names in [`main/constants.py`](main/constants.py) (including `乙女向`, `大叔`, `同性愛者`, `有声书`, `自我启发`, `電波`, `羽根`, `占卜`, `出会い`, `ヤキモチ`, `ベタ/コテコテ`, `芸能`, `儿童绘本`, and more).
+- **Compare Online** inline toggle inside [`WorkInspectorModal.tsx`](web/src/components/library/WorkInspectorModal.tsx) that reuses the same collapsible folder tree UI (`Root` / subfolders, category tabs, `Play Folder`) to badge files as `LOCAL` / `MISSING`, filter `Missing Only`, and queue selected missing files directly for download.
+- Shared [`PaginationFooter.tsx`](web/src/components/PaginationFooter.tsx) component for Discover and Library with numeric page jump input, `Go` submit, First/Last buttons, and `-5` / `+5` step buttons (**Issue #16**).
+- Batch delete API (`POST /api/works/batch-delete` in [`server/routes/works.py`](server/routes/works.py) sharing `_remove_local_work` and `output_root` containment checks) with Pydantic schema validation in [`server/schemas.py`](server/schemas.py) and opt-in multi-work selection mode across [`LibraryPage.tsx`](web/src/pages/LibraryPage.tsx), [`LibraryGrid.tsx`](web/src/components/library/LibraryGrid.tsx), and [`LibraryTable.tsx`](web/src/components/library/LibraryTable.tsx) (**Issue #17**).
+
+### Fixed
+- Centered the transport controls and seekbar in [`PlayerBar.tsx`](web/src/components/player/PlayerBar.tsx) using a symmetric 3-column desktop grid (`sm:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)]`).
+- Constrained the circle filter button hitbox in [`DiscoverWorkCard.tsx`](web/src/components/discover/DiscoverWorkCard.tsx) (`self-start max-w-full`) so hovering empty space to the right of the circle name no longer triggers hover/click.
+- `_fetch_work_meta` in [`server/routes/works.py`](server/routes/works.py) now falls back to zero-padded 8-digit RJ/VJ/BJ codes (e.g. `RJ1238178` → `RJ01238178`) and numeric IDs when upstream `/api/workInfo/{id}` returns empty, fixing **Compare Online** and stream lookups for legacy 7-digit codes.
 
 ### Changed
+- Updated `resolveFacetDisplayLabel` in [`asmrQuery.ts`](web/src/lib/asmrQuery.ts) to display only the active UI language label on tags (no secondary subtitle line in EN, JP, zh-CN, or zh-TW).
+- Promote active selected tags to the front of each card's tag list in [`DiscoverWorkCard.tsx`](web/src/components/discover/DiscoverWorkCard.tsx) (included tags first, then excluded, then remaining tags) before truncating at 6.
 - Enforce text-only release/update notes in [`CONTRIBUTING.md`](.github/CONTRIBUTING.md) and ignore fenced diagram/code blocks and image tags inside `parseReleaseNotes` in [`SystemPage.tsx`](web/src/pages/SystemPage.tsx).
 
 ## [v2.0.6] - 2026-12-30

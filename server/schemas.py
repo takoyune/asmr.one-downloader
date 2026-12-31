@@ -143,3 +143,8 @@ class PlayHistoryUpsertRequest(BaseModel):
     track_path: str = ""
     track_title: str = ""
     position_sec: float = Field(default=0.0, ge=0.0)
+
+
+class BatchDeleteWorksRequest(BaseModel):
+    rj_ids: List[str] = Field(..., min_length=1, max_length=500)
+    delete_files: bool = False

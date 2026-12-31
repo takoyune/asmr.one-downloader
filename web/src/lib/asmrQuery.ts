@@ -248,13 +248,7 @@ export function resolveFacetDisplayLabel(
   const cached = (cachedTranslations[tag.name] || "").trim();
   const localeMatch = pickTagTextForLocale(tag, locale);
   const primary = localeMatch || cached || tag.name;
-  let secondary: string | null = null;
-  if (primary.toLowerCase() !== tag.name.toLowerCase()) {
-    secondary = tag.name;
-  } else if (locale !== "en" && tag.en && tag.en.toLowerCase() !== primary.toLowerCase()) {
-    secondary = tag.en;
-  }
-  return { primary, secondary };
+  return { primary, secondary: null };
 }
 
 /**

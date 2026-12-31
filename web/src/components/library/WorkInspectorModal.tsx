@@ -645,6 +645,51 @@ function ImageGalleryGrid({
   );
 }
 
+function collectLeafPathsAndNames(nodes: WorkFileNode[]): {
+  paths: Set<string>;
+  names: Set<string>;
+  leaves: WorkFileNode[];
+} {
+  const paths = new Set<string>();
+  const names = new Set<string>();
+  const leaves: WorkFileNode[] = [];
+  const walk = (list: WorkFileNode[]) => {
+    for (const n of list) {
+      if (n.type === "folder" || (n.children && n.children.length > 0)) {
+        if (n.children) walk(n.children);
+      } else {
+        leaves.push(n);
+        paths.add(normalizeRelPath(n.rel_path).toLowerCase());
+        const nm = (n.name || n.title || "").trim().toLowerCase();
+        if (nm) names.add(nm);
+      }
+    }
+  };
+  walk(nodes);
+  return { paths, names, leaves };
+}
+
+function filterTreeByMissing(
+  nodes: WorkFileNode[],
+  localMatch: { paths: Set<string>; names: Set<string> },
+): WorkFileNode[] {
+  const out: WorkFileNode[] = [];
+  for (const n of nodes) {
+    if (n.type === "folder") {
+      const children = filterTreeByMissing(n.children ?? [], localMatch);
+      if (children.length > 0) {
+        out.push({ ...n, children });
+      }
+    } else {
+      const pathKey = normalizeRelPath(n.rel_path).toLowerCase();
+      const nameKey = (n.name || n.title || "").trim().toLowerCase();
+      const isLocal = localMatch.paths.has(pathKey) || localMatch.names.has(nameKey);
+      if (!isLocal) out.push(n);
+    }
+  }
+  return out;
+}
+
 function FileTreeNodeRow({
   node,
   level,
@@ -657,6 +702,7 @@ function FileTreeNodeRow({
   onOpenImage,
   onOpenVideo,
   onOpenText,
+  compareState,
 }: {
   node: WorkFileNode;
   level: number;
@@ -669,6 +715,11 @@ function FileTreeNodeRow({
   onOpenImage: (node: WorkFileNode) => void;
   onOpenVideo: (node: WorkFileNode) => void;
   onOpenText: (node: WorkFileNode) => void;
+  compareState?: {
+    localMatch: { paths: Set<string>; names: Set<string> };
+    selectedMissing: Set<string>;
+    onToggleMissing: (relPath: string) => void;
+  };
 }) {
   const [expanded, setExpanded] = useState(true);
   const { getFieldText } = useTranslation();
@@ -768,6 +819,7 @@ function FileTreeNodeRow({
                 onOpenImage={onOpenImage}
                 onOpenVideo={onOpenVideo}
                 onOpenText={onOpenText}
+                compareState={compareState}
               />
             ))}
           </div>
@@ -779,6 +831,15 @@ function FileTreeNodeRow({
   const isCurrentAudio = node.type === "audio" && activeAudioRelPath === node.rel_path;
   const extBadge = (node.ext || "").replace(/^\./, "").toUpperCase();
   const streamUrl = resolveNodeStreamUrl(workCode, node);
+  const normRelPath = normalizeRelPath(node.rel_path);
+  const isLocalInCompare = compareState
+    ? compareState.localMatch.paths.has(normRelPath.toLowerCase()) ||
+      compareState.localMatch.names.has((node.name || node.title || "").trim().toLowerCase())
+    : false;
+  const isMissingInCompare = Boolean(compareState && !isLocalInCompare);
+  const isMissingChecked = Boolean(
+    compareState && isMissingInCompare && compareState.selectedMissing.has(normRelPath),
+  );
 
   const handleClick = () => {
     switch (node.type) {
@@ -865,6 +926,28 @@ function FileTreeNodeRow({
       </span>
 
       <div className="flex items-center gap-1.5 shrink-0">
+        {compareState ? (
+          isMissingInCompare ? (
+            <label
+              onClick={(e) => e.stopPropagation()}
+              className="inline-flex items-center gap-1 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--accent)]/50 bg-[var(--accent)]/10 text-[var(--accent)] uppercase tracking-wider cursor-pointer"
+              title="Missing from local library — check to queue download"
+            >
+              <input
+                type="checkbox"
+                checked={isMissingChecked}
+                onChange={() => compareState.onToggleMissing(normRelPath)}
+                aria-label={`Select missing file ${displayName}`}
+                className="accent-[var(--accent)] cursor-pointer"
+              />
+              <span>Missing</span>
+            </label>
+          ) : (
+            <span className="font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--success)]/40 bg-[var(--success)]/10 text-[var(--success)] uppercase tracking-wider">
+              Local
+            </span>
+          )
+        ) : null}
         {node.has_lyrics ? (
           <span
             className="inline-flex items-center gap-1 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--accent-cool)]/40 bg-[var(--accent-cool)]/10 text-[var(--accent-cool)]"
@@ -948,6 +1031,20 @@ export function WorkInspectorModal({
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [deleteDiskFiles, setDeleteDiskFiles] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [compareMode, setCompareMode] = useState(false);
+  const [compareLoading, setCompareLoading] = useState(false);
+  const [compareError, setCompareError] = useState<string | null>(null);
+  const [compareTree, setCompareTree] = useState<WorkFileNode[]>([]);
+  const [compareCounts, setCompareCounts] = useState<WorkFileCounts>({
+    audio: 0,
+    image: 0,
+    video: 0,
+    text: 0,
+    other: 0,
+  });
+  const [compareMissingOnly, setCompareMissingOnly] = useState(false);
+  const [selectedMissing, setSelectedMissing] = useState<Set<string>>(() => new Set());
+  const [queueingMissing, setQueueingMissing] = useState(false);
   const [resumeHistory, setResumeHistory] = useState<PlayHistoryItem | null>(
     initialPlayHistory ?? null,
   );
@@ -1051,6 +1148,11 @@ export function WorkInspectorModal({
     setActiveTextFile(null);
     setDeleteOpen(false);
     setDeleteDiskFiles(false);
+    setCompareMode(false);
+    setCompareError(null);
+    setCompareTree([]);
+    setCompareMissingOnly(false);
+    setSelectedMissing(new Set());
     setIsOnlineMode(preferOnline);
     setResumeHistory(matchingInitial);
     setLastUsedFolder(getWorkVariantFolder(targetCode));
@@ -1104,10 +1206,90 @@ export function WorkInspectorModal({
     const hasAudio = flattenTreeByType(exactNode.children ?? [], "audio").length > 0;
     return hasAudio ? exactNode : null;
   }, [tree, topLevelFolders, lastUsedFolder]);
-  const filteredTree = useMemo(
-    () => filterTreeByCategory(tree, activeCategory),
-    [tree, activeCategory],
-  );
+  const localMatch = useMemo(() => collectLeafPathsAndNames(tree), [tree]);
+  const onlineCompareStats = useMemo(() => {
+    const { leaves } = collectLeafPathsAndNames(compareTree);
+    const missingPaths: string[] = [];
+    for (const n of leaves) {
+      const p = normalizeRelPath(n.rel_path);
+      const nm = (n.name || n.title || "").trim().toLowerCase();
+      if (!localMatch.paths.has(p.toLowerCase()) && !localMatch.names.has(nm)) {
+        missingPaths.push(p);
+      }
+    }
+    return {
+      total: leaves.length,
+      local: leaves.length - missingPaths.length,
+      missingPaths,
+    };
+  }, [compareTree, localMatch]);
+
+  const loadCompareTree = useCallback(async () => {
+    if (!workCode) return;
+    setCompareLoading(true);
+    setCompareError(null);
+    try {
+      const res = await api.getWorkStreamTree(workCode);
+      const fetchedTree = res.tree ?? [];
+      setCompareTree(fetchedTree);
+      setCompareCounts(
+        res.counts ?? { audio: 0, image: 0, video: 0, text: 0, other: 0 },
+      );
+      setSelectedMissing(new Set());
+    } catch (err) {
+      setCompareTree([]);
+      setCompareError(err instanceof Error ? err.message : "Failed to fetch online file list.");
+    } finally {
+      setCompareLoading(false);
+    }
+  }, [workCode]);
+
+  const handleToggleCompareMode = () => {
+    if (compareMode) {
+      setCompareMode(false);
+      setCompareMissingOnly(false);
+      return;
+    }
+    setCompareMode(true);
+    if (compareTree.length === 0) {
+      void loadCompareTree();
+    }
+  };
+
+  const handleToggleMissingPath = useCallback((relPath: string) => {
+    setSelectedMissing((prev) => {
+      const next = new Set(prev);
+      if (next.has(relPath)) next.delete(relPath);
+      else next.add(relPath);
+      return next;
+    });
+  }, []);
+
+  const handleQueueMissingFiles = async () => {
+    const paths = Array.from(selectedMissing);
+    if (paths.length === 0 || queueingMissing) return;
+    setQueueingMissing(true);
+    try {
+      await api.addToQueue([workCode], { [workCode]: paths });
+      toast.success(
+        `Queued ${paths.length} missing file${paths.length === 1 ? "" : "s"} for ${workCode}.`,
+      );
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : "Failed to queue missing files.");
+    } finally {
+      setQueueingMissing(false);
+    }
+  };
+
+  const activeDisplayTree = compareMode ? compareTree : tree;
+  const activeDisplayCounts = compareMode ? compareCounts : counts;
+  const filteredTree = useMemo(() => {
+    const byCategory = filterTreeByCategory(activeDisplayTree, activeCategory);
+    if (compareMode && compareMissingOnly) {
+      return filterTreeByMissing(byCategory, localMatch);
+    }
+    return byCategory;
+  }, [activeDisplayTree, activeCategory, compareMode, compareMissingOnly, localMatch]);
   const rootWrappedNode = useMemo<WorkFileNode | null>(() => {
     if (filteredTree.length === 0) return null;
     return {
@@ -1815,6 +1997,22 @@ export function WorkInspectorModal({
                         type="button"
                         variant="outline"
                         size="sm"
+                        onClick={handleToggleCompareMode}
+                        className={`cursor-pointer border-hairline ${
+                          compareMode
+                            ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] hover:bg-[var(--accent)]/25"
+                            : "bg-[var(--surface)] text-[var(--accent-cool)] hover:border-[var(--accent-cool)]/60"
+                        }`}
+                        title="Compare local files with the online folder tree"
+                      >
+                        <Globe size={14} className="mr-1" />
+                        {compareMode ? "Back to Local" : "Compare Online"}
+                      </Button>
+
+                      <Button
+                        type="button"
+                        variant="outline"
+                        size="sm"
                         onClick={() => setDeleteOpen(true)}
                         className="ml-auto cursor-pointer border-hairline bg-[var(--surface)] text-[var(--error)] hover:border-[var(--error)]/60 hover:bg-[var(--error)]/10"
                       >
@@ -1859,6 +2057,95 @@ export function WorkInspectorModal({
             </div>
           ) : null}
 
+          {/* Inline Compare with Online Banner */}
+          {compareMode && !isOnlineMode ? (
+            <div className="shrink-0 flex flex-wrap items-center justify-between gap-2 px-5 sm:px-6 py-2.5 border-b border-[var(--accent-cool)]/30 bg-[var(--accent-cool)]/10">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-mono tabular-nums">
+                <Globe size={14} className="text-[var(--accent-cool)] shrink-0" />
+                {compareLoading ? (
+                  <span className="text-[var(--text-muted)]">Fetching online tree...</span>
+                ) : compareError ? (
+                  <span className="text-[var(--error)]">{compareError}</span>
+                ) : (
+                  <>
+                    <span className="text-[var(--success)]">{onlineCompareStats.local} local</span>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <span className="text-[var(--accent)]">
+                      {onlineCompareStats.missingPaths.length} missing
+                    </span>
+                    <span className="text-[var(--text-muted)]">·</span>
+                    <span className="text-[var(--text-muted)]">
+                      {onlineCompareStats.total} online
+                    </span>
+                  </>
+                )}
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {compareError ? (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="xs"
+                    onClick={() => void loadCompareTree()}
+                    className="cursor-pointer border-hairline"
+                  >
+                    Retry
+                  </Button>
+                ) : !compareLoading ? (
+                  <>
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="xs"
+                      onClick={() => setCompareMissingOnly((prev) => !prev)}
+                      className={`cursor-pointer border-hairline ${
+                        compareMissingOnly
+                          ? "bg-[var(--accent)] text-[var(--bg)] border-[var(--accent)]"
+                          : ""
+                      }`}
+                    >
+                      {compareMissingOnly ? "Showing Missing" : "Missing Only"}
+                    </Button>
+                    {onlineCompareStats.missingPaths.length > 0 ? (
+                      <>
+                        <Button
+                          type="button"
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => {
+                            const allSelected = onlineCompareStats.missingPaths.every((p) =>
+                              selectedMissing.has(p),
+                            );
+                            setSelectedMissing(
+                              allSelected ? new Set() : new Set(onlineCompareStats.missingPaths),
+                            );
+                          }}
+                          className="cursor-pointer text-[var(--text-muted)]"
+                        >
+                          {onlineCompareStats.missingPaths.every((p) => selectedMissing.has(p))
+                            ? "Clear"
+                            : "Select All"}
+                        </Button>
+                        <Button
+                          type="button"
+                          size="xs"
+                          disabled={selectedMissing.size === 0 || queueingMissing}
+                          onClick={() => void handleQueueMissingFiles()}
+                          className="cursor-pointer bg-[var(--accent)] text-[var(--bg)] hover:bg-[var(--accent)]/90"
+                        >
+                          <CloudArrowDown size={13} className="mr-1" />
+                          {queueingMissing
+                            ? "Queueing..."
+                            : `Queue Missing (${selectedMissing.size})`}
+                        </Button>
+                      </>
+                    ) : null}
+                  </>
+                ) : null}
+              </div>
+            </div>
+          ) : null}
+
           {/* Category Filter Tabs */}
           <div
             role="tablist"
@@ -1867,7 +2154,7 @@ export function WorkInspectorModal({
           >
             {CATEGORY_TABS.map((tab) => {
               const active = activeCategory === tab.id;
-              const count = getCategoryCount(counts, tab.id);
+              const count = getCategoryCount(activeDisplayCounts, tab.id);
               return (
                 <button
                   key={tab.id}
@@ -1933,7 +2220,7 @@ export function WorkInspectorModal({
             ) : (
               <div className="space-y-0.5 rounded-lg border border-hairline bg-[var(--bg)]/35 p-2">
                 <FileTreeNodeRow
-                  key={`${workCode}:__root__`}
+                  key={`${workCode}:${compareMode ? "cmp" : "loc"}:__root__`}
                   node={rootWrappedNode}
                   level={0}
                   workCode={workCode}
@@ -1945,6 +2232,15 @@ export function WorkInspectorModal({
                   onOpenImage={handleOpenImageNode}
                   onOpenVideo={(file) => setActiveVideo(file)}
                   onOpenText={(file) => setActiveTextFile(file)}
+                  compareState={
+                    compareMode && !compareLoading && !compareError
+                      ? {
+                          localMatch,
+                          selectedMissing,
+                          onToggleMissing: handleToggleMissingPath,
+                        }
+                      : undefined
+                  }
                 />
               </div>
             )}
