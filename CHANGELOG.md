@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 ## [Unreleased]
 
 ### Added
-- Added Ko-fi (`https://ko-fi.com/takoyune`) and GitHub Sponsors (`https://github.com/sponsors/takoyune`) badges to [`README.md`](README.md) and created [`.github/FUNDING.yml`](.github/FUNDING.yml) to enable the repository Sponsor button.
+- Added local SVG support badges ([`kofi-badge.svg`](docs/assets/kofi-badge.svg) and [`github-sponsors-badge.svg`](docs/assets/github-sponsors-badge.svg)) linked to Ko-fi and GitHub Sponsors in [`README.md`](README.md), and created [`.github/FUNDING.yml`](.github/FUNDING.yml) to enable the repository Sponsor button.
 
 ### Changed
 - Bumped [`README.md`](README.md) version badge and preview banner to `v2.0.7`.

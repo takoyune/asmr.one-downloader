@@ -8,8 +8,11 @@
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-requirements)
   [![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml)
 
-  [![Ko-fi](https://img.shields.io/badge/Ko--fi-Support%20on%20Ko--fi-FF5E5B?style=for-the-badge&logo=ko-fi&logoColor=white)](https://ko-fi.com/takoyune)
-  [![GitHub Sponsors](https://img.shields.io/badge/Sponsor-GitHub%20Sponsors-EA4AAA?style=for-the-badge&logo=githubsponsors&logoColor=white)](https://github.com/sponsors/takoyune)
+  <p>
+    <a href="https://ko-fi.com/takoyune"><img src="docs/assets/kofi-badge.svg" alt="Support on Ko-fi" height="36"></a>
+    &nbsp;
+    <a href="https://github.com/sponsors/takoyune"><img src="docs/assets/github-sponsors-badge.svg" alt="Sponsor on GitHub" height="36"></a>
+  </p>
 </div>
 
 <p align="center">
