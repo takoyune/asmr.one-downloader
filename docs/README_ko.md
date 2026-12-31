@@ -2,11 +2,17 @@
   <h1>🎙️ ASMR.ONE 다운로더</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a>을 위한 풀스택 Web 워크스테이션 &amp; 비동기 터미널 다운로더 — 영구적, 재개 가능, 4개 국어 UI·태그 번역, 자동 업데이트 지원.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.6-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.7-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-요구-사항)
   [![CI](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml/badge.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/actions/workflows/ci.yml)
+
+  <p>
+    <a href="https://ko-fi.com/takoyune"><img src="assets/kofi-badge.svg" alt="Support on Ko-fi" height="36"></a>
+    &nbsp;
+    <a href="https://github.com/sponsors/takoyune"><img src="assets/github-sponsors-badge.svg" alt="Sponsor on GitHub" height="36"></a>
+  </p>
 </div>
 
 <p align="center">
