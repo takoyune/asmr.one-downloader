@@ -3,3 +3,7 @@
 web/src/pages/** linguist-detectable=false
 web/src/components/** linguist-detectable=false
 web/src/lib/i18n.ts linguist-detectable=false
+
+# Ensure Unix launcher scripts always use LF line endings
+*.sh text eol=lf
+asmr text eol=lf

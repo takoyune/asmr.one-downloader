@@ -1,2 +1,17 @@
-﻿#!/bin/bash
-python3 "$(dirname "$0")/main.py" "$@"
+﻿#!/usr/bin/env bash
+cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
+
+PYTHON_BIN="$PWD/venv/bin/python"
+if [[ ! -x "$PYTHON_BIN" ]]; then
+    PYTHON_BIN="$(command -v python3 || command -v python)"
+fi
+
+if [[ -z "$PYTHON_BIN" ]] || ! "$PYTHON_BIN" -c 'import sys; sys.exit(sys.version_info < (3, 10))'; then
+    echo "[Error] Python 3.10+ not found. Run ./setup.sh first." >&2
+    exit 1
+fi
+
+"$PYTHON_BIN" "$PWD/main.py" "$@"
+code=$?
+(( code != 0 )) && echo "Program exited with code $code." >&2
+exit "$code"
