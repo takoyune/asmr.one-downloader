@@ -8,6 +8,9 @@ All notable changes to this project will be documented in this file.
 - Added [`launch-web.sh`](launch-web.sh) and [`setup.sh`](setup.sh) for Linux/macOS with `venv/bin/python` detection, Python `3.10+` checks, quoted paths, and safe first-time web bundle builds (**Issue #18**).
 - Added local SVG support badges ([`kofi-badge.svg`](docs/assets/kofi-badge.svg) and [`github-sponsors-badge.svg`](docs/assets/github-sponsors-badge.svg)) linked to Ko-fi and GitHub Sponsors in [`README.md`](README.md) and all localized READMEs (`docs/README_ja.md`, `docs/README_zh-CN.md`, `docs/README_zh-TW.md`, `docs/README_ko.md`), and created [`.github/FUNDING.yml`](.github/FUNDING.yml) to enable the repository Sponsor button.
 
+### Fixed
+- Used `aiohttp.ThreadedResolver()` in [`main/dlsite.py`](main/dlsite.py) to prevent Windows `aiodns`/c-ares `Could not contact DNS servers` failures when fetching DLsite metadata.
+
 ### Changed
 - Updated [`asmr`](asmr) in place to detect `venv/bin/python`, verify Python `3.10+`, and report non-zero exit codes (**Issue #18**).
 - Bumped [`README.md`](README.md) version badge and preview banner to `v2.0.7`.

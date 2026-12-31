@@ -301,7 +301,14 @@ async def fetch_dlsite_work_info(
     }
     cookies = {"adultchecked": "1", "locale": dl_locale}
 
-    async with aiohttp.ClientSession(timeout=client_timeout, headers=headers, cookies=cookies) as session:
+    # ThreadedResolver avoids Windows aiodns/c-ares "Could not contact DNS servers" failures.
+    connector = aiohttp.TCPConnector(resolver=aiohttp.ThreadedResolver())
+    async with aiohttp.ClientSession(
+        connector=connector,
+        timeout=client_timeout,
+        headers=headers,
+        cookies=cookies,
+    ) as session:
         sites = dlsite_sites_for_code(work_code)
         saw_geo_block = False
         for site in sites:
