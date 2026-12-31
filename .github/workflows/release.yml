@@ -62,6 +62,32 @@ jobs:
             ./ /tmp/release_pkg/
           (cd /tmp/release_pkg && zip -r "${GITHUB_WORKSPACE}/asmr-one-downloader-${TAG_NAME}.zip" .)
 
+      - name: Extract text-only release notes from CHANGELOG.md
+        if: startsWith(github.ref, 'refs/tags/v')
+        env:
+          TAG_NAME: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os, re, pathlib
+          tag = os.environ["TAG_NAME"]
+          text = pathlib.Path("CHANGELOG.md").read_text(encoding="utf-8")
+          m = re.search(rf"^## \[{re.escape(tag)}\][^\n]*\n(.*?)(?=^## \[|\Z)", text, re.S | re.M)
+          lines = []
+          in_fence = False
+          if m:
+              for line in m.group(1).splitlines():
+                  s = line.strip()
+                  if s.startswith("```") or s.startswith("~~~"):
+                      in_fence = not in_fence
+                      continue
+                  if in_fence or re.match(r"^!\[.*\]\(.*\)\s*$", s) or s.lower().startswith("<img"):
+                      continue
+                  lines.append(line)
+          body = "\n".join(lines).strip()
+          out = f"## What's New in {tag}\n\n{body}\n" if body else ""
+          pathlib.Path("/tmp/release_notes.md").write_text(out, encoding="utf-8")
+          PY
+
       - name: Publish GitHub Release
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
@@ -69,4 +95,5 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           files: asmr-one-downloader-${{ github.ref_name }}.zip
+          body_path: /tmp/release_notes.md
           generate_release_notes: true

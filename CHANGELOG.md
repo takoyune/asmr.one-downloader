@@ -2,6 +2,11 @@
 
 All notable changes to this project will be documented in this file.
 
+## [Unreleased]
+
+### Changed
+- Updated [`.github/workflows/release.yml`](.github/workflows/release.yml) to automatically extract the matching `## [vX.Y.Z]` section from `CHANGELOG.md` (stripping fenced code/diagram blocks and images) as the GitHub Release body.
+
 ## [v2.0.7] - 2026-12-31
 
 ### Added
