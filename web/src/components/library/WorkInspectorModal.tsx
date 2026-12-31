@@ -386,7 +386,7 @@ function VideoPlayerModal({
         className="w-full max-w-4xl rounded-xl border border-hairline bg-[var(--surface)] overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-hairline bg-[var(--bg)]/60">
+        <div className="flex items-center justify-between gap-4 px-5 py-3 border-b border-[var(--border)] bg-[var(--bg)]/60">
           <div className="flex items-center gap-2.5 min-w-0">
             <FilmStrip size={17} className="text-[var(--accent)] shrink-0" />
             <h3 className="text-sm font-semibold text-[var(--text)] truncate" title={file.rel_path}>
@@ -502,7 +502,7 @@ function TextDocumentModal({
         className="w-full max-w-4xl h-[82vh] rounded-xl border border-hairline bg-[var(--surface)] overflow-hidden shadow-2xl flex flex-col"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="shrink-0 flex items-center justify-between gap-4 px-5 py-3 border-b border-hairline bg-[var(--bg)]/60">
+        <div className="shrink-0 flex items-center justify-between gap-4 px-5 py-3 border-b border-[var(--border)] bg-[var(--bg)]/60">
           <div className="flex items-center gap-2.5 min-w-0">
             {isPdf ? (
               <FilePdf size={17} className="text-[var(--accent)] shrink-0" />
@@ -593,52 +593,97 @@ function ImageGalleryGrid({
   images,
   workCode,
   onSelectImage,
+  compareState,
 }: {
   images: WorkFileNode[];
   workCode: string;
-  onSelectImage: (index: number) => void;
+  onSelectImage: (node: WorkFileNode) => void;
+  compareState?: {
+    localMatch: { paths: Set<string>; names: Set<string> };
+    selectedMissing: Set<string>;
+    onToggleMissing: (relPath: string) => void;
+  };
 }) {
   const { getFieldText } = useTranslation();
 
   if (images.length === 0) {
     return (
       <div className="py-16 text-center text-sm text-[var(--text-muted)] border border-dashed border-hairline rounded-lg">
-        No images found in this work directory.
+        No images found for the current filter.
       </div>
     );
   }
 
   return (
     <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-      {images.map((img, idx) => {
+      {images.map((img) => {
         const folderLabel = getParentFolderLabel(img.rel_path);
         const streamUrl = resolveNodeStreamUrl(workCode, img);
         const displayName = getFieldText(workCode, "tracks", img.name, { isFilename: true });
+        const normRelPath = normalizeRelPath(img.rel_path);
+        const isLocal = compareState
+          ? compareState.localMatch.paths.has(normRelPath.toLowerCase()) ||
+            compareState.localMatch.names.has((img.name || img.title || "").trim().toLowerCase())
+          : false;
+        const isMissing = Boolean(compareState && !isLocal);
+        const isChecked = Boolean(
+          compareState && isMissing && compareState.selectedMissing.has(normRelPath),
+        );
         return (
-          <button
+          <div
             key={img.rel_path}
-            type="button"
-            onClick={() => onSelectImage(idx)}
-            className="group text-left rounded-lg border border-hairline bg-[var(--bg)]/60 overflow-hidden hover:border-[var(--accent)] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            className={`group relative rounded-lg border bg-[var(--bg)]/60 overflow-hidden transition-colors ${
+              isChecked
+                ? "border-[var(--accent)] ring-1 ring-[var(--accent)]/60"
+                : "border-hairline hover:border-[var(--accent)]"
+            }`}
           >
-            <div className="aspect-[4/3] w-full bg-[var(--bg)] overflow-hidden border-b border-hairline">
-              <img
-                src={streamUrl}
-                alt={img.name}
-                loading="lazy"
-                className="w-full h-full object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105 motion-reduce:group-hover:scale-100"
-              />
-            </div>
-            <div className="p-2.5 space-y-0.5">
-              <div className="text-xs font-medium text-[var(--text)] truncate" title={displayName}>
-                {displayName}
+            {compareState ? (
+              isMissing ? (
+                <label
+                  onClick={(e) => e.stopPropagation()}
+                  className="absolute top-2 right-2 z-10 inline-flex items-center gap-1 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--accent)]/70 bg-[#14171C]/90 text-[var(--accent)] uppercase tracking-wider cursor-pointer"
+                  title="Missing from local library — check to queue download"
+                >
+                  <input
+                    type="checkbox"
+                    checked={isChecked}
+                    onChange={() => compareState.onToggleMissing(normRelPath)}
+                    aria-label={`Select missing image ${displayName}`}
+                    className="accent-[var(--accent)] cursor-pointer"
+                  />
+                  <span>Missing</span>
+                </label>
+              ) : (
+                <span className="absolute top-2 right-2 z-10 font-mono text-[10px] px-1.5 py-0.5 rounded border border-[var(--success)]/60 bg-[#14171C]/90 text-[var(--success)] uppercase tracking-wider">
+                  Local
+                </span>
+              )
+            ) : null}
+            <button
+              type="button"
+              onClick={() => onSelectImage(img)}
+              className="w-full text-left cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+            >
+              <div className="aspect-[4/3] w-full bg-[var(--bg)] overflow-hidden border-b border-[var(--border)]">
+                <img
+                  src={streamUrl}
+                  alt={img.name}
+                  loading="lazy"
+                  className="w-full h-full object-cover transition-transform duration-300 motion-reduce:transition-none group-hover:scale-105 motion-reduce:group-hover:scale-100"
+                />
               </div>
-              <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
-                <span className="truncate">{folderLabel || "root"}</span>
-                <span className="shrink-0">{formatBytes(img.size)}</span>
+              <div className="p-2.5 space-y-0.5">
+                <div className="text-xs font-medium text-[var(--text)] truncate" title={displayName}>
+                  {displayName}
+                </div>
+                <div className="flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-[var(--text-muted)]">
+                  <span className="truncate">{folderLabel || "root"}</span>
+                  <span className="shrink-0">{formatBytes(img.size)}</span>
+                </div>
               </div>
-            </div>
-          </button>
+            </button>
+          </div>
         );
       })}
     </div>
@@ -1186,11 +1231,18 @@ export function WorkInspectorModal({
     };
   }, [workCode, refreshResumeHistory]);
 
-  const audioFiles = useMemo(() => flattenTreeByType(tree, "audio"), [tree]);
-  const imageFiles = useMemo(() => flattenTreeByType(tree, "image"), [tree]);
+  const activeDisplayTree = compareMode ? compareTree : tree;
+  const audioFiles = useMemo(
+    () => flattenTreeByType(activeDisplayTree, "audio"),
+    [activeDisplayTree],
+  );
+  const imageFiles = useMemo(
+    () => flattenTreeByType(activeDisplayTree, "image"),
+    [activeDisplayTree],
+  );
   const topLevelFolders = useMemo(
-    () => tree.filter((node) => node.type === "folder"),
-    [tree],
+    () => activeDisplayTree.filter((node) => node.type === "folder"),
+    [activeDisplayTree],
   );
   const lastUsedFolderNode = useMemo(() => {
     const target = normalizeFolderKey(lastUsedFolder);
@@ -1281,7 +1333,6 @@ export function WorkInspectorModal({
     }
   };
 
-  const activeDisplayTree = compareMode ? compareTree : tree;
   const activeDisplayCounts = compareMode ? compareCounts : counts;
   const filteredTree = useMemo(() => {
     const byCategory = filterTreeByCategory(activeDisplayTree, activeCategory);
@@ -1668,7 +1719,7 @@ export function WorkInspectorModal({
           onClick={(e) => e.stopPropagation()}
         >
           {/* Editorial Metadata Header */}
-          <header className="shrink-0 border-b border-hairline bg-[var(--bg)]/55 p-5 sm:p-6">
+          <header className="shrink-0 border-b border-[var(--border)] bg-[var(--bg)]/55 p-5 sm:p-6">
             <div className="flex flex-col sm:flex-row gap-5">
               {/* Cover Artwork (click to enlarge preview) */}
               <div className="w-28 sm:w-36 aspect-[3/4] shrink-0 rounded-lg border border-hairline bg-[var(--bg)] overflow-hidden self-start">
@@ -1845,7 +1896,7 @@ export function WorkInspectorModal({
                 />
 
                 {/* Action Strip */}
-                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-hairline">
+                <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-[var(--border)]">
                   <Button
                     type="button"
                     size="sm"
@@ -2100,7 +2151,7 @@ export function WorkInspectorModal({
                       onClick={() => setCompareMissingOnly((prev) => !prev)}
                       className={`cursor-pointer border-hairline ${
                         compareMissingOnly
-                          ? "bg-[var(--accent)] text-[var(--bg)] border-[var(--accent)]"
+                          ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] hover:bg-[var(--accent)]/25"
                           : ""
                       }`}
                     >
@@ -2150,7 +2201,7 @@ export function WorkInspectorModal({
           <div
             role="tablist"
             aria-label="Media category filter"
-            className="shrink-0 flex items-center gap-1.5 px-5 sm:px-6 py-2.5 border-b border-hairline bg-[var(--surface)] overflow-x-auto"
+            className="shrink-0 flex items-center gap-1.5 px-5 sm:px-6 py-2.5 border-b border-[var(--border)] bg-[var(--surface)] overflow-x-auto"
           >
             {CATEGORY_TABS.map((tab) => {
               const active = activeCategory === tab.id;
@@ -2209,9 +2260,26 @@ export function WorkInspectorModal({
               </div>
             ) : activeCategory === "image" ? (
               <ImageGalleryGrid
-                images={imageFiles}
+                images={
+                  compareMode && compareMissingOnly
+                    ? imageFiles.filter((img) => {
+                        const p = normalizeRelPath(img.rel_path).toLowerCase();
+                        const nm = (img.name || img.title || "").trim().toLowerCase();
+                        return !localMatch.paths.has(p) && !localMatch.names.has(nm);
+                      })
+                    : imageFiles
+                }
                 workCode={workCode}
-                onSelectImage={(idx) => setLightboxIndex(idx)}
+                onSelectImage={handleOpenImageNode}
+                compareState={
+                  compareMode && !compareLoading && !compareError
+                    ? {
+                        localMatch,
+                        selectedMissing,
+                        onToggleMissing: handleToggleMissingPath,
+                      }
+                    : undefined
+                }
               />
             ) : !rootWrappedNode ? (
               <div className="py-16 text-center text-sm text-[var(--text-muted)] border border-dashed border-hairline rounded-lg">

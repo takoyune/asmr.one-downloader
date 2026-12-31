@@ -2,6 +2,7 @@ import sys
 import shutil
 import asyncio
 import logging
+import subprocess
 from pathlib import Path
 from typing import Optional, List, Dict, Any, Callable
 from main.config import ConfigManager
@@ -107,11 +108,13 @@ class Aria2Engine:
             for arg in cmd
         ]
         logging.debug(f"Executing aria2c: {' '.join(safe_cmd)}")
-        proc = await asyncio.create_subprocess_exec(
-            *cmd,
-            stdout=asyncio.subprocess.PIPE,
-            stderr=asyncio.subprocess.PIPE
-        )
+        popen_kwargs: Dict[str, Any] = {
+            "stdout": asyncio.subprocess.PIPE,
+            "stderr": asyncio.subprocess.PIPE,
+        }
+        if sys.platform == "win32":
+            popen_kwargs["creationflags"] = getattr(subprocess, "CREATE_NO_WINDOW", 0)
+        proc = await asyncio.create_subprocess_exec(*cmd, **popen_kwargs)
         
         # Monitor download progress via disk file size while ensuring cleanup on cancellation
         last_size = 0

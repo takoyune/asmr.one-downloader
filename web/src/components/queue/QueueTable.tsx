@@ -50,7 +50,7 @@ export function QueueTable({ items, onUpdatePriority, onRetry, onRemove }: Queue
     <div className="border border-hairline rounded-lg overflow-hidden bg-surface">
       <Table>
         <TableHeader className="bg-[var(--bg)]">
-          <TableRow className="border-b border-hairline">
+          <TableRow className="border-b border-[var(--border)]">
             <TableHead className="text-[var(--text)] font-medium w-[130px]">{t("queue.colWorkCode")}</TableHead>
             <TableHead className="text-[var(--text)] font-medium w-[150px]">{t("queue.colStatus")}</TableHead>
             <TableHead className="text-[var(--text)] font-medium w-[170px]">{t("queue.colAdded")}</TableHead>
@@ -84,7 +84,7 @@ export function QueueTable({ items, onUpdatePriority, onRetry, onRemove }: Queue
             return (
               <TableRow
                 key={item.rj_id}
-                className="border-b border-hairline last:border-0 hover:bg-[var(--bg)]/50 transition-colors"
+                className="border-b border-[var(--border)] last:border-0 hover:bg-[var(--bg)]/50 transition-colors"
               >
                 <TableCell className="font-mono text-sm text-[var(--text)] tabular-nums">
                   {workCode}

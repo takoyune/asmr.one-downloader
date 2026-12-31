@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { AppSelect } from "@/components/ui/AppSelect";
 import { useSearch } from "wouter";
 import {
   ArrowsClockwise,
@@ -1041,17 +1042,18 @@ export function SettingsPage() {
                 >
                   Default Format
                 </label>
-                <select
-                  id="settings-transcode-format"
+                <AppSelect
                   value={settings.transcode_format || "mp3"}
-                  onChange={(e) => updateField("transcode_format", e.target.value)}
-                  className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm font-mono text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                >
-                  <option value="mp3">mp3</option>
-                  <option value="aac">aac</option>
-                  <option value="flac">flac</option>
-                  <option value="wav">wav</option>
-                </select>
+                  onValueChange={(v) => updateField("transcode_format", v)}
+                  options={[
+                    { value: "mp3", label: "mp3" },
+                    { value: "aac", label: "aac" },
+                    { value: "flac", label: "flac" },
+                    { value: "wav", label: "wav" },
+                  ]}
+                  ariaLabel="Default Format"
+                  className="w-full font-mono"
+                />
               </div>
 
               <div>
@@ -1061,19 +1063,20 @@ export function SettingsPage() {
                 >
                   Default Bitrate
                 </label>
-                <select
-                  id="settings-transcode-bitrate"
+                <AppSelect
                   value={settings.transcode_bitrate || "320k"}
                   disabled={
                     settings.transcode_format === "flac" || settings.transcode_format === "wav"
                   }
-                  onChange={(e) => updateField("transcode_bitrate", e.target.value)}
-                  className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm font-mono tabular-nums text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
-                >
-                  <option value="320k">320k</option>
-                  <option value="256k">256k</option>
-                  <option value="192k">192k</option>
-                </select>
+                  onValueChange={(v) => updateField("transcode_bitrate", v)}
+                  options={[
+                    { value: "320k", label: "320k" },
+                    { value: "256k", label: "256k" },
+                    { value: "192k", label: "192k" },
+                  ]}
+                  ariaLabel="Default Bitrate"
+                  className="w-full font-mono tabular-nums"
+                />
               </div>
 
               <div>
@@ -1301,7 +1304,7 @@ export function SettingsPage() {
 
               {/* Direct Provider & API Key Form (synced to chrome.storage.sync) */}
               {extensionStatus.installed && (
-                <div className="pt-4 border-t border-hairline space-y-4">
+                <div className="pt-4 border-t border-[var(--border)] space-y-4">
                   <div className="flex items-center gap-2 text-xs font-semibold text-[var(--text)]">
                     <Key size={15} className="text-[var(--accent)]" />
                     Extension Provider &amp; API Key (Synced to Chrome)
@@ -1315,22 +1318,17 @@ export function SettingsPage() {
                       >
                         Translation Provider
                       </label>
-                      <select
-                        id="settings-ext-provider"
+                      <AppSelect
                         value={extProvider}
-                        onChange={(e) => {
-                          setExtProvider(e.target.value as TranslateProvider);
+                        onValueChange={(v) => {
+                          setExtProvider(v as TranslateProvider);
                           setExtApiKey("");
                           setExtTestMsg(null);
                         }}
-                        className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                      >
-                        {TRANSLATE_PROVIDER_OPTIONS.map((opt) => (
-                          <option key={opt.value} value={opt.value}>
-                            {opt.label}
-                          </option>
-                        ))}
-                      </select>
+                        options={TRANSLATE_PROVIDER_OPTIONS}
+                        ariaLabel="Translation Provider"
+                        className="w-full"
+                      />
                     </div>
 
                     <div>
@@ -1478,18 +1476,13 @@ export function SettingsPage() {
                 >
                   {t("settings.targetLangLabel")}
                 </label>
-                <select
-                  id="settings-translate-target-lang"
+                <AppSelect
                   value={settings.translate_target_lang || "en"}
-                  onChange={(e) => updateField("translate_target_lang", e.target.value)}
-                  className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                >
-                  {TARGET_LANG_OPTIONS.map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-                </select>
+                  onValueChange={(v) => updateField("translate_target_lang", v)}
+                  options={TARGET_LANG_OPTIONS}
+                  ariaLabel={t("settings.targetLangLabel")}
+                  className="w-full"
+                />
               </div>
 
               <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

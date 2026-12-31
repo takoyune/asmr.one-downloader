@@ -160,7 +160,7 @@ export function DLsiteInfoPanel({
       </div>
 
       {open ? (
-        <div className="px-3 pb-3 pt-2 border-t border-hairline space-y-2.5 text-xs">
+        <div className="px-3 pb-3 pt-2 border-t border-[var(--border)] space-y-2.5 text-xs">
           {loading && !info ? (
             <div className="flex items-center gap-2 py-2 text-[var(--text-muted)]">
               <CircleNotch size={14} className="animate-spin text-[var(--accent)]" />

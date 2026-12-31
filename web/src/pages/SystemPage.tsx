@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { AppSelect } from "@/components/ui/AppSelect";
 import {
   ArrowSquareOut,
   ArrowsClockwise,
@@ -660,17 +661,16 @@ export function SystemPage() {
               {(releasesList.length > 0 || activeReleaseBlocks.length > 0) && (
                 <div className="rounded-lg border border-hairline bg-[var(--bg)] overflow-hidden">
                   {releasesList.length > 0 && (
-                    <div className="md:hidden px-4 py-3 border-b border-hairline flex items-center justify-between gap-3">
+                    <div className="md:hidden px-4 py-3 border-b border-[var(--border)] flex items-center justify-between gap-3">
                       <span className="text-xs font-medium text-[var(--text-muted)] shrink-0">
                         {t("system.whatsUpdated")} ({releasesList.length})
                       </span>
-                      <select
+                      <AppSelect
                         value={activeRelease?.tag ?? ""}
-                        onChange={(e) => setSelectedReleaseTag(e.target.value)}
-                        aria-label={t("system.whatsUpdated")}
-                        className="h-8 max-w-[65%] rounded-md border border-hairline bg-[var(--surface)] px-2.5 text-xs font-mono tabular-nums text-[var(--text)] cursor-pointer"
-                      >
-                        {releasesList.map((rel) => {
+                        onValueChange={(v) => setSelectedReleaseTag(v)}
+                        ariaLabel={t("system.whatsUpdated")}
+                        align="end"
+                        options={releasesList.map((rel) => {
                           const statusSuffix = rel.is_current
                             ? " (current)"
                             : rel.is_newer
@@ -679,13 +679,13 @@ export function SystemPage() {
                           const dateSuffix = rel.published_at
                             ? ` · ${rel.published_at.slice(0, 10)}`
                             : "";
-                          return (
-                            <option key={rel.tag} value={rel.tag}>
-                              {`${rel.tag}${statusSuffix}${dateSuffix}`}
-                            </option>
-                          );
+                          return {
+                            value: rel.tag,
+                            label: `${rel.tag}${statusSuffix}${dateSuffix}`,
+                          };
                         })}
-                      </select>
+                        triggerClassName="bg-[var(--surface)] font-mono tabular-nums max-w-[220px]"
+                      />
                     </div>
                   )}
 
@@ -697,8 +697,8 @@ export function SystemPage() {
                     }
                   >
                     {releasesList.length > 0 && (
-                      <div className="hidden md:flex md:flex-col md:border-r border-hairline bg-[var(--surface)]/30">
-                        <div className="h-9 px-3 border-b border-hairline flex items-center justify-between">
+                      <div className="hidden md:flex md:flex-col md:border-r border-[var(--border)] bg-[var(--surface)]/30">
+                        <div className="h-9 px-3 border-b border-[var(--border)] flex items-center justify-between">
                           <span className="text-xs font-medium text-[var(--text-muted)]">
                             {t("system.whatsUpdated")}
                           </span>
@@ -764,7 +764,7 @@ export function SystemPage() {
 
                     <div className="flex flex-col min-w-0">
                       {activeRelease && (
-                        <div className="min-h-9 px-4 py-2 border-b border-hairline flex flex-wrap items-center justify-between gap-2">
+                        <div className="min-h-9 px-4 py-2 border-b border-[var(--border)] flex flex-wrap items-center justify-between gap-2">
                           <span className="text-xs font-medium text-[var(--text)] truncate">
                             {activeRelease.name}
                           </span>
@@ -1012,7 +1012,7 @@ export function SystemPage() {
                 </Button>
               </div>
 
-              <div className="flex items-center justify-between gap-4 p-4 rounded-md border border-hairline border-l-4 border-l-[var(--error)]/60 bg-[var(--bg)]">
+              <div className="flex items-center justify-between gap-4 p-4 rounded-md border border-l border-[var(--border)]-4 border-l-[var(--error)]/60 bg-[var(--bg)]">
                 <div>
                   <h3 className="text-sm font-medium text-[var(--text)] flex items-center gap-2">
                     <Warning size={16} className="text-[var(--error)]" />
@@ -1069,16 +1069,17 @@ export function SystemPage() {
                 ))}
               </div>
 
-              <select
-                value={logCount}
-                onChange={(e) => setLogCount(Number(e.target.value))}
-                aria-label="Log line limit"
-                className="h-7 rounded-md border border-hairline bg-[var(--bg)] px-2 text-xs font-mono tabular-nums text-[var(--text)] cursor-pointer"
-              >
-                <option value={100}>100 lines</option>
-                <option value={200}>200 lines</option>
-                <option value={500}>500 lines</option>
-              </select>
+              <AppSelect
+                value={String(logCount)}
+                onValueChange={(v) => setLogCount(Number(v))}
+                ariaLabel="Log line limit"
+                options={[
+                  { value: "100", label: "100 lines" },
+                  { value: "200", label: "200 lines" },
+                  { value: "500", label: "500 lines" },
+                ]}
+                triggerClassName="h-7 font-mono tabular-nums"
+              />
 
               <button
                 type="button"

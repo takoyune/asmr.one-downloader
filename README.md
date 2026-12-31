@@ -2,7 +2,7 @@
   <h1>🎙️ ASMR.ONE Downloader</h1>
   <p><strong>A full-stack Web Workstation &amp; asynchronous Terminal Downloader for <a href="https://asmr.one">ASMR.ONE</a> — persistent, resumable, bilingual-tagged, and auto-updatable.</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.7-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.8-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#-requirements)
@@ -27,7 +27,7 @@
 
 ## <img src="docs/assets/icons/camera.svg" width="20" align="top"> Preview
 
-> **v2.0.7 — Full-Stack Web Workstation with Pagination Controls, Batch Library Delete, Inline Online Compare, Complete Tag Translations, and DLsite Enrichment**
+> **v2.0.8 — Full-Stack Web Workstation with Pagination Controls, Batch Library Delete, Inline Online Compare, Complete Tag Translations, and DLsite Enrichment**
 
 | Discover & Query Composer | Download & Live Queue |
 |:---:|:---:|

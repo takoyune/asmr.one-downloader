@@ -1,5 +1,5 @@
 import { Suspense, lazy, useEffect } from "react";
-import { Route, Switch } from "wouter";
+import { Route, Switch, useLocation } from "wouter";
 import { Toaster, toast } from "sonner";
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { NavRail } from "@/components/NavRail";
@@ -67,6 +67,7 @@ function PageFallback() {
 }
 
 function AppShell() {
+  const [location] = useLocation();
   const { t } = useI18n();
   const { theme } = useTheme();
   const currentTrack = useCurrentTrack();
@@ -85,11 +86,11 @@ function AppShell() {
     <div className="flex h-screen w-full bg-bg text-text overflow-hidden">
       <NavRail />
 
-      <main className={`flex-1 h-full overflow-y-auto relative pt-11 md:pt-0 ${currentTrack ? "pb-24" : ""}`}>
+      <main className={`flex-1 h-full overflow-y-auto relative pt-11 md:pt-0 ${currentTrack ? "pb-24 sm:pb-20" : ""}`}>
         {isServerRestarting && (
           <div
             role="status"
-            className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[var(--accent)]/40 bg-[var(--accent)]/15 text-xs text-[var(--text)] backdrop-blur"
+            className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[var(--accent)]/40 bg-[var(--surface)] text-xs text-[var(--text)]"
           >
             <span>{t("shell.restartingBanner")}</span>
           </div>
@@ -97,7 +98,7 @@ function AppShell() {
         {isServerStopped && (
           <div
             role="status"
-            className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[var(--error)]/40 bg-[var(--error)]/15 text-xs text-[var(--text)] backdrop-blur"
+            className="sticky top-0 z-30 flex flex-wrap items-center justify-between gap-3 px-4 sm:px-6 py-2.5 border-b border-[var(--error)]/40 bg-[var(--surface)] text-xs text-[var(--text)]"
           >
             <span>
               {t("shell.stoppedBannerPrefix")}{" "}
@@ -106,7 +107,7 @@ function AppShell() {
             <button
               type="button"
               onClick={() => wsClient.reconnectNow()}
-              className="px-2.5 py-1 rounded border border-hairline bg-[var(--surface)] text-xs font-medium hover:border-[var(--accent)] cursor-pointer"
+              className="px-2.5 py-1 rounded border border-hairline bg-[var(--bg)] text-xs font-medium hover:border-[var(--accent)] transition-colors duration-150 cursor-pointer"
             >
               {t("shell.reconnect")}
             </button>
@@ -114,39 +115,41 @@ function AppShell() {
         )}
         <ErrorBoundary>
           <Suspense fallback={<PageFallback />}>
-            <Switch>
-              <Route path="/discover">
-                <DiscoverPage />
-              </Route>
-              <Route path="/">
-                <DownloadPage />
-              </Route>
-              <Route path="/library">
-                <LibraryPage />
-              </Route>
-              <Route path="/queue">
-                <QueuePage />
-              </Route>
-              <Route path="/tools">
-                <ToolsPage />
-              </Route>
-              <Route path="/settings">
-                <SettingsPage />
-              </Route>
-              <Route path="/stats">
-                <StatsPage />
-              </Route>
-              <Route path="/system">
-                <SystemPage />
-              </Route>
+            <div key={location} className="studio-page-enter h-full">
+              <Switch>
+                <Route path="/discover">
+                  <DiscoverPage />
+                </Route>
+                <Route path="/">
+                  <DownloadPage />
+                </Route>
+                <Route path="/library">
+                  <LibraryPage />
+                </Route>
+                <Route path="/queue">
+                  <QueuePage />
+                </Route>
+                <Route path="/tools">
+                  <ToolsPage />
+                </Route>
+                <Route path="/settings">
+                  <SettingsPage />
+                </Route>
+                <Route path="/stats">
+                  <StatsPage />
+                </Route>
+                <Route path="/system">
+                  <SystemPage />
+                </Route>
 
-              <Route>
-                <RoutePlaceholder
-                  title="404 - Route Not Found"
-                  description="The requested workspace route does not exist."
-                />
-              </Route>
-            </Switch>
+                <Route>
+                  <RoutePlaceholder
+                    title="404 - Route Not Found"
+                    description="The requested workspace route does not exist."
+                  />
+                </Route>
+              </Switch>
+            </div>
           </Suspense>
         </ErrorBoundary>
       </main>

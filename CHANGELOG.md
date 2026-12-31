@@ -4,14 +4,30 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.8] - 2026-12-31
+
 ### Added
+- Made the work code (`RJ...`) and `STREAM` badges in [`PlayerBar.tsx`](web/src/components/player/PlayerBar.tsx) clickable to reopen the currently playing work's inspector/stream panel from any page.
+- Added [`TagTooltip.tsx`](web/src/components/ui/TagTooltip.tsx) 2-second hover tooltip bubble showing concise ~5-word tag descriptions on [`DiscoverWorkCard.tsx`](web/src/components/discover/DiscoverWorkCard.tsx).
 - Added [`launch-web.sh`](launch-web.sh) and [`setup.sh`](setup.sh) for Linux/macOS with `venv/bin/python` detection, Python `3.10+` checks, quoted paths, and safe first-time web bundle builds (**Issue #18**).
 - Added local SVG support badges ([`kofi-badge.svg`](docs/assets/kofi-badge.svg) and [`github-sponsors-badge.svg`](docs/assets/github-sponsors-badge.svg)) linked to Ko-fi and GitHub Sponsors in [`README.md`](README.md) and all localized READMEs (`docs/README_ja.md`, `docs/README_zh-CN.md`, `docs/README_zh-TW.md`, `docs/README_ko.md`), and created [`.github/FUNDING.yml`](.github/FUNDING.yml) to enable the repository Sponsor button.
 
 ### Fixed
+- Fixed pinned page headers (e.g. Discover) scrolling out of view by changing the `.studio-page-enter` route wrapper in [`App.tsx`](web/src/App.tsx) from `min-h-full` to `h-full`, and dropping `both` fill-mode in [`index.css`](web/src/index.css) so no persistent `transform` containing block remains after page entry.
+- Matched desktop `<main>` bottom padding (`pb-24 sm:pb-20`) in [`App.tsx`](web/src/App.tsx) to `PlayerBar` height (`sm:h-20`) to eliminate the 16px gap below `PaginationFooter`.
+- Replaced raw native `title` tooltips containing `$tagw:...$` / `$-tagw:...$` syntax in [`DiscoverFacetBox.tsx`](web/src/components/discover/DiscoverFacetBox.tsx) with theme-matched localized [`TagTooltip.tsx`](web/src/components/ui/TagTooltip.tsx) bubbles (`en`, `ja`, `zh-CN`, `zh-TW`) for include/exclude actions.
+- Localized all 462 unique tag tooltip descriptions into native Japanese (`ja`), Simplified Chinese (`zh-CN`), and Traditional Chinese (`zh-TW`) in [`tagDescriptionLocales.ts`](web/src/lib/tagDescriptionLocales.ts), wired through `getTagShortHint()` in [`tagDescriptions.ts`](web/src/lib/tagDescriptions.ts) so non-English UI modes never display English descriptions.
+- Expanded `LibraryVault._id_variants()` in [`main/db.py`](main/db.py) to match 7-digit and zero-padded 8-digit ID variants (e.g. `1238178` ↔ `RJ1238178` ↔ `RJ01238178`), and updated `LibraryVault.register()` to replace any existing variant row instead of creating duplicate library entries.
+- Added `subprocess.CREATE_NO_WINDOW` when launching `aria2c` on Windows in [`main/aria2_engine.py`](main/aria2_engine.py) so downloads no longer flash a console window.
+- Extracted shared `fetch_work_info_with_fallback()` in [`main/app.py`](main/app.py) and wired it into [`server/routes/queue.py`](server/routes/queue.py) and [`server/routes/works.py`](server/routes/works.py) so queued downloads and CLI jobs also handle legacy 7-digit RJ codes (e.g. `RJ1238178` → `RJ01238178`).
+- Fixed **Compare Online** in [`WorkInspectorModal.tsx`](web/src/components/library/WorkInspectorModal.tsx) to derive `audioFiles`, `imageFiles`, and `topLevelFolders` from `activeDisplayTree` (plus `LOCAL`/`MISSING` badges and **Missing Only** filtering in the Images gallery grid) and improved contrast on the active **Showing Missing** button.
+- Replaced 34 directional `border-(t|b|l|r|x|y) border-hairline` usages across 9 frontend components with `border-[var(--border)]` so single-side dividers no longer draw unwanted 4-sided box outlines.
 - Used `aiohttp.ThreadedResolver()` in [`main/dlsite.py`](main/dlsite.py) to prevent Windows `aiodns`/c-ares `Could not contact DNS servers` failures when fetching DLsite metadata.
 
 ### Changed
+- Replaced the default Vite lightning favicon in [`favicon.svg`](web/public/favicon.svg) with the flat **ASMR.ONE Studio** waveform brand mark (`#14171C` / `#E8A33D` / `#4FB8B0`) and added `<meta name="theme-color" content="#14171C">` in [`index.html`](web/index.html).
+- Added a subtle, reduced-motion-safe studio easing curve (`--ease-studio`) and restrained enter animations (`.studio-page-enter`, `.studio-popover-enter`, `.studio-tooltip-enter`) in [`index.css`](web/src/index.css), applied across route switches ([`App.tsx`](web/src/App.tsx)), [`AppSelect.tsx`](web/src/components/ui/AppSelect.tsx), [`TagTooltip.tsx`](web/src/components/ui/TagTooltip.tsx), and [`NavRail.tsx`](web/src/components/NavRail.tsx). Also replaced `backdrop-blur` on the two sticky server-status banners in [`App.tsx`](web/src/App.tsx) with solid `var(--surface)`.
+- Redesigned all **18** native `<select>` dropdowns across Discover, Library, Settings, System, and Tools with a shared theme-matched [`AppSelect.tsx`](web/src/components/ui/AppSelect.tsx) component (rounded popover menu, amber active highlight, checkmark indicator, and rotating caret — no OS-native blue select popup).
 - Updated [`asmr`](asmr) in place to detect `venv/bin/python`, verify Python `3.10+`, and report non-zero exit codes (**Issue #18**).
 - Bumped [`README.md`](README.md) version badge and preview banner to `v2.0.7`.
 - Updated [`.github/workflows/release.yml`](.github/workflows/release.yml) to automatically extract the matching `## [vX.Y.Z]` section from `CHANGELOG.md` (stripping fenced code/diagram blocks and images) as the GitHub Release body.

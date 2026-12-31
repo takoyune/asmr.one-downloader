@@ -10,7 +10,7 @@ from typing import Any, Dict, List, Optional, Tuple
 
 from fastapi import APIRouter, Depends, Query
 
-from main.app import get_source_code, get_track_lookup_id
+from main.app import fetch_work_info_with_fallback, get_source_code, get_track_lookup_id
 from main.config import ConfigManager
 from main.constants import (
     CURATED_BILINGUAL_TAGS,
@@ -98,21 +98,7 @@ async def _fetch_work_meta(
     kernel: NetworkKernel,
 ) -> Tuple[str, dict, str, str]:
     rj_id = parse_rj_id(rj_code)
-    candidates = [rj_id]
-    match = re.match(r"^(RJ|VJ|BJ)(\d+)$", rj_id)
-    if match:
-        prefix, digits = match.group(1), match.group(2)
-        if len(digits) == 7:
-            candidates.append(f"{prefix}0{digits}")
-        elif len(digits) == 8 and digits.startswith("0"):
-            candidates.append(f"{prefix}{digits[1:]}")
-        candidates.append(digits)
-
-    meta_raw = None
-    for candidate in candidates:
-        meta_raw = await kernel.fetch(f"/api/workInfo/{candidate}")
-        if meta_raw:
-            break
+    meta_raw = await fetch_work_info_with_fallback(kernel, rj_id)
     if not meta_raw:
         raise NotFoundError(f"Work '{rj_id}' not found")
     source_code = get_source_code(meta_raw, rj_id)

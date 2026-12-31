@@ -7,7 +7,7 @@ from typing import Dict, List, Optional
 
 from fastapi import APIRouter, Depends
 
-from main.app import get_source_code, get_track_lookup_id
+from main.app import fetch_work_info_with_fallback, get_source_code, get_track_lookup_id
 from main.config import ConfigManager
 from main.db import LibraryVault
 from main.models import TrackItem
@@ -284,7 +284,7 @@ async def start_queue(
             hub.broadcast_threadsafe({"type": "queue_updated"})
 
             try:
-                meta_raw = await kernel.fetch(f"/api/workInfo/{rj_id}")
+                meta_raw = await fetch_work_info_with_fallback(kernel, rj_id)
                 if not meta_raw:
                     raise RuntimeError(f"Failed to fetch metadata for {rj_id}")
 

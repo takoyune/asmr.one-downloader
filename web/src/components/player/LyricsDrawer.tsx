@@ -103,14 +103,14 @@ export function LyricsDrawer() {
         aria-modal="false"
         aria-hidden={!isDrawerOpen}
         aria-label="Now Playing Queue and Synced Lyrics"
-        className={`fixed left-0 md:left-60 right-0 bottom-20 z-30 h-[min(560px,calc(100vh-6rem))] bg-surface border-t border-hairline shadow-2xl flex flex-col transition-[transform,opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${
+        className={`fixed left-0 md:left-60 right-0 bottom-20 z-30 h-[min(560px,calc(100vh-6rem))] bg-surface border-t border-[var(--border)] shadow-2xl flex flex-col transition-[transform,opacity,visibility] duration-200 ease-out motion-reduce:transition-none ${
           isDrawerOpen
             ? "translate-y-0 opacity-100 pointer-events-auto visible"
             : "translate-y-full opacity-0 pointer-events-none invisible"
         }`}
       >
         {/* Top Deck Header */}
-        <header className="px-4 sm:px-6 py-3 border-b border-hairline bg-[var(--bg)]/65 flex items-center justify-between gap-3 shrink-0">
+        <header className="px-4 sm:px-6 py-3 border-b border-[var(--border)] bg-[var(--bg)]/65 flex items-center justify-between gap-3 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <span className="font-mono text-[10px] tracking-[0.18em] uppercase px-2 py-0.5 rounded border border-hairline bg-[var(--surface)] text-[var(--accent)] shrink-0">
               DECK
@@ -179,8 +179,8 @@ export function LyricsDrawer() {
         {/* Two-Column Body: Left = Artwork + Queue, Right = Synced Lyrics */}
         <div className="flex-1 min-h-0 grid grid-cols-1 md:grid-cols-12 overflow-y-auto md:overflow-hidden">
           {/* Left Column */}
-          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-hairline flex flex-col min-h-0 p-4 sm:p-5 gap-4">
-            <div className="flex items-start gap-4 pb-4 border-b border-hairline shrink-0">
+          <div className="md:col-span-5 border-b md:border-b-0 md:border-r border-[var(--border)] flex flex-col min-h-0 p-4 sm:p-5 gap-4">
+            <div className="flex items-start gap-4 pb-4 border-b border-[var(--border)] shrink-0">
               <TrackCoverThumb
                 key={currentTrack.coverUrl ?? "no-cover"}
                 coverUrl={currentTrack.coverUrl}
@@ -279,7 +279,7 @@ export function LyricsDrawer() {
 
           {/* Right Column: Synced Lyrics */}
           <div className="md:col-span-7 flex flex-col min-h-[220px] p-4 sm:p-5">
-            <div className="flex items-center justify-between gap-2 pb-3 border-b border-hairline shrink-0">
+            <div className="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)] shrink-0">
               <div className="flex items-center gap-2 font-mono text-[10px] tracking-[0.16em] uppercase text-[var(--text-muted)]">
                 <MusicNotesSimple size={13} className="text-[var(--accent-cool)]" />
                 <span>Synced Lyrics / Transcript</span>

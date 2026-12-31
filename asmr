@@ -1,4 +1,4 @@
-﻿#!/usr/bin/env bash
+#!/usr/bin/env bash
 cd "$(dirname "${BASH_SOURCE[0]}")" || exit 1
 
 PYTHON_BIN="$PWD/venv/bin/python"

@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { AppSelect } from "@/components/ui/AppSelect";
 import {
   BookmarkSimple,
   CaretDown,
@@ -566,18 +567,13 @@ export function DiscoverFilterBar({
         <div className="flex items-center gap-1.5 text-xs text-[var(--text-muted)]">
           <SlidersHorizontal size={14} />
           <span className="font-medium">{t("discover.sort")}</span>
-          <select
+          <AppSelect
             value={sortOption}
-            onChange={(e) => onSortChange(e.target.value as SortOption)}
-            aria-label="Sort results"
-            className="h-8 rounded-md border border-[var(--border)] bg-[var(--surface)] px-2.5 text-xs text-[var(--text)] cursor-pointer outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-          >
-            {SORT_OPTIONS.map((opt) => (
-              <option key={opt.value} value={opt.value}>
-                {opt.label}
-              </option>
-            ))}
-          </select>
+            onValueChange={(v) => onSortChange(v as SortOption)}
+            options={SORT_OPTIONS}
+            ariaLabel="Sort results"
+            triggerClassName="bg-[var(--surface)]"
+          />
         </div>
 
         <button
@@ -740,77 +736,57 @@ export function DiscoverFilterBar({
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-2.5 p-3 rounded-lg border border-[var(--border)] bg-[var(--surface)]">
           <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             <span className="font-medium">Min rating ($rate)</span>
-            <select
+            <AppSelect
               value={scalarValues.rate}
-              onChange={(e) => onSetScalarModifier("rate", e.target.value)}
-              className="h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
-            >
-              {RATING_PRESET_OPTIONS.map((opt) => (
-                <option key={opt.value || "any"} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => onSetScalarModifier("rate", v)}
+              options={RATING_PRESET_OPTIONS}
+              ariaLabel="Minimum rating"
+              className="w-full"
+            />
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             <span className="font-medium">Min sales ($sell)</span>
-            <select
+            <AppSelect
               value={scalarValues.sell}
-              onChange={(e) => onSetScalarModifier("sell", e.target.value)}
-              className="h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
-            >
-              {SALES_PRESET_OPTIONS.map((opt) => (
-                <option key={opt.value || "any"} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => onSetScalarModifier("sell", v)}
+              options={SALES_PRESET_OPTIONS}
+              ariaLabel="Minimum sales"
+              className="w-full"
+            />
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             <span className="font-medium">Duration ($duration)</span>
-            <select
+            <AppSelect
               value={scalarValues.duration}
-              onChange={(e) => onSetScalarModifier("duration", e.target.value)}
-              className="h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
-            >
-              {DURATION_PRESET_OPTIONS.map((opt) => (
-                <option key={opt.value || "any"} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => onSetScalarModifier("duration", v)}
+              options={DURATION_PRESET_OPTIONS}
+              ariaLabel="Duration filter"
+              className="w-full"
+            />
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             <span className="font-medium">Age ($age)</span>
-            <select
+            <AppSelect
               value={scalarValues.age}
-              onChange={(e) => onSetScalarModifier("age", e.target.value)}
-              className="h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
-            >
-              {AGE_PRESET_OPTIONS.map((opt) => (
-                <option key={opt.value || "any"} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => onSetScalarModifier("age", v)}
+              options={AGE_PRESET_OPTIONS}
+              ariaLabel="Age rating filter"
+              className="w-full"
+            />
           </label>
 
           <label className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">
             <span className="font-medium">Language ($lang)</span>
-            <select
+            <AppSelect
               value={scalarValues.lang}
-              onChange={(e) => onSetScalarModifier("lang", e.target.value)}
-              className="h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2 text-xs text-[var(--text)] outline-none focus:border-[var(--accent)]"
-            >
-              {LANG_PRESET_OPTIONS.map((opt) => (
-                <option key={opt.value || "any"} value={opt.value}>
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              onValueChange={(v) => onSetScalarModifier("lang", v)}
+              options={LANG_PRESET_OPTIONS}
+              ariaLabel="Language filter"
+              className="w-full"
+            />
           </label>
 
           <div className="flex flex-col gap-1 text-xs text-[var(--text-muted)]">

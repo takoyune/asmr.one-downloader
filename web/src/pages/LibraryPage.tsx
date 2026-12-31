@@ -39,6 +39,7 @@ import { LibraryGrid } from "@/components/library/LibraryGrid";
 import { LibraryTable } from "@/components/library/LibraryTable";
 import { WorkInspectorModal } from "@/components/library/WorkInspectorModal";
 import { PaginationFooter } from "@/components/PaginationFooter";
+import { AppSelect } from "@/components/ui/AppSelect";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
@@ -1031,25 +1032,16 @@ export function LibraryPage() {
 
           {/* Sort Field & Order */}
           <div className="inline-flex items-center rounded-lg border border-[var(--border)] bg-[var(--bg)] overflow-hidden">
-            <select
+            <AppSelect
               value={sortField}
-              onChange={(e) => {
-                setSortField(e.target.value as LibrarySortField);
+              onValueChange={(v) => {
+                setSortField(v as LibrarySortField);
                 setPage(1);
               }}
-              aria-label="Sort library works"
-              className="h-9 bg-transparent px-2.5 text-xs text-[var(--text)] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-            >
-              {SORT_FIELDS.map((opt) => (
-                <option
-                  key={opt.value}
-                  value={opt.value}
-                  className="bg-[var(--surface)] text-[var(--text)]"
-                >
-                  {opt.label}
-                </option>
-              ))}
-            </select>
+              options={SORT_FIELDS}
+              ariaLabel="Sort library works"
+              triggerClassName="h-9 border-0 rounded-none bg-transparent"
+            />
             <button
               type="button"
               onClick={() => {
@@ -1321,22 +1313,23 @@ export function LibraryPage() {
                 >
                   Voice Actor (CV)
                 </label>
-                <select
-                  id="local-filter-cv"
+                <AppSelect
                   value={selectedCv}
-                  onChange={(e) => {
-                    setSelectedCv(e.target.value);
+                  onValueChange={(v) => {
+                    setSelectedCv(v);
                     setPage(1);
                   }}
-                  className="w-full h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text)] cursor-pointer"
-                >
-                  <option value="">All Voice Actors ({localFacets.vas.length})</option>
-                  {localFacets.vas.map((va) => (
-                    <option key={va.name} value={va.name}>
-                      {va.name} ({va.count})
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: `All Voice Actors (${localFacets.vas.length})` },
+                    ...localFacets.vas.map((va) => ({
+                      value: va.name,
+                      label: `${va.name} (${va.count})`,
+                    })),
+                  ]}
+                  ariaLabel="Voice Actor (CV)"
+                  className="w-full"
+                  contentClassName="max-w-xs"
+                />
               </div>
 
               <div>
@@ -1346,22 +1339,23 @@ export function LibraryPage() {
                 >
                   Circle / Maker
                 </label>
-                <select
-                  id="local-filter-circle"
+                <AppSelect
                   value={selectedCircle}
-                  onChange={(e) => {
-                    setSelectedCircle(e.target.value);
+                  onValueChange={(v) => {
+                    setSelectedCircle(v);
                     setPage(1);
                   }}
-                  className="w-full h-8 rounded-md border border-[var(--border)] bg-[var(--bg)] px-2.5 text-xs text-[var(--text)] cursor-pointer"
-                >
-                  <option value="">All Circles ({localFacets.circles.length})</option>
-                  {localFacets.circles.map((circle) => (
-                    <option key={circle.name} value={circle.name}>
-                      {circle.name} ({circle.count})
-                    </option>
-                  ))}
-                </select>
+                  options={[
+                    { value: "", label: `All Circles (${localFacets.circles.length})` },
+                    ...localFacets.circles.map((circle) => ({
+                      value: circle.name,
+                      label: `${circle.name} (${circle.count})`,
+                    })),
+                  ]}
+                  ariaLabel="Circle / Maker"
+                  className="w-full"
+                  contentClassName="max-w-xs"
+                />
               </div>
 
               <div>

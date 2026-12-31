@@ -10,6 +10,7 @@ import {
   X,
 } from "@phosphor-icons/react";
 import { ScrollingText } from "@/components/ui/ScrollingText";
+import { TagTooltip, getTagShortHint } from "@/components/ui/TagTooltip";
 import { useI18n } from "@/contexts/LocaleContext";
 import type { CatalogCircleItem, CatalogTagItem, CatalogVaItem } from "@/lib/api";
 import {
@@ -39,6 +40,35 @@ function formatCompactCount(n: number): string {
     return `${k >= 10 ? k.toFixed(0) : k.toFixed(1)}k`;
   }
   return String(n);
+}
+
+function formatFacetAction(
+  action: "include" | "exclude" | "remove" | "removeExclusion",
+  label: string,
+  locale: string,
+): string {
+  if (locale === "ja") {
+    if (action === "include") return `${label} を含める`;
+    if (action === "exclude") return `${label} を除外`;
+    if (action === "remove") return `${label} を解除`;
+    return `${label} の除外を解除`;
+  }
+  if (locale === "zh-CN") {
+    if (action === "include") return `包含 ${label}`;
+    if (action === "exclude") return `排除 ${label}`;
+    if (action === "remove") return `移除 ${label}`;
+    return `取消排除 ${label}`;
+  }
+  if (locale === "zh-TW") {
+    if (action === "include") return `包含 ${label}`;
+    if (action === "exclude") return `排除 ${label}`;
+    if (action === "remove") return `移除 ${label}`;
+    return `取消排除 ${label}`;
+  }
+  if (action === "include") return `Include ${label}`;
+  if (action === "exclude") return `Exclude ${label}`;
+  if (action === "remove") return `Remove ${label}`;
+  return `Remove exclusion for ${label}`;
 }
 
 interface DiscoverFacetBoxProps {
@@ -262,20 +292,29 @@ export function DiscoverFacetBox({
                             : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--text)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg)]"
                       }`}
                     >
-                      <button
-                        type="button"
-                        onClick={() => onToggleFacet(kind, entry.name, "include")}
-                        title={`Include ${entry.name}`}
-                        className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                      <TagTooltip
+                        className="flex-1"
+                        hint={formatFacetAction(isInc ? "remove" : "include", entry.name, locale)}
                       >
-                        <Icon
-                          size={13}
-                          className={`shrink-0 ${
-                            isInc ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
-                          }`}
-                        />
-                        <span className="font-medium truncate">{entry.name}</span>
-                      </button>
+                        <button
+                          type="button"
+                          onClick={() => onToggleFacet(kind, entry.name, "include")}
+                          aria-label={formatFacetAction(
+                            isInc ? "remove" : "include",
+                            entry.name,
+                            locale,
+                          )}
+                          className="flex items-center gap-1.5 min-w-0 flex-1 text-left cursor-pointer"
+                        >
+                          <Icon
+                            size={13}
+                            className={`shrink-0 ${
+                              isInc ? "text-[var(--accent)]" : "text-[var(--text-muted)]"
+                            }`}
+                          />
+                          <span className="font-medium truncate">{entry.name}</span>
+                        </button>
+                      </TagTooltip>
 
                       <div className="flex items-center gap-1 shrink-0 ml-1.5">
                         {entry.count > 1 && (
@@ -283,23 +322,31 @@ export function DiscoverFacetBox({
                             {formatCompactCount(entry.count)}
                           </span>
                         )}
-                        <button
-                          type="button"
-                          onClick={() => onToggleFacet(kind, entry.name, "exclude")}
-                          title={
-                            isExc
-                              ? `Remove exclusion for ${entry.name}`
-                              : `Exclude ${entry.name} ($-${kind}:${entry.name}$)`
-                          }
-                          aria-label={`Exclude ${entry.name}`}
-                          className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
-                            isExc
-                              ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
-                              : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error)]/15 hover:text-[var(--error)]"
-                          }`}
+                        <TagTooltip
+                          delayMs={350}
+                          hint={formatFacetAction(
+                            isExc ? "removeExclusion" : "exclude",
+                            entry.name,
+                            locale,
+                          )}
                         >
-                          <Minus size={11} weight="bold" />
-                        </button>
+                          <button
+                            type="button"
+                            onClick={() => onToggleFacet(kind, entry.name, "exclude")}
+                            aria-label={formatFacetAction(
+                              isExc ? "removeExclusion" : "exclude",
+                              entry.name,
+                              locale,
+                            )}
+                            className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
+                              isExc
+                                ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
+                                : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error)]/15 hover:text-[var(--error)]"
+                            }`}
+                          >
+                            <Minus size={11} weight="bold" />
+                          </button>
+                        </TagTooltip>
                       </div>
                     </div>
                   );
@@ -335,7 +382,7 @@ export function DiscoverFacetBox({
               return (
                 <div
                   key={`tag-${tag.id}-${tag.name}`}
-                  className={`group flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
+                  className={`group w-full flex items-center justify-between rounded-md border px-2.5 py-1.5 text-xs transition-colors ${
                     isInc
                       ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)]"
                       : isExc
@@ -343,41 +390,46 @@ export function DiscoverFacetBox({
                         : "border-[var(--border)] bg-[var(--bg)]/60 text-[var(--text)] hover:border-[var(--accent)]/60 hover:bg-[var(--bg)]"
                   }`}
                 >
-                  <button
-                    type="button"
-                    onClick={() => onToggleFacet("tag", tag.name, "include", facetLabel)}
-                    title={
-                      isInc
-                        ? `Remove ${primaryLabel}`
-                        : `Include ${primaryLabel} ($tagw:${tag.name}$)`
-                    }
-                    className="flex flex-col min-w-0 flex-1 text-left cursor-pointer"
+                  <TagTooltip
+                    className="flex-1"
+                    hint={getTagShortHint(primaryLabel, tag.en, locale)}
                   >
-                    <div className="flex items-center gap-1.5 min-w-0">
-                      {isInc ? (
-                        <Check size={12} weight="bold" className="text-[var(--accent)] shrink-0" />
-                      ) : isExc ? (
-                        <Minus size={12} weight="bold" className="text-[var(--error)] shrink-0" />
+                    <button
+                      type="button"
+                      onClick={() => onToggleFacet("tag", tag.name, "include", facetLabel)}
+                      aria-label={formatFacetAction(
+                        isInc ? "remove" : "include",
+                        primaryLabel,
+                        locale,
+                      )}
+                      className="flex flex-col min-w-0 flex-1 text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-1.5 min-w-0">
+                        {isInc ? (
+                          <Check size={12} weight="bold" className="text-[var(--accent)] shrink-0" />
+                        ) : isExc ? (
+                          <Minus size={12} weight="bold" className="text-[var(--error)] shrink-0" />
+                        ) : null}
+                        <div className="min-w-0 flex-1">
+                          <ScrollingText
+                            text={primaryLabel}
+                            trigger="hover"
+                            className={`font-medium ${isExc ? "line-through opacity-80" : ""}`}
+                          />
+                        </div>
+                      </div>
+                      {subLabel ? (
+                        <div className="min-w-0 mt-0.5" style={{ lineBreak: "strict" }}>
+                          <ScrollingText
+                            text={subLabel}
+                            trigger="hover"
+                            lang={subLang}
+                            className="text-[11px] text-[var(--text-muted)] leading-tight"
+                          />
+                        </div>
                       ) : null}
-                      <div className="min-w-0 flex-1">
-                        <ScrollingText
-                          text={primaryLabel}
-                          trigger="hover"
-                          className={`font-medium ${isExc ? "line-through opacity-80" : ""}`}
-                        />
-                      </div>
-                    </div>
-                    {subLabel ? (
-                      <div className="min-w-0 mt-0.5" style={{ lineBreak: "strict" }}>
-                        <ScrollingText
-                          text={subLabel}
-                          trigger="hover"
-                          lang={subLang}
-                          className="text-[11px] text-[var(--text-muted)] leading-tight"
-                        />
-                      </div>
-                    ) : null}
-                  </button>
+                    </button>
+                  </TagTooltip>
 
                   <div className="flex items-center gap-1 shrink-0 ml-1.5">
                     {tag.count > 1 && (
@@ -385,23 +437,31 @@ export function DiscoverFacetBox({
                         {formatCompactCount(tag.count)}
                       </span>
                     )}
-                    <button
-                      type="button"
-                      onClick={() => onToggleFacet("tag", tag.name, "exclude", facetLabel)}
-                      title={
-                        isExc
-                          ? `Remove exclusion for ${primaryLabel}`
-                          : `Exclude ${primaryLabel} ($-tagw:${tag.name}$)`
-                      }
-                      aria-label={`Exclude ${primaryLabel}`}
-                      className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
-                        isExc
-                          ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
-                          : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error)]/15 hover:text-[var(--error)]"
-                      }`}
+                    <TagTooltip
+                      delayMs={350}
+                      hint={formatFacetAction(
+                        isExc ? "removeExclusion" : "exclude",
+                        primaryLabel,
+                        locale,
+                      )}
                     >
-                      <Minus size={11} weight="bold" />
-                    </button>
+                      <button
+                        type="button"
+                        onClick={() => onToggleFacet("tag", tag.name, "exclude", facetLabel)}
+                        aria-label={formatFacetAction(
+                          isExc ? "removeExclusion" : "exclude",
+                          primaryLabel,
+                          locale,
+                        )}
+                        className={`w-5 h-5 rounded flex items-center justify-center transition-opacity cursor-pointer ${
+                          isExc
+                            ? "bg-[var(--error)]/25 text-[var(--error)] opacity-100"
+                            : "text-[var(--text-muted)] opacity-100 sm:opacity-0 sm:group-hover:opacity-100 group-focus-within:opacity-100 focus-visible:opacity-100 hover:bg-[var(--error)]/15 hover:text-[var(--error)]"
+                        }`}
+                      >
+                        <Minus size={11} weight="bold" />
+                      </button>
+                    </TagTooltip>
                   </div>
                 </div>
               );

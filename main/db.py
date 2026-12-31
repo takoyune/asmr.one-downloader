@@ -161,6 +161,14 @@ class LibraryVault:
         now_iso = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S")
         with self._get_lock():
             with self.conn:
+                # Replace any legacy ID variant (e.g. RJ1238178 vs RJ01238178) so the same work isn't duplicated.
+                variants = [v.upper() for v in self._id_variants(meta.rj_id) if v.upper() != str(meta.rj_id).upper()]
+                if variants:
+                    placeholders = ",".join("?" for _ in variants)
+                    self.conn.execute(
+                        f"DELETE FROM works WHERE UPPER(rj_id) IN ({placeholders})",
+                        variants,
+                    )
                 self.conn.execute(
                     """INSERT OR REPLACE INTO works 
                        (rj_id, title, circle, downloaded_at, size_bytes, local_path, cover_url, rating, tags, cv) 
@@ -611,12 +619,24 @@ class LibraryVault:
         if raw != cleaned:
             variants.append(raw)
         if cleaned.startswith(("RJ", "VJ", "BJ")):
-            stripped = cleaned[2:]
+            prefix, stripped = cleaned[:2], cleaned[2:]
             if stripped:
                 variants.append(stripped)
+                if len(stripped) == 7 and stripped.isdigit():
+                    variants.append(f"{prefix}0{stripped}")
+                    variants.append(f"0{stripped}")
+                elif len(stripped) == 8 and stripped.isdigit() and stripped.startswith("0"):
+                    variants.append(f"{prefix}{stripped[1:]}")
+                    variants.append(stripped[1:])
         elif cleaned.isdigit():
             for prefix in ("RJ", "VJ", "BJ"):
                 variants.append(f"{prefix}{cleaned}")
+            if len(cleaned) == 7:
+                for prefix in ("RJ", "VJ", "BJ"):
+                    variants.append(f"{prefix}0{cleaned}")
+            elif len(cleaned) == 8 and cleaned.startswith("0"):
+                for prefix in ("RJ", "VJ", "BJ"):
+                    variants.append(f"{prefix}{cleaned[1:]}")
         return tuple(dict.fromkeys(variants))
 
     def list_all_favorite_ids(self) -> set[str]:

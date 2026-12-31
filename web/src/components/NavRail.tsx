@@ -54,7 +54,7 @@ function NavItem({ path, label, icon: Icon, onSelect }: NavItemProps) {
     <Link
       href={path}
       onClick={onSelect}
-      className={`group relative flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-colors ${
+      className={`group relative flex items-center gap-3 px-3 py-2 rounded-md text-sm font-medium transition-[color,background-color,border-color,transform] duration-150 active:scale-[0.98] ${
         isActive
           ? "bg-[var(--bg)] text-[var(--text)] border border-hairline"
           : "text-[var(--text-muted)] hover:text-[var(--text)] hover:bg-[var(--bg)]/60 border border-transparent"
@@ -171,7 +171,7 @@ export function NavRail() {
 
   const railContent = (onSelectItem?: () => void) => (
     <>
-      <div className="px-4 py-4 border-b border-hairline flex items-center justify-between gap-3">
+      <div className="px-4 py-4 border-b border-[var(--border)] flex items-center justify-between gap-3">
         <div className="flex items-center gap-3 min-w-0">
           <StudioBrandMark size={34} className="shrink-0" />
           <div className="min-w-0">
@@ -208,7 +208,7 @@ export function NavRail() {
         ))}
       </div>
 
-      <div className="p-3 border-t border-hairline bg-[var(--bg)]/50 space-y-2.5">
+      <div className="p-3 border-t border-[var(--border)] bg-[var(--bg)]/50 space-y-2.5">
         <div className="flex items-center justify-between gap-2 px-2 py-1.5 rounded border border-hairline bg-[var(--surface)]">
           <div className="flex items-center gap-2 min-w-0">
             <GlobeSimple size={14} className="text-[var(--accent)] shrink-0" />
@@ -357,7 +357,7 @@ export function NavRail() {
           <nav
             aria-label="Mobile Primary Navigation"
             onClick={(e) => e.stopPropagation()}
-            className="flex flex-col w-64 h-full border-r border-hairline bg-surface shrink-0 select-none shadow-2xl"
+            className="flex flex-col w-64 h-full border-r border-[var(--border)] bg-surface shrink-0 select-none shadow-2xl"
           >
             {railContent(() => setMobileOpen(false))}
           </nav>
@@ -367,7 +367,7 @@ export function NavRail() {
       {/* Desktop Fixed Rail */}
       <nav
         aria-label="Primary Navigation"
-        className="hidden md:flex flex-col w-60 h-screen border-r border-hairline bg-surface shrink-0 z-10 select-none"
+        className="hidden md:flex flex-col w-60 h-screen border-r border-[var(--border)] bg-surface shrink-0 z-10 select-none"
       >
         {railContent()}
       </nav>

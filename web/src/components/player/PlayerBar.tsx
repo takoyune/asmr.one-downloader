@@ -18,11 +18,14 @@ import {
   Timer,
 } from "@phosphor-icons/react";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
+import { WorkInspectorModal } from "@/components/library/WorkInspectorModal";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ScrollingText } from "@/components/ui/ScrollingText";
 import { useI18n } from "@/contexts/LocaleContext";
 import { usePlayer, type SleepTimerOption } from "@/contexts/PlayerContext";
+import { api, type LibraryItem } from "@/lib/api";
 import { PLAYBACK_RATES, formatPlayerTime, type PlaybackRate } from "@/lib/format";
+import { toast } from "sonner";
 
 function formatPlaybackRate(rate: PlaybackRate): string {
   if (rate === 1) return "1.0x";
@@ -183,6 +186,8 @@ export function PlayerBar() {
   const [scrubbingTime, setScrubbingTime] = useState<number | null>(null);
   const [speedPopoverOpen, setSpeedPopoverOpen] = useState(false);
   const [sleepPopoverOpen, setSleepPopoverOpen] = useState(false);
+  const [inspectWork, setInspectWork] = useState<LibraryItem | null>(null);
+  const [openingWork, setOpeningWork] = useState(false);
 
   const isDraggingSeekRef = useRef(false);
   const scrubbingTimeRef = useRef<number | null>(null);
@@ -232,10 +237,63 @@ export function PlayerBar() {
         ? t("player.loopAll")
         : t("player.loopOff");
 
+  const handleOpenPlayingWork = async () => {
+    const code = currentTrack.workCode;
+    if (!code || openingWork) return;
+    setOpeningWork(true);
+    try {
+      if (isOnlineStream) {
+        const meta = await api.getWorkMetadata(code);
+        setInspectWork({
+          rj_id: code,
+          title: meta.title || currentTrack.workTitle || currentTrack.title,
+          circle: meta.circle || "",
+          downloaded_at: "",
+          size_bytes: 0,
+          local_path: "",
+          cover_url: meta.cover_url || currentTrack.coverUrl || "",
+          rating: meta.rating ?? 0,
+          tags: Array.isArray(meta.tags) ? meta.tags.join(",") : "",
+          cv: Array.isArray(meta.cv) ? meta.cv.join(",") : "",
+          is_favorite: false,
+          source: "online",
+        } as LibraryItem);
+      } else {
+        const res = await api.getLocalWorks({ query: code, limit: 10 });
+        const matched = (res.items ?? []).find(
+          (item) =>
+            item.rj_id.toUpperCase() === code.toUpperCase() ||
+            code.toUpperCase().endsWith(item.rj_id.toUpperCase()),
+        );
+        setInspectWork(
+          matched ??
+            ({
+              rj_id: code,
+              title: currentTrack.workTitle || currentTrack.title,
+              circle: "",
+              downloaded_at: "",
+              size_bytes: 0,
+              local_path: "",
+              cover_url: currentTrack.coverUrl || "",
+              rating: 0,
+              tags: "",
+              cv: "",
+              is_favorite: false,
+            } as LibraryItem),
+        );
+      }
+    } catch (err) {
+      toast.error(err instanceof Error ? err.message : `Failed to open ${code}.`);
+    } finally {
+      setOpeningWork(false);
+    }
+  };
+
   return (
-    <footer
+    <>
+      <footer
       aria-label="Audio Transport Bar"
-      className="fixed bottom-0 left-0 md:left-60 right-0 z-40 min-h-20 sm:h-20 py-2 sm:py-0 bg-surface/95 backdrop-blur-md border-t border-hairline shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] px-3 sm:px-4 lg:px-6 flex flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] items-center gap-2 sm:gap-4 select-none"
+      className="fixed bottom-0 left-0 md:left-60 right-0 z-40 min-h-20 sm:h-20 py-2 sm:py-0 bg-surface border-t border-[var(--border)] shadow-[inset_0_1px_0_rgba(255,255,255,0.04)] px-3 sm:px-4 lg:px-6 flex flex-wrap sm:grid sm:grid-cols-[minmax(0,1fr)_minmax(0,36rem)_minmax(0,1fr)] items-center gap-2 sm:gap-4 select-none"
     >
       {/* Left: Cover + Track Info + Active Waveform */}
       <div className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full sm:w-auto">
@@ -243,7 +301,7 @@ export function PlayerBar() {
           type="button"
           onClick={() => setIsDrawerOpen(!isDrawerOpen)}
           aria-label={isDrawerOpen ? "Collapse now playing drawer" : "Expand now playing drawer"}
-          className="flex items-center gap-2.5 sm:gap-3 min-w-0 w-full text-left group cursor-pointer rounded-md p-1 -ml-1 hover:bg-[var(--bg)]/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
+          className="shrink-0 group cursor-pointer rounded-md p-0.5 -ml-0.5 hover:bg-[var(--bg)]/70 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
         >
           <TrackCoverThumb
             key={currentTrack.coverUrl ?? "no-cover"}
@@ -251,38 +309,55 @@ export function PlayerBar() {
             alt={currentTrack.workTitle || currentTrack.title}
             className="w-10 h-10 sm:w-12 sm:h-12"
           />
-          <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 min-w-0">
-              <WaveformBars isPlaying={isPlaying} />
-              <div className="min-w-0 flex-1">
-                <ScrollingText
-                  text={currentTrack.title}
-                  trigger="always"
-                  className="text-xs sm:text-sm font-medium text-[var(--text)] group-hover:text-[var(--accent)] transition-colors"
-                />
-              </div>
+        </button>
+        <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => setIsDrawerOpen(!isDrawerOpen)}
+            className="flex items-center gap-2 min-w-0 w-full text-left group cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--accent)] rounded"
+          >
+            <WaveformBars isPlaying={isPlaying} />
+            <div className="min-w-0 flex-1">
+              <ScrollingText
+                text={currentTrack.title}
+                trigger="always"
+                className="text-xs sm:text-sm font-medium text-[var(--text)] group-hover:text-[var(--accent)] transition-colors"
+              />
             </div>
-            <div className="flex items-center gap-1.5 mt-1 min-w-0">
-              {currentTrack.workCode ? (
-                <span className="font-mono text-[10px] tracking-wider uppercase px-1.5 py-0.5 rounded border border-hairline bg-[var(--bg)] text-[var(--accent)] tabular-nums shrink-0">
-                  {currentTrack.workCode}
-                </span>
-              ) : null}
-              {isOnlineStream ? (
-                <span className="font-mono text-[10px] tracking-wider uppercase px-1 py-0.5 rounded border border-[var(--accent-cool)]/40 bg-[var(--accent-cool)]/10 text-[var(--accent-cool)] shrink-0">
-                  STREAM
-                </span>
-              ) : null}
-              <div className="min-w-0 flex-1 hidden sm:block">
-                <ScrollingText
-                  text={currentTrack.folderPath || currentTrack.workTitle || "Audio Stream"}
-                  trigger="always"
-                  className="text-xs text-[var(--text-muted)]"
-                />
-              </div>
+          </button>
+          <div className="flex items-center gap-1.5 mt-1 min-w-0">
+            {currentTrack.workCode ? (
+              <button
+                type="button"
+                onClick={() => void handleOpenPlayingWork()}
+                disabled={openingWork}
+                title={`Open ${currentTrack.workCode} (${isOnlineStream ? "Stream" : "Library"} panel)`}
+                aria-label={`Open ${currentTrack.workCode} panel`}
+                className="font-mono text-[10px] tracking-wider uppercase px-1.5 py-0.5 rounded border border-hairline bg-[var(--bg)] text-[var(--accent)] hover:border-[var(--accent)] hover:bg-[var(--accent)]/10 transition-colors cursor-pointer tabular-nums shrink-0 disabled:opacity-60"
+              >
+                {openingWork ? "..." : currentTrack.workCode}
+              </button>
+            ) : null}
+            {isOnlineStream ? (
+              <button
+                type="button"
+                onClick={() => void handleOpenPlayingWork()}
+                disabled={openingWork}
+                title={`Back to ${currentTrack.workCode || "stream"} panel`}
+                className="font-mono text-[10px] tracking-wider uppercase px-1 py-0.5 rounded border border-[var(--accent-cool)]/40 bg-[var(--accent-cool)]/10 text-[var(--accent-cool)] hover:border-[var(--accent-cool)] hover:bg-[var(--accent-cool)]/20 transition-colors cursor-pointer shrink-0 disabled:opacity-60"
+              >
+                STREAM
+              </button>
+            ) : null}
+            <div className="min-w-0 flex-1 hidden sm:block">
+              <ScrollingText
+                text={currentTrack.folderPath || currentTrack.workTitle || "Audio Stream"}
+                trigger="always"
+                className="text-xs text-[var(--text-muted)]"
+              />
             </div>
           </div>
-        </button>
+        </div>
       </div>
 
       {/* Center: Tactile Transport Controls + Scrubbing Timeline */}
@@ -573,7 +648,7 @@ export function PlayerBar() {
         </button>
 
         {/* Volume Mute + Slider */}
-        <div className="hidden sm:flex items-center gap-1.5 pl-1 border-l border-hairline">
+        <div className="hidden sm:flex items-center gap-1.5 pl-1 border-l border-[var(--border)]">
           <button
             type="button"
             onClick={toggleMute}
@@ -611,5 +686,17 @@ export function PlayerBar() {
         </div>
       </div>
     </footer>
+
+      <WorkInspectorModal
+        work={inspectWork}
+        onClose={() => setInspectWork(null)}
+        onFavoriteToggle={(_rjId, nextFav) =>
+          setInspectWork((prev) => (prev ? { ...prev, is_favorite: nextFav } : prev))
+        }
+        onPlayedToggle={(_rjId, nextPlayed) =>
+          setInspectWork((prev) => (prev ? { ...prev, is_played: nextPlayed } : prev))
+        }
+      />
+    </>
   );
 }

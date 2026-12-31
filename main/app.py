@@ -31,6 +31,28 @@ def get_source_code(meta_raw: dict, fallback: str) -> str:
     """Prefer the original DLsite code, e.g. RJ01304763 or VJ01002074."""
     return str(meta_raw.get('source_id') or fallback).upper()
 
+
+async def fetch_work_info_with_fallback(kernel: NetworkKernel, work_code: str) -> Optional[dict]:
+    """Fetch /api/workInfo trying zero-padded 8-digit, 7-digit, and numeric variants."""
+    normalized = str(work_code or "").strip().upper()
+    candidates = [normalized]
+    match = re.match(r"^(RJ|VJ|BJ)(\d+)$", normalized)
+    if match:
+        prefix, digits = match.group(1), match.group(2)
+        if len(digits) == 7:
+            candidates.append(f"{prefix}0{digits}")
+        elif len(digits) == 8 and digits.startswith("0"):
+            candidates.append(f"{prefix}{digits[1:]}")
+        candidates.append(digits)
+
+    for candidate in candidates:
+        if not candidate:
+            continue
+        meta_raw = await kernel.fetch(f"/api/workInfo/{candidate}")
+        if meta_raw:
+            return meta_raw
+    return None
+
 def get_track_lookup_id(meta_raw: dict, fallback: str) -> str:
     """Tracks are keyed by ASMR.ONE's internal numeric work id."""
     numeric_fallback = re.sub(r'^(RJ|VJ|BJ)', '', str(fallback).strip().upper())
@@ -147,7 +169,7 @@ class Mainframe:
         work_code = normalize_work_code(rj_id) or rj_id
         self.orc.log_ui(f"Fetching metadata for {work_code}...")
         
-        meta_raw = await self.kernel.fetch(f"/api/workInfo/{work_code}")
+        meta_raw = await fetch_work_info_with_fallback(self.kernel, work_code)
         if not meta_raw:
             self.orc.log_ui(f"[red]Failed to fetch metadata for {work_code}[/red]")
             return 1

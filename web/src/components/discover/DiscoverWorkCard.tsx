@@ -15,6 +15,7 @@ import {
 } from "@phosphor-icons/react";
 import { NoCoverArtwork } from "@/components/brand/NoCoverArtwork";
 import type { CoverPreviewTarget } from "@/components/media/CoverPreviewModal";
+import { TagTooltip, getTagShortHint } from "@/components/ui/TagTooltip";
 import { useI18n } from "@/contexts/LocaleContext";
 import { useTranslation } from "@/contexts/TranslationContext";
 import type { PlayHistoryItem, SearchWorkItem } from "@/lib/api";
@@ -89,7 +90,7 @@ export function DiscoverWorkCard({
     );
     const chip = activeChipMap.get(`tag:${queryName}`);
     const rank = chip?.polarity === "include" ? 0 : chip?.polarity === "exclude" ? 1 : 2;
-    return { queryName, displayLabel, chip, rank, idx };
+    return { queryName, displayLabel, enHint: rawItem?.en, chip, rank, idx };
   });
   resolvedTags.sort((a, b) => a.rank - b.rank || a.idx - b.idx);
   const visibleTags = resolvedTags.slice(0, 6);
@@ -263,33 +264,37 @@ export function DiscoverWorkCard({
       <div className="px-3.5 py-2.5 flex-1 flex flex-col justify-between gap-2.5">
         {visibleTags.length > 0 ? (
           <div className="flex items-center gap-1.5 flex-wrap">
-            {visibleTags.map(({ queryName, displayLabel, chip, idx }) => (
-              <button
+            {visibleTags.map(({ queryName, displayLabel, enHint, chip, idx }) => (
+              <TagTooltip
                 key={`${queryName}-${idx}`}
-                type="button"
-                onClick={() =>
-                  onToggleFacet(
-                    "tag",
-                    queryName,
-                    undefined,
-                    displayLabel !== queryName ? displayLabel : undefined,
-                  )
-                }
-                title={
-                  chip
-                    ? `Remove tag filter ${displayLabel}`
-                    : `Filter by tag ${displayLabel}`
-                }
-                className={`px-2 py-0.5 rounded border text-[11px] transition-colors cursor-pointer ${
-                  chip?.polarity === "include"
-                    ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] font-medium"
-                    : chip?.polarity === "exclude"
-                      ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] line-through"
-                      : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text)]"
-                }`}
+                hint={getTagShortHint(displayLabel, enHint, locale)}
               >
-                {displayLabel}
-              </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    onToggleFacet(
+                      "tag",
+                      queryName,
+                      undefined,
+                      displayLabel !== queryName ? displayLabel : undefined,
+                    )
+                  }
+                  aria-label={
+                    chip
+                      ? `Remove tag filter ${displayLabel}`
+                      : `Filter by tag ${displayLabel}`
+                  }
+                  className={`px-2 py-0.5 rounded border text-[11px] transition-colors cursor-pointer ${
+                    chip?.polarity === "include"
+                      ? "border-[var(--accent)] bg-[var(--accent)]/15 text-[var(--accent)] font-medium"
+                      : chip?.polarity === "exclude"
+                        ? "border-[var(--error)] bg-[var(--error)]/15 text-[var(--error)] line-through"
+                        : "border-[var(--border)] bg-[var(--bg)] text-[var(--text-muted)] hover:border-[var(--accent)] hover:text-[var(--text)]"
+                  }`}
+                >
+                  {displayLabel}
+                </button>
+              </TagTooltip>
             ))}
             {extraTags > 0 && (
               <span className="text-[11px] font-mono tabular-nums text-[var(--text-muted)]">

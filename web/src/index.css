@@ -44,6 +44,7 @@
     --scroll-thumb: rgba(92, 89, 84, 0.22);
     --scroll-thumb-hover: rgba(92, 89, 84, 0.42);
     --scroll-thumb-active: rgba(154, 87, 16, 0.6);
+    --ease-studio: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   .dark {
@@ -174,10 +175,47 @@
   .studio-walk-host:hover .studio-walk-hover,
   .studio-walk-host:focus-within .studio-walk-hover,
   .group:hover .studio-walk-hover,
-  .group:focus-within .studio-walk-hover {
+  .group:focus-within .studio-walk-hover,
+  .studio-page-enter,
+  .studio-popover-enter,
+  .studio-tooltip-enter {
     animation: none !important;
     transform: none !important;
   }
+}
+
+@keyframes studio-fade-rise {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes studio-tooltip-rise {
+  from {
+    opacity: 0;
+    transform: translate(-50%, calc(-100% + 3px));
+  }
+  to {
+    opacity: 1;
+    transform: translate(-50%, -100%);
+  }
+}
+
+.studio-page-enter {
+  animation: studio-fade-rise 180ms var(--ease-studio);
+}
+
+.studio-popover-enter {
+  animation: studio-fade-rise 140ms var(--ease-studio) both;
+}
+
+.studio-tooltip-enter {
+  animation: studio-tooltip-rise 140ms var(--ease-studio) both;
 }
 
 @layer utilities {

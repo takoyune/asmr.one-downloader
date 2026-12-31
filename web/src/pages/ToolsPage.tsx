@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { AppSelect } from "@/components/ui/AppSelect";
 import {
   ArrowsClockwise,
   Check,
@@ -924,7 +925,7 @@ export function ToolsPage() {
                         <div className="border border-hairline rounded-lg overflow-hidden">
                           <Table>
                             <TableHeader className="bg-[var(--bg)]">
-                              <TableRow className="border-b border-hairline">
+                              <TableRow className="border-b border-[var(--border)]">
                                 <TableHead className="w-[120px]">Code</TableHead>
                                 <TableHead>Title</TableHead>
                                 <TableHead>Expected Path</TableHead>
@@ -932,7 +933,7 @@ export function ToolsPage() {
                             </TableHeader>
                             <TableBody>
                               {healthReport.missing.map((row) => (
-                                <TableRow key={`missing-${row.rj_id}`} className="border-b border-hairline last:border-0">
+                                <TableRow key={`missing-${row.rj_id}`} className="border-b border-[var(--border)] last:border-0">
                                   <TableCell className="font-mono text-xs tabular-nums">
                                     {formatWorkCode(row.rj_id)}
                                   </TableCell>
@@ -956,7 +957,7 @@ export function ToolsPage() {
                         <div className="border border-hairline rounded-lg overflow-hidden">
                           <Table>
                             <TableHeader className="bg-[var(--bg)]">
-                              <TableRow className="border-b border-hairline">
+                              <TableRow className="border-b border-[var(--border)]">
                                 <TableHead className="w-[120px]">Code</TableHead>
                                 <TableHead>Title</TableHead>
                                 <TableHead>Local Path</TableHead>
@@ -964,7 +965,7 @@ export function ToolsPage() {
                             </TableHeader>
                             <TableBody>
                               {healthReport.corrupted.map((row) => (
-                                <TableRow key={`corrupted-${row.rj_id}`} className="border-b border-hairline last:border-0">
+                                <TableRow key={`corrupted-${row.rj_id}`} className="border-b border-[var(--border)] last:border-0">
                                   <TableCell className="font-mono text-xs tabular-nums">
                                     {formatWorkCode(row.rj_id)}
                                   </TableCell>
@@ -988,7 +989,7 @@ export function ToolsPage() {
                         <div className="border border-hairline rounded-lg overflow-hidden">
                           <Table>
                             <TableHeader className="bg-[var(--bg)]">
-                              <TableRow className="border-b border-hairline">
+                              <TableRow className="border-b border-[var(--border)]">
                                 <TableHead className="w-[120px]">Primary Code</TableHead>
                                 <TableHead className="w-[120px]">Duplicate Code</TableHead>
                                 <TableHead>Shared Path</TableHead>
@@ -996,7 +997,7 @@ export function ToolsPage() {
                             </TableHeader>
                             <TableBody>
                               {healthReport.duplicates.map(([firstId, secondId, dupPath], idx) => (
-                                <TableRow key={`dup-${firstId}-${secondId}-${idx}`} className="border-b border-hairline last:border-0">
+                                <TableRow key={`dup-${firstId}-${secondId}-${idx}`} className="border-b border-[var(--border)] last:border-0">
                                   <TableCell className="font-mono text-xs tabular-nums">
                                     {formatWorkCode(firstId)}
                                   </TableCell>
@@ -1092,7 +1093,7 @@ export function ToolsPage() {
               <div className="border border-hairline rounded-lg overflow-hidden">
                 <Table>
                   <TableHeader className="bg-[var(--bg)]">
-                    <TableRow className="border-b border-hairline">
+                    <TableRow className="border-b border-[var(--border)]">
                       <TableHead className="w-[44px]">
                         <Checkbox
                           checked={allUpgradesSelected}
@@ -1115,7 +1116,7 @@ export function ToolsPage() {
                         <TableRow
                           key={code}
                           onClick={() => toggleUpgradeSelection(code)}
-                          className="border-b border-hairline last:border-0 cursor-pointer hover:bg-[var(--bg)]/60"
+                          className="border-b border-[var(--border)] last:border-0 cursor-pointer hover:bg-[var(--bg)]/60"
                         >
                           <TableCell onClick={(e) => e.stopPropagation()}>
                             <Checkbox
@@ -1420,24 +1421,23 @@ export function ToolsPage() {
                   >
                     Pick from Library
                   </label>
-                  <select
-                    id="tools-transcode-pick"
+                  <AppSelect
                     value=""
-                    onChange={(e) => {
-                      if (e.target.value) setPathOrCode(e.target.value);
+                    placeholder="Select a downloaded work..."
+                    onValueChange={(v) => {
+                      if (v) setPathOrCode(v);
                     }}
-                    className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <option value="">Select a downloaded work...</option>
-                    {localWorks.map((w) => {
-                      const code = formatWorkCode(w.rj_id);
-                      return (
-                        <option key={w.rj_id} value={code}>
-                          {code} — {w.title}
-                        </option>
-                      );
-                    })}
-                  </select>
+                    ariaLabel="Pick from Library"
+                    options={[
+                      { value: "", label: "Select a downloaded work..." },
+                      ...localWorks.map((w) => {
+                        const code = formatWorkCode(w.rj_id);
+                        return { value: code, label: `${code} — ${w.title}` };
+                      }),
+                    ]}
+                    className="w-full"
+                    contentClassName="max-w-md"
+                  />
                 </div>
 
                 <div>
@@ -1466,17 +1466,18 @@ export function ToolsPage() {
                   >
                     Target Format
                   </label>
-                  <select
-                    id="tools-transcode-format"
+                  <AppSelect
                     value={targetFormat}
-                    onChange={(e) => setTargetFormat(e.target.value)}
-                    className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm font-mono text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)]"
-                  >
-                    <option value="mp3">mp3</option>
-                    <option value="aac">aac</option>
-                    <option value="flac">flac</option>
-                    <option value="wav">wav</option>
-                  </select>
+                    onValueChange={(v) => setTargetFormat(v)}
+                    options={[
+                      { value: "mp3", label: "mp3" },
+                      { value: "aac", label: "aac" },
+                      { value: "flac", label: "flac" },
+                      { value: "wav", label: "wav" },
+                    ]}
+                    ariaLabel="Target Format"
+                    className="w-full font-mono"
+                  />
                 </div>
 
                 <div>
@@ -1486,17 +1487,18 @@ export function ToolsPage() {
                   >
                     Bitrate
                   </label>
-                  <select
-                    id="tools-transcode-bitrate"
+                  <AppSelect
                     value={bitrate}
-                    onChange={(e) => setBitrate(e.target.value)}
+                    onValueChange={(v) => setBitrate(v)}
                     disabled={targetFormat === "flac" || targetFormat === "wav"}
-                    className="h-8 w-full rounded-lg border border-hairline bg-[var(--bg)] px-2.5 text-sm font-mono tabular-nums text-[var(--text)] cursor-pointer focus:outline-none focus:border-[var(--accent)] focus-visible:ring-2 focus-visible:ring-[var(--accent)] disabled:opacity-50 disabled:cursor-not-allowed"
-                  >
-                    <option value="320k">320k</option>
-                    <option value="256k">256k</option>
-                    <option value="192k">192k</option>
-                  </select>
+                    options={[
+                      { value: "320k", label: "320k" },
+                      { value: "256k", label: "256k" },
+                      { value: "192k", label: "192k" },
+                    ]}
+                    ariaLabel="Bitrate"
+                    className="w-full font-mono tabular-nums"
+                  />
                 </div>
 
                 <div>

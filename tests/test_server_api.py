@@ -1466,8 +1466,8 @@ def test_v2_release_work_tag_items_circles_cache_invalidation_and_sql_status_fil
     from main.constants import APP_VERSION
     from server.main_server import app
 
-    assert APP_VERSION == "v2.0.7"
-    assert app.version == "2.0.7"
+    assert APP_VERSION == "v2.0.8"
+    assert app.version == "2.0.8"
 
     vault = _create_memory_vault()
     vault.register(
