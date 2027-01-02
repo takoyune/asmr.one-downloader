@@ -69,22 +69,54 @@ class GitHubUpdater:
             return clean_candidate != clean_current
 
     @staticmethod
-    def select_release_zip_url(data: Dict[str, Any], repo: str, tag: str) -> str:
-        """Prefer a pre-built .zip release asset (which includes web/dist) over source zipball."""
+    def is_web_install(target_dir: Optional[Path] = None) -> bool:
+        """Return True when the installation includes the Web Workstation files."""
+        root = target_dir.resolve() if target_dir is not None else Path.cwd()
+        return (root / "server").is_dir() and (root / "web").is_dir()
+
+    @staticmethod
+    def select_release_zip_url(
+        data: Dict[str, Any],
+        repo: str,
+        tag: str,
+        prefer_web: Optional[bool] = None,
+    ) -> str:
+        """Select the matching release .zip asset (web bundle vs CLI-only) with fallback."""
+        use_web = GitHubUpdater.is_web_install() if prefer_web is None else prefer_web
         assets = data.get("assets")
         if isinstance(assets, list):
-            zip_urls = [
-                str(asset.get("browser_download_url"))
+            zip_assets = [
+                (str(asset.get("name", "")).lower(), str(asset.get("browser_download_url")))
                 for asset in assets
                 if isinstance(asset, dict)
                 and str(asset.get("name", "")).lower().endswith(".zip")
                 and asset.get("browser_download_url")
             ]
-            for url in zip_urls:
-                if "asmr" in url.lower():
-                    return url
-            if zip_urls:
-                return zip_urls[0]
+
+            def is_cli_asset(name: str) -> bool:
+                return name.startswith("cli-only-") or name.endswith("-cli.zip")
+
+            candidates = [
+                (name, url)
+                for name, url in zip_assets
+                if not (use_web and is_cli_asset(name))
+            ]
+            if use_web:
+                for name, url in candidates:
+                    if name.endswith("-web.zip"):
+                        return url
+                for name, url in candidates:
+                    if "asmr" in name:
+                        return url
+            else:
+                for name, url in candidates:
+                    if is_cli_asset(name):
+                        return url
+                for name, url in candidates:
+                    if "asmr" in name:
+                        return url
+            if candidates:
+                return candidates[0][1]
 
         zipball = data.get("zipball_url")
         if zipball:

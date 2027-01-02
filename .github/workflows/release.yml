@@ -37,30 +37,43 @@ jobs:
           npm test
           npm run build
 
-      - name: Stage release archive (with pre-built web/dist)
+      - name: Stage release archives (web + cli-only)
         env:
           TAG_NAME: ${{ inputs.tag || github.ref_name }}
         run: |
-          mkdir -p /tmp/release_pkg
-          rsync -a \
-            --exclude='.git' \
-            --exclude='.github' \
-            --exclude='venv' \
-            --exclude='.venv' \
-            --exclude='web/node_modules' \
-            --exclude='web/.vite' \
-            --exclude='__pycache__' \
-            --exclude='*.pyc' \
-            --exclude='*.db' \
-            --exclude='*.db-*' \
-            --exclude='*.log' \
-            --exclude='config.json' \
-            --exclude='Downloads' \
-            --exclude='.update_backup' \
-            --exclude='.superpowers' \
-            --exclude='.worktrees' \
-            ./ /tmp/release_pkg/
-          (cd /tmp/release_pkg && zip -r "${GITHUB_WORKSPACE}/asmr-one-downloader-${TAG_NAME}.zip" .)
+          COMMON_EXCLUDES=(
+            --exclude='.git'
+            --exclude='.github'
+            --exclude='venv'
+            --exclude='.venv'
+            --exclude='web/node_modules'
+            --exclude='web/.vite'
+            --exclude='__pycache__'
+            --exclude='*.pyc'
+            --exclude='*.db'
+            --exclude='*.db-*'
+            --exclude='*.log'
+            --exclude='config.json'
+            --exclude='Downloads'
+            --exclude='.update_backup'
+            --exclude='.superpowers'
+            --exclude='.worktrees'
+          )
+
+          mkdir -p /tmp/release_web /tmp/release_cli
+          rsync -a "${COMMON_EXCLUDES[@]}" ./ /tmp/release_web/
+          (cd /tmp/release_web && zip -r "${GITHUB_WORKSPACE}/asmr-one-downloader-${TAG_NAME}-web.zip" .)
+
+          rsync -a "${COMMON_EXCLUDES[@]}" \
+            --exclude='server' \
+            --exclude='web' \
+            --exclude='chrome-extension' \
+            --exclude='launch-web.bat' \
+            --exclude='launch-web.sh' \
+            --exclude='tests' \
+            --exclude='docs/screenshots' \
+            ./ /tmp/release_cli/
+          (cd /tmp/release_cli && zip -r "${GITHUB_WORKSPACE}/cli-only-${TAG_NAME}.zip" .)
 
       - name: Extract text-only release notes from CHANGELOG.md
         if: startsWith(github.ref, 'refs/tags/v')
@@ -94,6 +107,8 @@ jobs:
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
-          files: asmr-one-downloader-${{ github.ref_name }}.zip
+          files: |
+            asmr-one-downloader-${{ github.ref_name }}-web.zip
+            cli-only-${{ github.ref_name }}.zip
           body_path: /tmp/release_notes.md
           generate_release_notes: true

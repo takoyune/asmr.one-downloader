@@ -4,6 +4,14 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Added
+- Dual GitHub Release packaging in [`.github/workflows/release.yml`](.github/workflows/release.yml): each tagged release now publishes both `asmr-one-downloader-<tag>-web.zip` (full Web Workstation + CLI/TUI with pre-built `web/dist`) and `cli-only-<tag>.zip` (lightweight CLI/TUI only, excluding `server/`, `web/`, `chrome-extension/`, `launch-web.*`, `tests/`, and `docs/screenshots/`; named without `asmr` so pre-`v2.0.9` updaters always select the `-web.zip` bundle).
+- Added `GitHubUpdater.is_web_install()` and `prefer_web` asset matching in [`main/updater.py`](main/updater.py) so `update.bat` / `python main.py update` keeps Web installs on `-web.zip` and CLI-only installs on `cli-only-*.zip`, plus unit tests in [`tests/test_updater_assets.py`](tests/test_updater_assets.py).
+- Added a clear CLI-only guard in `web_cmd()` in [`main.py`](main.py) when Web Workstation files are absent.
+
+### Changed
+- Rewrote `README.md` and all 4 localized READMEs (`docs/README_ja.md`, `docs/README_zh-CN.md`, `docs/README_zh-TW.md`, `docs/README_ko.md`) into concise ~170-line landing pages synced to `v2.0.8`, removing outdated v1.2–v2.0.0 changelog walls and the overstated "blocked outside East Asia" warning (replaced with a single ISP/mirror/proxy troubleshooting note).
+
 ## [v2.0.8] - 2026-12-31
 
 ### Added

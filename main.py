@@ -422,6 +422,11 @@ def web_cmd(
         console.print(f"[red]Invalid port {resolved_port}. Must be between 1 and 65535.[/red]")
         raise typer.Exit(code=2)
 
+    if not (Path("server/main_server.py").is_file() and Path("web").is_dir()):
+        console.print("[red]Web Workstation files are not included in this CLI-only package.[/red]")
+        console.print("[yellow]Download the '-web.zip' release asset to use the Web UI.[/yellow]")
+        raise typer.Exit(code=1)
+
     try:
         import fastapi  # noqa: F401
         import uvicorn
