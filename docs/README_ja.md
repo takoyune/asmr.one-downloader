@@ -86,12 +86,17 @@ cd asmr.one-downloader
   chmod +x setup.sh launch-web.sh asmr
   ./setup.sh
   ```
-- **手動:**
-  ```bash
+- **手動（Windows PowerShell）:**
+  ```powershell
   python -m venv venv
-  source venv/bin/activate  # Windows PowerShell: .\venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
-  pip install -r requirements-optional.txt  # 任意: プレイヤー・タグ・書庫・曖昧検索
+  .\venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\venv\Scripts\python.exe -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + 任意ツール
+  ```
+- **手動（Linux / macOS）:**
+  ```bash
+  python3 -m venv venv
+  ./venv/bin/python -m pip install -r requirements.txt
+  ./venv/bin/python -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + 任意ツール
   ```
 
 ### 3. 起動

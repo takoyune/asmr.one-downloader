@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Split manual install snippets in `README.md` and all 4 localized READMEs (`docs/README_{ja,zh-CN,zh-TW,ko}.md`) into copy-pasteable Windows PowerShell and Linux/macOS blocks invoking `venv` Python directly, clarifying that `requirements-optional.txt` includes Web UI dependencies (`fastapi`, `uvicorn`).
+
 ## [v2.0.10] - 2027-01-02
 
 ### Fixed

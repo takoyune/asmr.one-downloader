@@ -86,12 +86,17 @@ cd asmr.one-downloader
   chmod +x setup.sh launch-web.sh asmr
   ./setup.sh
   ```
-- **수동 설치:**
-  ```bash
+- **수동 설치 (Windows PowerShell):**
+  ```powershell
   python -m venv venv
-  source venv/bin/activate  # Windows PowerShell: .\venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
-  pip install -r requirements-optional.txt  # 선택: 플레이어, 태그, 압축, 퍼지 검색
+  .\venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\venv\Scripts\python.exe -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + 선택 도구
+  ```
+- **수동 설치 (Linux / macOS):**
+  ```bash
+  python3 -m venv venv
+  ./venv/bin/python -m pip install -r requirements.txt
+  ./venv/bin/python -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + 선택 도구
   ```
 
 ### 3. 실행

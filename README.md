@@ -86,12 +86,17 @@ cd asmr.one-downloader
   chmod +x setup.sh launch-web.sh asmr
   ./setup.sh
   ```
-- **Manual:**
-  ```bash
+- **Manual (Windows PowerShell):**
+  ```powershell
   python -m venv venv
-  source venv/bin/activate  # Windows PowerShell: .\venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
-  pip install -r requirements-optional.txt  # optional: player, tagging, archives, fuzzy search
+  .\venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\venv\Scripts\python.exe -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + optional tools
+  ```
+- **Manual (Linux / macOS):**
+  ```bash
+  python3 -m venv venv
+  ./venv/bin/python -m pip install -r requirements.txt
+  ./venv/bin/python -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + optional tools
   ```
 
 ### 3. Run

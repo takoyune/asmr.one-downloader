@@ -86,12 +86,17 @@ cd asmr.one-downloader
   chmod +x setup.sh launch-web.sh asmr
   ./setup.sh
   ```
-- **手动安装：**
-  ```bash
+- **手动安装（Windows PowerShell）：**
+  ```powershell
   python -m venv venv
-  source venv/bin/activate  # Windows PowerShell: .\venv\Scripts\Activate.ps1
-  pip install -r requirements.txt
-  pip install -r requirements-optional.txt  # 可选：播放器、标签、解压、模糊搜索
+  .\venv\Scripts\python.exe -m pip install -r requirements.txt
+  .\venv\Scripts\python.exe -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + 可选工具
+  ```
+- **手动安装（Linux / macOS）：**
+  ```bash
+  python3 -m venv venv
+  ./venv/bin/python -m pip install -r requirements.txt
+  ./venv/bin/python -m pip install -r requirements-optional.txt  # Web UI (fastapi, uvicorn) + 可选工具
   ```
 
 ### 3. 启动
