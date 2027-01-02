@@ -2,7 +2,7 @@
   <h1>ASMR.ONE ダウンローダー</h1>
   <p><strong><a href="https://asmr.one">ASMR.ONE</a> 向けのローカルファースト Web ワークステーション &amp; 非同期 CLI/TUI ダウンローダー（再開対応・多言語・自動更新）</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.9-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.10-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#動作環境)

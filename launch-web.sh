@@ -11,6 +11,22 @@ if [[ -z "$PYTHON_BIN" ]] || ! "$PYTHON_BIN" -c 'import sys; sys.exit(sys.versio
     exit 1
 fi
 
+if ! "$PYTHON_BIN" -c 'import fastapi, uvicorn' >/dev/null 2>&1; then
+    echo "[Web] Missing Web Workstation dependencies (fastapi, uvicorn)."
+    if [[ -t 0 ]]; then
+        read -r -p "Install them now? [Y/n]: " ans
+        if [[ -z "$ans" || "$ans" =~ ^[Yy]$ ]]; then
+            "$PYTHON_BIN" -m pip install --retries 5 --timeout 30 fastapi "uvicorn[standard]" || exit 1
+        else
+            echo "[Error] Cannot start Web Workstation without fastapi and uvicorn." >&2
+            exit 1
+        fi
+    else
+        echo "Run: $PYTHON_BIN -m pip install fastapi 'uvicorn[standard]'" >&2
+        exit 1
+    fi
+fi
+
 if [[ ! -r "$PWD/web/dist/index.html" && -r "$PWD/web/package.json" ]] && command -v npm >/dev/null 2>&1; then
     (
         echo "[Web] First-time web bundle missing; building web/dist/ ..."

@@ -4,7 +4,11 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.10] - 2027-01-02
+
 ### Fixed
+- Upgraded [`setup.bat`](setup.bat) and [`setup.sh`](setup.sh) to ask which mode to install (**Web Workstation + CLI**, **CLI/TUI only**, or **Custom optional** with per-group Y/N selection), detect CLI-only packages automatically, add `--retries 5 --timeout 30` to `pip install`, and replace the outdated `START.bat` message with `launch-web.bat` / `asmr.bat`.
+- Updated [`launch-web.bat`](launch-web.bat) and [`launch-web.sh`](launch-web.sh) to detect missing `fastapi`/`uvicorn` and offer to install them immediately instead of exiting with an error.
 - Fixed [`.github/workflows/release.yml`](.github/workflows/release.yml) so both staging directories are rsynced before zipping (and excluded `*.zip`), preventing `cli-only-<tag>.zip` from accidentally bundling `asmr-one-downloader-<tag>-web.zip` inside it.
 
 ## [v2.0.9] - 2027-01-02
