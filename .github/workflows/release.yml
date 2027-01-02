@@ -53,6 +53,7 @@ jobs:
             --exclude='*.db'
             --exclude='*.db-*'
             --exclude='*.log'
+            --exclude='*.zip'
             --exclude='config.json'
             --exclude='Downloads'
             --exclude='.update_backup'
@@ -62,8 +63,6 @@ jobs:
 
           mkdir -p /tmp/release_web /tmp/release_cli
           rsync -a "${COMMON_EXCLUDES[@]}" ./ /tmp/release_web/
-          (cd /tmp/release_web && zip -r "${GITHUB_WORKSPACE}/asmr-one-downloader-${TAG_NAME}-web.zip" .)
-
           rsync -a "${COMMON_EXCLUDES[@]}" \
             --exclude='server' \
             --exclude='web' \
@@ -73,6 +72,8 @@ jobs:
             --exclude='tests' \
             --exclude='docs/screenshots' \
             ./ /tmp/release_cli/
+
+          (cd /tmp/release_web && zip -r "${GITHUB_WORKSPACE}/asmr-one-downloader-${TAG_NAME}-web.zip" .)
           (cd /tmp/release_cli && zip -r "${GITHUB_WORKSPACE}/cli-only-${TAG_NAME}.zip" .)
 
       - name: Extract text-only release notes from CHANGELOG.md

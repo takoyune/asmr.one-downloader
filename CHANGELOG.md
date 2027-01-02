@@ -4,6 +4,9 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+### Fixed
+- Fixed [`.github/workflows/release.yml`](.github/workflows/release.yml) so both staging directories are rsynced before zipping (and excluded `*.zip`), preventing `cli-only-<tag>.zip` from accidentally bundling `asmr-one-downloader-<tag>-web.zip` inside it.
+
 ## [v2.0.9] - 2027-01-02
 
 ### Added
