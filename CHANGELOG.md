@@ -4,6 +4,8 @@ All notable changes to this project will be documented in this file.
 
 ## [Unreleased]
 
+## [v2.0.9] - 2027-01-02
+
 ### Added
 - Dual GitHub Release packaging in [`.github/workflows/release.yml`](.github/workflows/release.yml): each tagged release now publishes both `asmr-one-downloader-<tag>-web.zip` (full Web Workstation + CLI/TUI with pre-built `web/dist`) and `cli-only-<tag>.zip` (lightweight CLI/TUI only, excluding `server/`, `web/`, `chrome-extension/`, `launch-web.*`, `tests/`, and `docs/screenshots/`; named without `asmr` so pre-`v2.0.9` updaters always select the `-web.zip` bundle).
 - Added `GitHubUpdater.is_web_install()` and `prefer_web` asset matching in [`main/updater.py`](main/updater.py) so `update.bat` / `python main.py update` keeps Web installs on `-web.zip` and CLI-only installs on `cli-only-*.zip`, plus unit tests in [`tests/test_updater_assets.py`](tests/test_updater_assets.py).

@@ -2,7 +2,7 @@
   <h1>ASMR.ONE 下载器</h1>
   <p><strong>面向 <a href="https://asmr.one">ASMR.ONE</a> 的本地优先 Web 工作站与异步 CLI/TUI 下载器 — 支持断点续传、多语言与自动更新。</strong></p>
 
-  [![Version](https://img.shields.io/badge/version-2.0.8-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
+  [![Version](https://img.shields.io/badge/version-2.0.9-blueviolet.svg?style=for-the-badge)](https://github.com/takoyune/asmr.one-downloader/releases)
   [![Python](https://img.shields.io/badge/python-3.10+-blue.svg?style=for-the-badge&logo=python&logoColor=white)](https://www.python.org/)
   [![License](https://img.shields.io/badge/License-MIT-yellow.svg?style=for-the-badge)](../LICENSE)
   [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg?style=for-the-badge)](#运行环境)
